@@ -48,7 +48,7 @@ public static class DebtProfitProjection
         }
         foreach(var (guid,sale) in originals) {
             if(sale.CreatedAt>end)continue;
-            if(!bySale.TryGetValue(guid,out var account))throw new InvalidOperationException("Nasiya foydasi: qarz hisobi topilmadi ("+guid+")");
+            if(!bySale.TryGetValue(guid,out var account))throw new InvalidOperationException("Credit profit: customer account not found ("+guid+")");
             var templates=SaleAccounting.Lines(sale);var items=sale.Items.OrderBy(i=>i.Id).ToList();
             var index=items.Select((v,i)=>(v.Guid,i)).ToDictionary(p=>p.Guid,p=>p.i);
             var revenue=templates.Select(t=>Minor(t.TotalPrice)).ToList();var cost=templates.Select(t=>Minor(t.TotalCost)).ToList();

@@ -110,7 +110,7 @@ namespace PosElectro.Desktop.Views
             }
             catch (System.Exception ex)
             {
-                MessageBox.Show($"Tafsilotlarni ko'rsatishda xatolik: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Could not show details: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

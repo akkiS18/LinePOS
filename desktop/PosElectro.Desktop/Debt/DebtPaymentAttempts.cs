@@ -14,7 +14,7 @@ public sealed partial class DebtRepository
             if(saved!=null) {
                 var old=JsonSerializer.Deserialize<DebtPaymentCommand>(saved)!;
                 if(old.CashMinor!=proposed.CashMinor || old.CardMinor!=proposed.CardMinor || old.TargetAccountGuid!=proposed.TargetAccountGuid)
-                    throw new ArgumentException("Oldingi to'lov natijasini tekshirish uchun mijozni qayta oching.");
+                    throw new ArgumentException("Reopen the customer to check the earlier payment's result.");
                 return old;
             }
             Exec(c,t,"INSERT INTO sync_meta(key,value) VALUES(@p0,@p1)",key,JsonSerializer.Serialize(proposed));return proposed;

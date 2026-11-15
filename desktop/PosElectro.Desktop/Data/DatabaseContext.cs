@@ -159,11 +159,11 @@ namespace PosElectro.Desktop.Data
         public void RestoreDatabase(string sourcePath)
         {
             if (string.IsNullOrWhiteSpace(sourcePath) || !File.Exists(sourcePath))
-                throw new FileNotFoundException("Tiklash uchun tanlangan zaxira fayli topilmadi.", sourcePath);
+                throw new FileNotFoundException("The selected backup file was not found.", sourcePath);
 
             var fileInfo = new FileInfo(sourcePath);
             if (fileInfo.Length == 0)
-                throw new InvalidOperationException("Zaxira fayli bo'sh (0 bayt).");
+                throw new InvalidOperationException("The backup file is empty (0 bytes).");
 
             // 1. Manba zaxira yaxlitligini (integrity check va foreign key check) xavfsiz tekshirish
             var sourceConnStr = new SqliteConnectionStringBuilder
@@ -180,7 +180,7 @@ namespace PosElectro.Desktop.Data
                 var intRes = Convert.ToString(intCmd.ExecuteScalar());
                 if (!string.Equals(intRes, "ok", StringComparison.OrdinalIgnoreCase))
                 {
-                    throw new InvalidOperationException($"Zaxira fayli yaxlit emas (shikastlangan): {intRes}");
+                    throw new InvalidOperationException($"The backup file is damaged: {intRes}");
                 }
 
                 using var fkCmd = verifyConn.CreateCommand();
@@ -188,7 +188,7 @@ namespace PosElectro.Desktop.Data
                 using var reader = fkCmd.ExecuteReader();
                 if (reader.Read())
                 {
-                    throw new InvalidOperationException("Zaxira bazasida tashqi kalit (Foreign Key) buzilishlari aniqlandi.");
+                    throw new InvalidOperationException("The backup has broken references (foreign key errors).");
                 }
             }
 
@@ -212,7 +212,7 @@ namespace PosElectro.Desktop.Data
                     var intRes = Convert.ToString(intCmd.ExecuteScalar());
                     if (!string.Equals(intRes, "ok", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new InvalidOperationException("Tayyorlangan vaqtinchalik zaxira fayli shikastlangan.");
+                        throw new InvalidOperationException("The temporary restore file is damaged.");
                     }
                 }
 
@@ -381,7 +381,7 @@ namespace PosElectro.Desktop.Data
                     guid TEXT NOT NULL UNIQUE,
                     barcode TEXT UNIQUE,
                     name TEXT NOT NULL,
-                    category TEXT NOT NULL DEFAULT 'Barchasi',
+                    category TEXT NOT NULL DEFAULT 'All',
                     cost_price REAL NOT NULL,
                     cost_currency TEXT NOT NULL DEFAULT 'UZS',
                     selling_price REAL NOT NULL,
@@ -572,7 +572,7 @@ namespace PosElectro.Desktop.Data
                     using var seedWhCmd = conn.CreateCommand();
                     seedWhCmd.CommandText = @"
                         INSERT INTO warehouses (guid, name, is_primary, is_deleted, updated_at)
-                        VALUES ('main-default-warehouse', 'Do''kondagi ombor', 1, 0, @now);
+                        VALUES ('main-default-warehouse', 'Main warehouse', 1, 0, @now);
 
                         INSERT OR IGNORE INTO product_stocks (product_guid, warehouse_guid, quantity, updated_at)
                         SELECT guid, 'main-default-warehouse', stock_quantity, @now
@@ -598,7 +598,7 @@ namespace PosElectro.Desktop.Data
                 using var cleanDeletedWhCmd = conn.CreateCommand();
                 cleanDeletedWhCmd.CommandText = @"
                     DELETE FROM product_stocks WHERE warehouse_guid = '00000000-0000-0000-0000-000000000001' OR (warehouse_guid != 'main-default-warehouse' AND warehouse_guid IN (SELECT guid FROM warehouses WHERE name = 'Do''kondagi ombor' AND is_primary = 0));
-                    DELETE FROM warehouses WHERE guid = '00000000-0000-0000-0000-000000000001' OR (guid != 'main-default-warehouse' AND name = 'Do''kondagi ombor' AND is_primary = 0);
+                    DELETE FROM warehouses WHERE guid = '00000000-0000-0000-0000-000000000001' OR (guid != 'main-default-warehouse' AND name = 'Main warehouse' AND is_primary = 0);
                     UPDATE sale_items SET warehouse_guid = 'main-default-warehouse' WHERE warehouse_guid = '00000000-0000-0000-0000-000000000001';
                     DELETE FROM product_stocks 
                     WHERE warehouse_guid IN (SELECT guid FROM warehouses WHERE is_deleted = 1);
@@ -656,7 +656,7 @@ namespace PosElectro.Desktop.Data
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("Qaytarish jadvallarini tayyorlab bo‘lmadi. Baza ochilishi to‘xtatildi.", ex);
+                throw new InvalidOperationException("Could not prepare the returns tables. Opening the data was stopped.", ex);
             }
         }
 
@@ -815,7 +815,7 @@ namespace PosElectro.Desktop.Data
         {
             var defWh = GetPrimaryWarehouse();
             var defGuid = defWh?.Guid ?? "main-default-warehouse";
-            var defName = defWh?.Name ?? "Do'kondagi ombor";
+            var defName = defWh?.Name ?? "Main warehouse";
 
             if (string.IsNullOrWhiteSpace(productGuid))
             {
@@ -1431,7 +1431,7 @@ namespace PosElectro.Desktop.Data
                         }
                         else
                         {
-                            throw new InvalidOperationException($"'{p.Barcode}' shtrix-kodli tovar omborda allaqachon mavjud!");
+                            throw new InvalidOperationException($"A product with barcode '{p.Barcode}' already exists!");
                         }
                     }
                 }
@@ -1735,7 +1735,7 @@ namespace PosElectro.Desktop.Data
             }
             if (activeWarehouses.Count == 0)
             {
-                activeWarehouses.Add(("main-default-warehouse", "Do'kondagi ombor", true));
+                activeWarehouses.Add(("main-default-warehouse", "Main warehouse", true));
             }
 
             foreach (var item in sale.Items)
@@ -1924,7 +1924,7 @@ namespace PosElectro.Desktop.Data
         public List<string> GetHistoricalCategories()
         {
             using var conn = CreateConnection(); using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT DISTINCT CASE WHEN category_at_sale='' THEN 'Tarixiy kategoriya noma’lum' ELSE category_at_sale END FROM sale_items";
+            cmd.CommandText = "SELECT DISTINCT CASE WHEN category_at_sale='' THEN 'Unknown category (historical)' ELSE category_at_sale END FROM sale_items";
             using var reader = cmd.ExecuteReader(); var result = new List<string>();
             while (reader.Read()) result.Add(reader.GetString(0));
             return result;
@@ -2116,7 +2116,7 @@ namespace PosElectro.Desktop.Data
         public List<SaleReportItem> GetDetailedReportItems(DateTime from, DateTime to, double usdRate, string? categoryFilter = null, string? warehouseGuidFilter = null)
         {
             return GetCashProfitReport(new DateTimeOffset(from).ToUnixTimeMilliseconds(), new DateTimeOffset(to).ToUnixTimeMilliseconds()).Lines.Where(item =>
-                (string.IsNullOrWhiteSpace(categoryFilter) || categoryFilter == "Barchasi" || string.Equals(item.Category, categoryFilter, StringComparison.OrdinalIgnoreCase)) &&
+                (string.IsNullOrWhiteSpace(categoryFilter) || categoryFilter == "All" || string.Equals(item.Category, categoryFilter, StringComparison.OrdinalIgnoreCase)) &&
                 (string.IsNullOrWhiteSpace(warehouseGuidFilter) || warehouseGuidFilter == "all" || item.WarehouseGuid == warehouseGuidFilter)).ToList();
         }
 

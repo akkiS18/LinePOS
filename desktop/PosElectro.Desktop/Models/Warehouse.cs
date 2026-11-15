@@ -22,8 +22,8 @@ namespace PosElectro.Desktop.Models
         public double StockCostUsd { get; set; }
         /// <summary>Ombordagi tovarlarning jami tan narxi so'mda (dollarli tovarlar joriy kurs bo'yicha) — Excel hisoboti bilan bir xil hisob.</summary>
         public double TotalStockCost { get; set; }
-        public string PrimaryBadge => IsPrimary ? "ASOSIY OMBOR" : string.Empty;
-        public string SummaryDisplay => $"{TotalProductCount} xil tovar | Qoldiq: {TotalStockQuantity:N0}";
+        public string PrimaryBadge => IsPrimary ? "MAIN WAREHOUSE" : string.Empty;
+        public string SummaryDisplay => $"{TotalProductCount} products | In stock: {TotalStockQuantity:N0}";
         public bool CanDelete => !IsPrimary;
         public bool CanSetPrimary => !IsPrimary;
     }

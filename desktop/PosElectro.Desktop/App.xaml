@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
              xmlns:vm="clr-namespace:PosElectro.Desktop.ViewModels"
+             xmlns:svc="clr-namespace:PosElectro.Desktop.Services"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
       <ResourceDictionary>
@@ -12,6 +13,8 @@
         <!-- Tizim Konverterlari -->
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
         <vm:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
+        <!-- LinePOS: amounts in the store currency ("$1,234.56") -->
+        <svc:MoneyConverter x:Key="Money"/>
 
         <!-- Standart Tugma Stili (Line Kassa Gradientli) -->
         <Style x:Key="ModernButton" TargetType="Button">
@@ -387,7 +390,7 @@
                                             IsHitTestVisible="False"
                                             Opacity="0.5"
                                             VerticalAlignment="Center"
-                                            Text="Sanani tanlang"
+                                            Text="Choose a date"
                                             Foreground="{DynamicResource Ink2}"
                                             Margin="6,0,0,0"
                                             Visibility="Collapsed"/>

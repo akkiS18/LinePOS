@@ -12,11 +12,11 @@ public static class DebtProfitAccounting
     static long Round(decimal n) => checked((long)Math.Round(n, 0, MidpointRounding.AwayFromZero));
     public static List<long> Gross(IReadOnlyList<Line> lines, long balanceMinor)
     {
-        if (lines.Count == 0) throw new ArgumentException("Qarz foydasi uchun chek qatorlari kerak");
+        if (lines.Count == 0) throw new ArgumentException("Receipt lines are required for credit profit");
         var remaining = lines.Select(l => {
             if (l.Revenue < 0 || l.Cost < 0 || l.ReturnedRevenue < 0 || l.ReturnedRevenue > l.Revenue ||
                 l.ReturnedCostBasis < 0 || l.ReturnedCostBasis > l.Cost || l.RestoredCost < 0 || l.RestoredCost > l.ReturnedCostBasis)
-                throw new ArgumentException("Qaytarish tarixi foyda hisobiga mos emas");
+                throw new ArgumentException("Return history doesn't match the profit records");
             return checked(l.Revenue - l.ReturnedRevenue);
         }).ToArray();
         var revenue = remaining.Aggregate(0L, (a,b) => checked(a+b));
@@ -29,7 +29,7 @@ public static class DebtProfitAccounting
     }
     public static List<long> Allocate(long amount, IReadOnlyList<long> weights)
     {
-        if (weights.Count == 0 || weights.Any(w => w < 0)) throw new ArgumentException("Taqsimlash vaznlari noto‘g‘ri");
+        if (weights.Count == 0 || weights.Any(w => w < 0)) throw new ArgumentException("Invalid allocation weights");
         var sum = weights.Aggregate(0L,(a,b)=>checked(a+b));
         decimal cumulative=0; long previous=0;
         return weights.Select((w,i) => {

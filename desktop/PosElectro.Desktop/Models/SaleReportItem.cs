@@ -19,7 +19,7 @@ namespace PosElectro.Desktop.Models
         public long SaleId { get; set; }
         public long ProductId { get; set; }
         public string ProductName { get; set; } = string.Empty;
-        public string Category { get; set; } = "Barchasi";
+        public string Category { get; set; } = "All";
         public string WarehouseName { get; set; } = string.Empty;
         public double Quantity { get; set; }
         public UnitType UnitType { get; set; } = UnitType.DONA;
@@ -34,10 +34,10 @@ namespace PosElectro.Desktop.Models
         public DateTime DateTime => DateTimeOffset.FromUnixTimeMilliseconds(Timestamp).LocalDateTime;
         public string UnitDisplay => UnitType switch
         {
-            UnitType.DONA => "Dona",
-            UnitType.METR => "Metr",
-            UnitType.KG => "Kg",
-            _ => "Dona"
+            UnitType.DONA => "Pcs",
+            UnitType.METR => "m",
+            UnitType.KG => "kg",
+            _ => "Pcs"
         };
     }
 }

@@ -18,7 +18,7 @@ namespace PosElectro.Desktop.Models
         public string Guid { get; set; } = System.Guid.NewGuid().ToString();
         public string? Barcode { get; set; }
         public string Name { get; set; } = string.Empty;
-        public string Category { get; set; } = "Barchasi";
+        public string Category { get; set; } = "All";
         public double CostPrice { get; set; }
         public string CostCurrency { get; set; } = "UZS";
         public double SellingPrice { get; set; }
@@ -89,23 +89,23 @@ namespace PosElectro.Desktop.Models
         public bool HasWarehouse => !string.IsNullOrWhiteSpace(WarehouseName);
         public string WarehouseDisplay => string.IsNullOrWhiteSpace(WarehouseName) ? string.Empty : $"🏢 {WarehouseBadgeDisplay}";
         public bool HasSellingPrice2 => SellingPrice2.HasValue && SellingPrice2.Value > 0;
-        public string SellingPrice2Display => HasSellingPrice2 ? $"{SellingPrice2!.Value:N0} so'm" : "—";
+        public string SellingPrice2Display => HasSellingPrice2 ? $"{Cur.F(SellingPrice2!.Value)}" : "—";
         public bool IsLowStock => StockQuantity <= MinStockAlert;
         public bool IsNegativeStock => StockQuantity < 0;
         public bool IsOutOfStock => StockQuantity <= 0;
         public string StockDisplay => IsNegativeStock ? $"⚠️ {StockQuantity}" : StockQuantity.ToString();
-        public string CostPriceDisplay => CostCurrency == "USD" ? $"${CostPrice:N2}" : $"{CostPrice:N0} so'm";
+        public string CostPriceDisplay => CostCurrency == "USD" ? $"${CostPrice:N2}" : $"{Cur.F(CostPrice)}";
         // Kassa plitkasi / ro'yxati (maket 1.1): "Kabellar · Asosiy ombor", "340 dona" yoki "Tugagan"
         public string CategoryWarehouseMeta => string.Join(" · ", new[] { Category, WarehouseName }
-            .Where(x => !string.IsNullOrWhiteSpace(x) && x != "Barchasi"));
+            .Where(x => !string.IsNullOrWhiteSpace(x) && x != "All"));
         public string PriceText => $"{SellingPrice:N0}" + (UnitType == UnitType.METR ? " /m" : "");
-        public string StockPillText => IsOutOfStock ? "Tugagan" : $"{StockQuantity:#,0.##} {UnitDisplay}";
+        public string StockPillText => IsOutOfStock ? "Out of stock" : $"{StockQuantity:#,0.##} {UnitDisplay}";
         public string UnitDisplay => UnitType switch
         {
-            UnitType.DONA => "dona",
-            UnitType.METR => "metr",
+            UnitType.DONA => "pcs",
+            UnitType.METR => "m",
             UnitType.KG => "kg",
-            _ => "dona"
+            _ => "pcs"
         };
 
         public Product CloneForWarehouse(string whGuid, string whName, int orderIndex, double stock)

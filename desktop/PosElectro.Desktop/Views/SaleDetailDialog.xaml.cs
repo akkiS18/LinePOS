@@ -16,20 +16,20 @@ namespace PosElectro.Desktop.Views
             _sale = sale;
             _database = database;
             DataContext = sale; // faqat sarlavhadagi to'lov turi belgisi uchun
-            if (sale.PaymentType == PaymentType.RETURN) TxtReturn.Text = "Bekor qilish";
+            if (sale.PaymentType == PaymentType.RETURN) TxtReturn.Text = "Void";
             BtnReturn.Visibility = database != null && ((int)sale.PaymentType < 6 || sale.PaymentType == PaymentType.RETURN) ? Visibility.Visible : Visibility.Collapsed;
             _printerService = printerService ?? new PrinterService();
 
-            TxtTitle.Text = $"Chek {sale.ReceiptNumber}";
-            TxtDate.Text = sale.CreatedDateTime.ToString("dd.MM.yyyy HH:mm");
-            TxtTotalAmount.Text = $"{sale.TotalAmount:N0} so'm";
+            TxtTitle.Text = $"Receipt {sale.ReceiptNumber}";
+            TxtDate.Text = sale.CreatedDateTime.ToString("d MMM yyyy HH:mm");
+            TxtTotalAmount.Text = $"{Cur.F(sale.TotalAmount)}";
             if (sale.PaymentType == PaymentType.SPLIT)
             {
-                TxtSplit.Text = $"{sale.CashAmount:N0} / {sale.CardAmount:N0}";
+                TxtSplit.Text = $"{Cur.N(sale.CashAmount)} / {Cur.N(sale.CardAmount)}";
                 RowSplit.Visibility = Visibility.Visible;
             }
-            TxtProfitLabel.Text = sale.PaymentType is PaymentType.RETURN or PaymentType.RETURN_REVERSAL ? "Foydaga ta’siri" : "Sof foyda";
-            TxtTotalProfit.Text = $"{(sale.Profit > 0 ? "+" : "")}{sale.Profit:N0} so'm";
+            TxtProfitLabel.Text = sale.PaymentType is PaymentType.RETURN or PaymentType.RETURN_REVERSAL ? "Effect on profit" : "Net profit";
+            TxtTotalProfit.Text = $"{(sale.Profit > 0 ? "+" : "$")}{Cur.F(sale.Profit)}";
             TxtTotalProfit.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, sale.Profit < 0 ? "Bad" : "Ok");
             if (PosElectro.Desktop.Services.AdminGate.Current.IsLocked)
             {
@@ -85,16 +85,16 @@ namespace PosElectro.Desktop.Views
         private void BtnPrintA4_Click(object sender, RoutedEventArgs e)
         {
             bool printed = _printerService.PrintInvoiceA4(_sale, this);
-            if (printed) ShowStatus("A4 hujjat printerga yuborildi", "Ok");
-            else ShowStatus("Chop etish bekor qilindi yoki printer tanlanmadi", "Ink2");
+            if (printed) ShowStatus("A4 document sent to the printer", "Ok");
+            else ShowStatus("Printing was cancelled or no printer was chosen", "Ink2");
         }
 
         private void BtnPrintReceipt_Click(object sender, RoutedEventArgs e)
         {
             // Xprinter 58mm
             bool printed = _printerService.PrintReceipt(_sale);
-            if (printed) ShowStatus("Chek printerga yuborildi", "Ok");
-            else ShowStatus("Chek printeri topilmadi", "Bad");
+            if (printed) ShowStatus("Receipt sent to the printer", "Ok");
+            else ShowStatus("Receipt printer not found", "Bad");
         }
 
         private void BtnReturn_Click(object sender, RoutedEventArgs e)
@@ -106,7 +106,7 @@ namespace PosElectro.Desktop.Views
                     : new ReturnDialog(_database, _sale) { Owner = this }.ShowDialog();
                 if (completed == true) Close();
             }
-            catch (System.Exception ex) { MessageBox.Show(this, ex.Message, "Qaytarish"); }
+            catch (System.Exception ex) { MessageBox.Show(this, ex.Message, "Return"); }
         }
 
         private void BtnClose_Click(object sender, RoutedEventArgs e)

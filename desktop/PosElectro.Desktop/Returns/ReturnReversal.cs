@@ -16,21 +16,21 @@ public sealed partial class ReturnStore
         if (!Guid.TryParse(request.RequestGuid, out _) || !Guid.TryParse(request.ReturnGuid, out _) ||
             string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Length > 1000 ||
             string.IsNullOrWhiteSpace(operatorGuid) || string.IsNullOrWhiteSpace(authorityGuid))
-            throw new ArgumentException("Bekor qilish sababi va so'rov raqami kerak");
+            throw new ArgumentException("A void reason and request number are required");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request))));
         using var c = Open(); using var tx = c.BeginTransaction(deferred: false);
         using (var cmd = Command(c, tx, "SELECT request_hash,result_json FROM returns WHERE request_guid=@p0", request.RequestGuid))
         using (var r = cmd.ExecuteReader()) {
-            if(r.Read()) { if(r.GetString(0) != hash) throw new ArgumentException("So'rov boshqa ma'lumot bilan yuborildi");
+            if(r.Read()) { if(r.GetString(0) != hash) throw new ArgumentException("The request was sent with different data");
                 return JsonSerializer.Deserialize<ReturnResult>(r.GetString(1))!; }
         }
         if (Scalar(c,tx,"SELECT guid FROM returns WHERE status=@p0", "reversal:" + request.ReturnGuid) != null)
-            throw new ArgumentException("Bu qaytarish allaqachon bekor qilingan");
+            throw new ArgumentException("This return was already voided");
         string saleGuid; decimal refund, cost; double rate;
         using (var cmd = Command(c,tx,@"SELECT r.sale_guid,r.cash_refund+r.card_refund,s.total_cost,s.usd_rate
 FROM returns r JOIN sales s ON s.guid=r.guid WHERE r.guid=@p0 AND r.status='confirmed'",request.ReturnGuid))
         using (var r = cmd.ExecuteReader()) {
-            if(!r.Read()) throw new ArgumentException("Tasdiqlangan qaytarish topilmadi");
+            if(!r.Read()) throw new ArgumentException("Confirmed return not found");
             saleGuid=r.GetString(0); refund=r.GetDecimal(1); cost=-r.GetDecimal(2); rate=r.GetDouble(3);
         }
         var guid=Guid.NewGuid().ToString(); var now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -46,13 +46,13 @@ FROM returns r JOIN sales s ON s.guid=r.guid WHERE r.guid=@p0 AND r.status='conf
         {
             var debtOffsetGuid = origResult.DebtEventGuid;
             if (Scalar(c, tx, "SELECT 1 FROM debt_events WHERE kind='return_reversal' AND reference_guid=@p0", debtOffsetGuid) != null)
-                throw new ArgumentException("Bu qaytarish allaqachon bekor qilingan");
+                throw new ArgumentException("This return was already voided");
 
             string custGuid, strGuid; long origCash, origCard, origFee;
             using (var dCmd = Command(c, tx, "SELECT customer_guid, store_guid, cash_minor, card_minor, fee_minor FROM debt_events WHERE guid=@p0", debtOffsetGuid))
             using (var dR = dCmd.ExecuteReader())
             {
-                if (!dR.Read()) throw new ArgumentException("Asl qaytarish qarz yozuvi topilmadi");
+                if (!dR.Read()) throw new ArgumentException("Original return balance entry not found");
                 custGuid = dR.GetString(0); strGuid = dR.GetString(1);
                 origCash = dR.GetInt64(2); origCard = dR.GetInt64(3); origFee = dR.GetInt64(4);
             }
@@ -61,7 +61,7 @@ FROM returns r JOIN sales s ON s.guid=r.guid WHERE r.guid=@p0 AND r.status='conf
             using (var lCmd = Command(c, tx, "SELECT account_guid, debt_delta_minor FROM debt_event_lines WHERE event_guid=@p0", debtOffsetGuid))
             using (var lR = lCmd.ExecuteReader())
             {
-                if (!lR.Read()) throw new ArgumentException("Asl qaytarish qarz qatori topilmadi");
+                if (!lR.Read()) throw new ArgumentException("Original return balance line not found");
                 accGuid = lR.GetString(0); origDelta = lR.GetInt64(1);
             }
 
@@ -98,7 +98,7 @@ ON CONFLICT(product_guid,warehouse_guid) DO UPDATE SET quantity=quantity+exclude
                 Exec(c,tx,"UPDATE products SET stock_quantity=(SELECT COALESCE(SUM(quantity),0) FROM product_stocks WHERE product_guid=@p0) WHERE guid=@p0",stock.Product);
             } else {
                 var quantity=Convert.ToDouble(Scalar(c,tx,"SELECT quantity FROM return_quarantine WHERE product_guid=@p0 AND warehouse_guid=@p1",stock.Product,stock.Warehouse));
-                if(quantity + 1e-9 < stock.Quantity) throw new ArgumentException("Nuqsonli qoldiqni avval tekshiring");
+                if(quantity + 1e-9 < stock.Quantity) throw new ArgumentException("Check the damaged stock first");
                 Exec(c,tx,"UPDATE return_quarantine SET quantity=quantity-@p2 WHERE product_guid=@p0 AND warehouse_guid=@p1",stock.Product,stock.Warehouse,stock.Quantity);
             }
         }

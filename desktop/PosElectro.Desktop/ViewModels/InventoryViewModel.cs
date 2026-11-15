@@ -22,7 +22,7 @@ namespace PosElectro.Desktop.ViewModels
         public bool IsLowStock { get; set; }
         public bool HasLowStockWarning => IsLowStock && Count > 0;
         public string Icon { get; set; } = "📁";
-        public string CountText => $"{Count} ta tovar";
+        public string CountText => $"{Count} products";
         public bool CanEdit => !IsAll && !IsLowStock;
 
         // ---- Maket 2.1: faqat ko'rsatish uchun ----
@@ -30,8 +30,8 @@ namespace PosElectro.Desktop.ViewModels
         public int OutCount { get; set; }
         public bool HasBadge => !IsLowStock && (LowCount > 0 || OutCount > 0);
         public bool IsOutBadge => OutCount > 0;
-        public string BadgeText => OutCount > 0 ? $"{OutCount} tugagan" : $"{LowCount} ta kam";
-        public string DisplayName => IsAll ? "Barcha tovarlar" : Name;
+        public string BadgeText => OutCount > 0 ? $"{OutCount} out" : $"{LowCount} low";
+        public string DisplayName => IsAll ? "All products" : Name;
 
         /// <summary>Kategoriya nomiga qarab maketdagi chiziqli ikonka (24×24).</summary>
         public string IconData
@@ -120,10 +120,10 @@ namespace PosElectro.Desktop.ViewModels
         private Product? _editingProduct;
 
         // Form Maydonlari (To'liq Sahifa uchun)
-        private string _formTitle = "Yangi tovar";
+        private string _formTitle = "New product";
         private string _formName = string.Empty;
         private string _formBarcode = string.Empty;
-        private string _formCategory = "Barchasi";
+        private string _formCategory = "All";
         private string _formCostPrice = "0";
         private bool _formIsUsd;
         private string _formUsdConversion = string.Empty;
@@ -172,11 +172,11 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        public string CurrentWarehouseTitle => SelectedWarehouse != null ? SelectedWarehouse.Name : "Barcha omborlar";
+        public string CurrentWarehouseTitle => SelectedWarehouse != null ? SelectedWarehouse.Name : "All warehouses";
         public bool CanGoBackToWarehouses => SelectedWarehouse != null && CurrentViewState == InventoryViewState.CategoriesGrid;
         public bool CanAddProduct => CurrentViewState != InventoryViewState.AddEditForm;
-        public string SelectedWarehouseNameDisplay => SelectedWarehouse != null ? SelectedWarehouse.Name : "Tanlanmagan";
-        public string BackButtonText => "Ortga qaytish";
+        public string SelectedWarehouseNameDisplay => SelectedWarehouse != null ? SelectedWarehouse.Name : "Not selected";
+        public string BackButtonText => "Go back";
 
         // Kategoriya qo'shish modali
         private bool _isAddCategoryModalOpen;
@@ -216,7 +216,7 @@ namespace PosElectro.Desktop.ViewModels
         }
         /// <summary>Maket 2.13: "86 ta tovar" (faqat ko'rsatish).</summary>
         public string EditCategoryCountText => string.IsNullOrWhiteSpace(EditCategoryOldName) ? string.Empty
-            : $"{_productService.GetProductsByCategory(EditCategoryOldName).Count} ta tovar";
+            : $"{_productService.GetProductsByCategory(EditCategoryOldName).Count} products";
 
         private string _editCategoryInput = string.Empty;
         public string EditCategoryInput
@@ -291,7 +291,7 @@ namespace PosElectro.Desktop.ViewModels
         public bool HasTransferPreview => IsTransferModalOpen && TransferProduct != null && TransferFromWarehouse != null
             && TransferToWarehouse != null && TransferFromWarehouse.Guid != TransferToWarehouse.Guid;
         public string TransferAvailableText => (TransferProduct == null || TransferFromWarehouse == null) ? string.Empty
-            : $"mavjud: {TransferStockIn(TransferFromWarehouse):0.##} {TransferProduct.UnitDisplay}";
+            : $"available: {TransferStockIn(TransferFromWarehouse):0.##} {TransferProduct.UnitDisplay}";
         public string TransferFromLine => HasTransferPreview ? $"{TransferFromWarehouse!.Name}: {TransferStockIn(TransferFromWarehouse):0.##} → " : string.Empty;
         public string TransferFromAfter => !HasTransferPreview ? string.Empty
             : TryGetTransferQty(out var q) ? $"{TransferStockIn(TransferFromWarehouse) - q:0.##}" : "—";
@@ -300,7 +300,7 @@ namespace PosElectro.Desktop.ViewModels
             : TryGetTransferQty(out var q) ? $"{TransferStockIn(TransferToWarehouse) + q:0.##}" : "—";
         public bool IsTransferOverStock => HasTransferPreview && TryGetTransferQty(out var q) && q > TransferStockIn(TransferFromWarehouse);
         public string TransferButtonText => TransferProduct != null && TryGetTransferQty(out var q)
-            ? $"{q:0.##} {TransferProduct.UnitDisplay} ko'chirish" : "Ko'chirish";
+            ? $"Transfer {q:0.##} {TransferProduct.UnitDisplay}" : "Transfer";
         /// <summary>Qayerdan / Qayerga omborlarini almashtiradi (faqat tanlovni).</summary>
         public ICommand SwapTransferWarehousesCommand => new RelayCommand(() =>
         {
@@ -451,7 +451,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (p == null || string.IsNullOrWhiteSpace(p.Barcode))
                 {
-                    MessageBox.Show("Ushbu mahsulotda shtrix-kod mavjud emas!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("This product has no barcode!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -503,7 +503,7 @@ namespace PosElectro.Desktop.ViewModels
                 var selected = _cachedDisplayProducts.Where(p => p.IsLowStock && p.IsSelected).ToList();
                 if (selected.Count == 0)
                 {
-                    MessageBox.Show("Buyurtma uchun hech qanday tovar tanlanmagan! Iltimos, ro'yxatdan kerakli tovarlarni tanlang.", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("No products selected for reordering! Please select products in the list.", "Warning", MessageBoxButton.OK, MessageBoxImage.Information);
                     return;
                 }
 
@@ -543,7 +543,7 @@ namespace PosElectro.Desktop.ViewModels
                 var selected = _cachedDisplayProducts.Where(p => p.IsLowStock && p.IsSelected).ToList();
                 if (selected.Count == 0)
                 {
-                    MessageBox.Show("Chop etish uchun hech qanday tovar tanlanmagan!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("No products selected for printing!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -551,11 +551,11 @@ namespace PosElectro.Desktop.ViewModels
                 var ok = printerService.PrintReorderReceipt(selected);
                 if (ok)
                 {
-                    MessageBox.Show("Buyurtma ro'yxati chek printeriga muvaffaqiyatli yuborildi!", "Chop etish", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Reorder list sent to the receipt printer!", "Print", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {
-                    MessageBox.Show("Chek printeri topilmadi yoki ulanmagan. Iltimos, printer ulanishini tekshiring.", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("Receipt printer not found or not connected. Please check the printer connection.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             });
 
@@ -564,7 +564,7 @@ namespace PosElectro.Desktop.ViewModels
                 var selected = _cachedDisplayProducts.Where(p => p.IsLowStock && p.IsSelected).ToList();
                 if (selected.Count == 0)
                 {
-                    MessageBox.Show("Excelga saqlash uchun hech qanday tovar tanlanmagan!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("No products selected for the Excel export!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -577,7 +577,7 @@ namespace PosElectro.Desktop.ViewModels
                 var wh = SelectedWarehouse ?? Warehouses.FirstOrDefault(w => w.IsPrimary) ?? Warehouses.FirstOrDefault() ?? _db.GetWarehouses().FirstOrDefault();
                 if (wh == null)
                 {
-                    MessageBox.Show("Ombor topilmadi!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("Warehouse not found!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -616,8 +616,8 @@ namespace PosElectro.Desktop.ViewModels
                 {
                     var dlg = new Microsoft.Win32.OpenFileDialog
                     {
-                        Title = $"{p.Name} uchun rasm tanlang",
-                        Filter = "Rasm fayllari (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|Barcha fayllar (*.*)|*.*"
+                        Title = $"Choose an image for {p.Name}",
+                        Filter = "Image files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|All files (*.*)|*.*"
                     };
 
                     if (dlg.ShowDialog() == true)
@@ -638,14 +638,14 @@ namespace PosElectro.Desktop.ViewModels
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Rasmni saqlashda xatolik yuz berdi: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show($"Could not save the image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             });
 
             RemoveProductImageCommand = new RelayCommand<Product>(p =>
             {
                 if (p == null) return;
-                if (MessageBox.Show($"'{p.Name}' mahsulotining rasmini o'chirishni xohlaysizmi?", "Rasmni o'chirish", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                if (MessageBox.Show($"Remove the image of '{p.Name}'?", "Remove image", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                 {
                     p.ImagePath = null;
                     _db.SaveProduct(p);
@@ -674,13 +674,13 @@ namespace PosElectro.Desktop.ViewModels
                 var name = (NewWarehouseName ?? string.Empty).Trim();
                 if (string.IsNullOrWhiteSpace(name))
                 {
-                    NewWarehouseErrorMessage = "Iltimos, ombor nomini kiriting!";
+                    NewWarehouseErrorMessage = "Please enter a warehouse name!";
                     return;
                 }
 
                 if (_db.GetWarehouses().Any(w => !w.IsDeleted && string.Equals(w.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)))
                 {
-                    NewWarehouseErrorMessage = "Bu nomdagi ombor allaqachon mavjud!";
+                    NewWarehouseErrorMessage = "A warehouse with this name already exists!";
                     return;
                 }
 
@@ -711,11 +711,11 @@ namespace PosElectro.Desktop.ViewModels
                 if (w == null) return;
                 if (w.IsPrimary)
                 {
-                    MessageBox.Show("Asosiy omborni o'chirib bo'lmaydi!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("The main warehouse can't be deleted!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                var res = MessageBox.Show($"Haqiqatan ham '{w.Name}' omborini o'chirmoqchimisiz?", "O'chirishni tasdiqlash", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                var res = MessageBox.Show($"Do you really want to delete the warehouse '{w.Name}'?", "Confirm delete", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (res == MessageBoxResult.Yes)
                 {
                     _db.DeleteWarehouse(w.Guid);
@@ -744,29 +744,29 @@ namespace PosElectro.Desktop.ViewModels
                 TransferErrorMessage = string.Empty;
                 if (TransferFromWarehouse == null || TransferToWarehouse == null)
                 {
-                    TransferErrorMessage = "Chiqish va qabul qiluvchi omborni tanlang!";
+                    TransferErrorMessage = "Choose the source and destination warehouses!";
                     return;
                 }
                 if (TransferFromWarehouse.Guid == TransferToWarehouse.Guid)
                 {
-                    TransferErrorMessage = "Chiqish va qabul qiluvchi ombor bir xil bo'lishi mumkin emas!";
+                    TransferErrorMessage = "Source and destination warehouse can't be the same!";
                     return;
                 }
                 if (TransferProduct == null)
                 {
-                    TransferErrorMessage = "Ko'chiriladigan mahsulotni tanlang!";
+                    TransferErrorMessage = "Choose the product to transfer!";
                     return;
                 }
                 if (!double.TryParse(TransferQuantity, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
                 {
-                    TransferErrorMessage = "Miqdorni to'g'ri musbat sonda kiriting!";
+                    TransferErrorMessage = "Enter a valid positive quantity!";
                     return;
                 }
 
                 double avail = _db.GetProductStockInWarehouse(TransferProduct.Guid, TransferFromWarehouse.Guid);
                 if (avail < qty)
                 {
-                    TransferErrorMessage = $"Tanlangan '{TransferFromWarehouse.Name}' omborida bor-yo'g'i {avail:0.##} ta qoldiq bor!";
+                    TransferErrorMessage = $"Warehouse '{TransferFromWarehouse.Name}' only has {avail:0.##} in stock!";
                     return;
                 }
 
@@ -778,7 +778,7 @@ namespace PosElectro.Desktop.ViewModels
                 _db.TransferStock(product.Guid, from.Guid, to.Guid, qty);
                 IsTransferModalOpen = false;
                 Refresh();
-                MessageBox.Show($"Muvaffaqiyatli ko'chirildi:\n{product.Name} ({qty} ta)\n{from.Name} ➔ {to.Name}", "Omborlararo ko'chirish", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show($"Transferred:\n{product.Name} ({qty})\n{from.Name} ➔ {to.Name}", "Transfer between warehouses", MessageBoxButton.OK, MessageBoxImage.Information);
             });
 
             RefreshCommand = new RelayCommand(Refresh);
@@ -794,11 +794,11 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (string.IsNullOrWhiteSpace(FormBarcode))
                 {
-                    FormErrorMessage = "Avval shtrix-kod kiriting yoki 'Yaratish' tugmasini bosing!";
+                    FormErrorMessage = "Enter a barcode first, or click 'Generate'!";
                     return;
                 }
 
-                string name = string.IsNullOrWhiteSpace(FormName) ? "Mahsulot" : FormName.Trim();
+                string name = string.IsNullOrWhiteSpace(FormName) ? "Product" : FormName.Trim();
                 var cleanPrice = CleanNumberInput(FormSellingPrice ?? "0");
                 double.TryParse(cleanPrice, NumberStyles.Any, CultureInfo.InvariantCulture, out var price);
                 var cleanQty = CleanNumberInput(FormStockQuantity ?? "1");
@@ -834,7 +834,7 @@ namespace PosElectro.Desktop.ViewModels
                 var cat = (NewCategoryInput ?? string.Empty).Trim();
                 if (string.IsNullOrWhiteSpace(cat))
                 {
-                    NewCategoryErrorMessage = "Iltimos, kategoriya nomini kiriting!";
+                    NewCategoryErrorMessage = "Please enter a category name!";
                     return;
                 }
 
@@ -878,12 +878,12 @@ namespace PosElectro.Desktop.ViewModels
                 var newCat = (EditCategoryInput ?? string.Empty).Trim();
                 if (string.IsNullOrWhiteSpace(newCat))
                 {
-                    EditCategoryErrorMessage = "Iltimos, kategoriya nomini kiriting!";
+                    EditCategoryErrorMessage = "Please enter a category name!";
                     return;
                 }
                 if (newCat == ProductService.CATEGORY_ALL || newCat == ProductService.CATEGORY_LOW_STOCK)
                 {
-                    EditCategoryErrorMessage = "Ushbu nom tizim tomonidan band qilingan!";
+                    EditCategoryErrorMessage = "This name is reserved by the system!";
                     return;
                 }
 
@@ -1028,7 +1028,7 @@ namespace PosElectro.Desktop.ViewModels
         public int SelectedLowStockCount => _cachedDisplayProducts.Count(p => p.IsLowStock && p.IsSelected);
         public int TotalLowStockCount => _cachedDisplayProducts.Count(p => p.IsLowStock);
         public bool HasSelectedLowStock => SelectedLowStockCount > 0;
-        public string ReorderButtonText => SelectedLowStockCount > 0 ? $"🛒 Buyurtma ro'yxati ({SelectedLowStockCount} ta)" : "🛒 Buyurtma ro'yxati";
+        public string ReorderButtonText => SelectedLowStockCount > 0 ? $"🛒 Reorder list ({SelectedLowStockCount})" : "🛒 Reorder list";
 
         // ---- Maket 2.1 / 2.2: ko'rsatish yordamchilari ----
         /// <summary>Kategoriya kartalari ("Kam qolgan" kartasisiz — u asboblar panelida tugma).</summary>
@@ -1049,16 +1049,16 @@ namespace PosElectro.Desktop.ViewModels
         private ICommand? _setStockFilterCommand;
 
         public string OverviewSearchPlaceholder => SelectedWarehouse != null
-            ? $"{SelectedWarehouse.Name} ichidan tovar nomi yoki shtrix-kod bo'yicha qidirish…"
-            : "Barcha omborlardan tovar nomi yoki shtrix-kod bo'yicha qidirish…";
-        public string ProductSearchPlaceholder => $"{CurrentCategoryTitle} ichidan qidirish…";
+            ? $"Search {SelectedWarehouse.Name} by product name or barcode…"
+            : "Search all warehouses by product name or barcode…";
+        public string ProductSearchPlaceholder => $"Search in {CurrentCategoryTitle}…";
 
         public int CategoryAllCount { get; private set; }
         public int CategoryLowCount { get; private set; }
         public int CategoryOutCount { get; private set; }
 
         // ===== Kam qolgan tovarlar: kategoriya bo'yicha filtr =====
-        private const string NoCategoryFilterName = "Kategoriyasiz";
+        private const string NoCategoryFilterName = "Uncategorized";
         private static string LowStockFilterKey(Product p) =>
             string.IsNullOrWhiteSpace(p.Category) ? NoCategoryFilterName : p.Category.Trim();
 
@@ -1077,9 +1077,9 @@ namespace PosElectro.Desktop.ViewModels
             get
             {
                 var selected = LowStockCategoryFilters.Where(f => f.IsSelected).ToList();
-                if (selected.Count == 0) return "Kategoriya: barchasi";
+                if (selected.Count == 0) return "Category: all";
                 if (selected.Count == 1) return selected[0].Name;
-                return $"Kategoriya: {selected.Count} ta";
+                return $"Category: {selected.Count}";
             }
         }
 
@@ -1143,8 +1143,8 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        public string CurrentCategoryTitle => SelectedCategory == ProductService.CATEGORY_ALL ? "Barcha tovarlar" : SelectedCategory;
-        public string ProductsCountHeader => $"({Products.Count} ta tovar)";
+        public string CurrentCategoryTitle => SelectedCategory == ProductService.CATEGORY_ALL ? "All products" : SelectedCategory;
+        public string ProductsCountHeader => $"({Products.Count} products)";
 
         // --- FORM PROPERTIES ---
         public string FormTitle
@@ -1213,7 +1213,7 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        public string FormCostPriceLabel => FormIsUsd ? "Tan narxi ($) *" : "Tan narxi (so'm) *";
+        public string FormCostPriceLabel => FormIsUsd ? "Cost *" : "Cost *";
         public bool IsFormUsdConversionVisible => FormIsUsd && !IsFormCostMasked;
 
         public string FormUsdConversion
@@ -1323,7 +1323,7 @@ namespace PosElectro.Desktop.ViewModels
 
             if (SelectedWarehouse == null)
             {
-                MessageBox.Show("Tizimda birorta ham ombor topilmadi! Iltimos, avval ombor yarating.", "Ombor yo'q", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("There are no warehouses yet! Please create one first.", "No warehouse", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -1331,7 +1331,7 @@ namespace PosElectro.Desktop.ViewModels
             OnPropertyChanged(nameof(IsFormCostMasked));
             _previousViewState = CurrentViewState;
 
-            FormTitle = "Yangi tovar";
+            FormTitle = "New product";
             FormName = string.Empty;
             FormBarcode = barcode ?? string.Empty;
             var defaultCat = SelectedCategory != ProductService.CATEGORY_ALL && SelectedCategory != ProductService.CATEGORY_LOW_STOCK
@@ -1359,7 +1359,7 @@ namespace PosElectro.Desktop.ViewModels
             OnPropertyChanged(nameof(IsFormCostMasked));
             _previousViewState = CurrentViewState;
 
-            FormTitle = $"Tahrirlash: {p.Name}";
+            FormTitle = $"Edit: {p.Name}";
             FormName = p.Name;
             FormBarcode = p.Barcode ?? string.Empty;
             FormCategory = p.Category;
@@ -1396,8 +1396,8 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var dlg = new Microsoft.Win32.OpenFileDialog
                 {
-                    Title = "Mahsulot rasmini tanlang",
-                    Filter = "Rasm fayllari (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|Barcha fayllar (*.*)|*.*"
+                    Title = "Choose a product image",
+                    Filter = "Image files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|All files (*.*)|*.*"
                 };
 
                 if (dlg.ShowDialog() == true)
@@ -1418,7 +1418,7 @@ namespace PosElectro.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Rasmni tanlashda xatolik yuz berdi: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Could not open the image: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -1459,7 +1459,7 @@ namespace PosElectro.Desktop.ViewModels
             var name = PosElectro.Desktop.Views.InventoryView.CapitalizeFirstLetter(FormName.Trim());
             if (string.IsNullOrWhiteSpace(name))
             {
-                FormErrorMessage = "Mahsulot nomini kiritish majburiy!";
+                FormErrorMessage = "Product name is required!";
                 return;
             }
 
@@ -1467,21 +1467,21 @@ namespace PosElectro.Desktop.ViewModels
             var duplicate = _productService.FindDuplicateProduct(name, _editingProduct?.Id ?? 0);
             if (duplicate != null)
             {
-                FormErrorMessage = $"\"{duplicate.Name}\" nomli mahsulot omborda allaqachon mavjud! Boshqa nom kiriting yoki qoldiqni yangilang.";
+                FormErrorMessage = $"A product named \"{duplicate.Name}\" already exists! Use a different name or update its stock.";
                 return;
             }
 
             var cleanCost = CleanNumberInput(FormCostPrice);
             if (!double.TryParse(cleanCost, NumberStyles.Any, CultureInfo.InvariantCulture, out var costPrice) || costPrice < 0)
             {
-                FormErrorMessage = "Tan narxi to'g'ri raqamda kiritilishi kerak!";
+                FormErrorMessage = "Cost must be a valid number!";
                 return;
             }
 
             var cleanSell = CleanNumberInput(FormSellingPrice);
             if (!double.TryParse(cleanSell, NumberStyles.Any, CultureInfo.InvariantCulture, out var sellingPrice) || sellingPrice < 0)
             {
-                FormErrorMessage = "Sotish narxi to'g'ri raqamda kiritilishi kerak!";
+                FormErrorMessage = "Selling price must be a valid number!";
                 return;
             }
 
@@ -1495,7 +1495,7 @@ namespace PosElectro.Desktop.ViewModels
                 }
                 else
                 {
-                    FormErrorMessage = "2-sotish narxi to'g'ri raqamda kiritilishi kerak yoki bo'sh qoldirilishi lozim!";
+                    FormErrorMessage = "Price 2 must be a valid number or left empty!";
                     return;
                 }
             }
@@ -1503,7 +1503,7 @@ namespace PosElectro.Desktop.ViewModels
             var cleanStock = CleanNumberInput(FormStockQuantity);
             if (!double.TryParse(cleanStock, NumberStyles.Any, CultureInfo.InvariantCulture, out var stockQuantity))
             {
-                FormErrorMessage = "Qoldiq miqdori to'g'ri raqamda kiritilishi kerak!";
+                FormErrorMessage = "Stock quantity must be a valid number!";
                 return;
             }
 
@@ -1522,7 +1522,7 @@ namespace PosElectro.Desktop.ViewModels
                 _ => UnitType.DONA
             };
 
-            var category = string.IsNullOrWhiteSpace(FormCategory) ? "Barchasi" : FormCategory.Trim();
+            var category = string.IsNullOrWhiteSpace(FormCategory) ? "All" : FormCategory.Trim();
 
             var product = _editingProduct ?? new Product();
             product.Name = name;
@@ -1573,9 +1573,9 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var p = _pendingDeleteProduct;
                 if (p == null) return string.Empty;
-                var tail = "Eski cheklar va hisobotlarda tovar nomi saqlanib qoladi.";
+                var tail = "Past receipts and reports keep the product name.";
                 return p.StockQuantity > 0
-                    ? $"Ombordagi qoldig'i bor: {p.StockQuantity:#,0.##} {p.UnitDisplay}. {tail}"
+                    ? $"It still has stock: {p.StockQuantity:#,0.##} {p.UnitDisplay}. {tail}"
                     : tail;
             }
         }
@@ -1648,7 +1648,7 @@ namespace PosElectro.Desktop.ViewModels
             // Kategoriyalar kartalarini shakllantirish (tanlangan omborga mos):
             CategoryCards.Clear();
 
-            // 1. Barchasi
+            // 1. All
             CategoryCards.Add(new CategoryCardModel
             {
                 Name = ProductService.CATEGORY_ALL,
@@ -1671,7 +1671,7 @@ namespace PosElectro.Desktop.ViewModels
 
             // 3. Qolgan kategoriyalar alifbo bo'yicha
             var distinctCategories = _cachedDisplayProducts
-                .Select(p => string.IsNullOrWhiteSpace(p.Category) ? "Barchasi" : p.Category.Trim())
+                .Select(p => string.IsNullOrWhiteSpace(p.Category) ? "All" : p.Category.Trim())
                 .Where(c => c != ProductService.CATEGORY_ALL && c != ProductService.CATEGORY_LOW_STOCK)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(c => c, StringComparer.CurrentCultureIgnoreCase);

@@ -22,7 +22,7 @@ namespace PosElectro.Desktop
             _viewModel = new MainViewModel();
             if (Data.DatabaseContext.IsTestEnvironment)
             {
-                Title = "[TEST MUHITI] " + Title;
+                Title = "[TEST] " + Title;
             }
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
             DataContext = _viewModel;

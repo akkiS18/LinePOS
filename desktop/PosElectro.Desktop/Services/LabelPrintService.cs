@@ -138,7 +138,7 @@ namespace PosElectro.Desktop.Services
             set { }
         }
 
-        public string CountDisplay => $"{CurrentCount} / {TotalCount} dona";
+        public string CountDisplay => $"{CurrentCount} / {TotalCount} labels";
 
         public bool CanCancel => IsPrinting && !IsCompleted && !IsCancelled;
 
@@ -146,10 +146,10 @@ namespace PosElectro.Desktop.Services
         {
             get
             {
-                if (HasError) return $"Xatolik: {ErrorMessage}";
-                if (IsCompleted) return $"✅ Tayyor ({TotalCount} dona)";
-                if (IsCancelled) return $"⚠️ To'xtatildi ({CurrentCount}/{TotalCount})";
-                return $"Chop etilmoqda: {CurrentCount} / {TotalCount} dona";
+                if (HasError) return $"Error: {ErrorMessage}";
+                if (IsCompleted) return $"✅ Done ({TotalCount} labels)";
+                if (IsCancelled) return $"⚠️ Stopped ({CurrentCount}/{TotalCount})";
+                return $"Printing: {CurrentCount} / {TotalCount} labels";
             }
         }
 
@@ -343,7 +343,7 @@ namespace PosElectro.Desktop.Services
                             return;
                         }
 
-                        printDialog.PrintVisual(visual, $"Stiker: {productName}");
+                        printDialog.PrintVisual(visual, $"Label: {productName}");
                         int current = i + 1;
 
                         Application.Current?.Dispatcher.BeginInvoke(new Action(() =>

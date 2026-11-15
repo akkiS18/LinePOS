@@ -20,17 +20,17 @@ namespace PosElectro.Desktop.Services
             double netProfit, 
             int salesCount, 
             List<SaleReportItem> items,
-            string categoryTitle = "Barchasi",
-            string warehouseTitle = "Barcha omborlar",
+            string categoryTitle = "All",
+            string warehouseTitle = "All warehouses",
             PosElectro.Desktop.Debt.DebtPeriodSummary? debtSummary = null)
         {
             try
             {
                 var saveDialog = new SaveFileDialog
                 {
-                    Filter = "Excel fayli (*.xls)|*.xls|Barcha fayllar (*.*)|*.*",
-                    FileName = $"LineKassa_Hisobot_{DateTime.Now:yyyyMMdd_HHmm}.xls",
-                    Title = "Excel hisobotni saqlash"
+                    Filter = "Excel file (*.xls)|*.xls|All files (*.*)|*.*",
+                    FileName = $"LinePOS_Report_{DateTime.Now:yyyyMMdd_HHmm}.xls",
+                    Title = "Save Excel report"
                 };
 
                 if (saveDialog.ShowDialog() != true)
@@ -49,7 +49,7 @@ namespace PosElectro.Desktop.Services
     <x:ExcelWorkbook>
     <x:ExcelWorksheets>
     <x:ExcelWorksheet>
-    <x:Name>Savdo Hisoboti</x:Name>
+    <x:Name>Sales Report</x:Name>
     <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
     </x:ExcelWorksheet>
     </x:ExcelWorksheets>
@@ -71,43 +71,43 @@ namespace PosElectro.Desktop.Services
 <body>
     <table>
         <tr>
-            <td colspan=""13"" class=""title"" style=""border:none;"">LINE KASSA - SAVDO VA FOYDA HISOBOTI</td>
+            <td colspan=""13"" class=""title"" style=""border:none;"">LINEPOS - SALES AND PROFIT REPORT</td>
         </tr>
         <tr>
             <td colspan=""13"" style=""border:none; font-size: 11pt;""><b>Hisobot davri:</b> " + periodTitle + @"</td>
         </tr>
         <tr>
-            <td colspan=""13"" style=""border:none; font-size: 10pt;""><b>Kategoriya:</b> " + categoryTitle + @" | <b>Ombor:</b> " + warehouseTitle + @"</td>
+            <td colspan=""13"" style=""border:none; font-size: 10pt;""><b>Kategoriya:</b> " + categoryTitle + @" | <b>Warehouse:</b> " + warehouseTitle + @"</td>
         </tr>
         <tr>
-            <td colspan=""13"" style=""border:none; font-size: 10pt; color: #64748B;""><b>Yaratilgan vaqt:</b> " + DateTime.Now.ToString("dd.MM.yyyy HH:mm") + @"</td>
+            <td colspan=""13"" style=""border:none; font-size: 10pt; color: #64748B;""><b>Created:</b> " + DateTime.Now.ToString("d MMM yyyy HH:mm") + @"</td>
         </tr>
         <tr><td colspan=""13"" style=""border:none;""></td></tr>
         
         <!-- KPI Xulosa -->
         <tr>
-            <td colspan=""5"" class=""kpi-title"">UMUMIY MOLIYAVIY XULOSA</td>
-            <td colspan=""8"" class=""kpi-title"">KO'RSATKICH</td>
+            <td colspan=""5"" class=""kpi-title"">FINANCIAL SUMMARY</td>
+            <td colspan=""8"" class=""kpi-title"">VALUE</td>
         </tr>
         <tr>
-            <td colspan=""5"">Jami Tushum:</td>
-            <td colspan=""8"" class=""kpi-val"">" + totalRevenue.ToString("N0") + @" so'm</td>
+            <td colspan=""5"">Total revenue:</td>
+            <td colspan=""8"" class=""kpi-val"">" + Cur.F(totalRevenue) + @"</td>
         </tr>
         <tr>
-            <td colspan=""5"">Jami Tan Narxi:</td>
-            <td colspan=""8"" class=""kpi-val"">" + totalCost.ToString("N0") + @" so'm</td>
+            <td colspan=""5"">Total cost:</td>
+            <td colspan=""8"" class=""kpi-val"">" + Cur.F(totalCost) + @"</td>
         </tr>
         <tr>
-            <td colspan=""5"">Sof Foyda (karta solig‘idan keyin):</td>
-            <td colspan=""8"" class=""profit-val"">" + netProfit.ToString("N0") + @" so'm</td>
+            <td colspan=""5"">Net profit (after card fees):</td>
+            <td colspan=""8"" class=""profit-val"">" + Cur.F(netProfit) + @"</td>
         </tr>
         <tr>
-            <td colspan=""5"">Rentabellik (Marja):</td>
-            <td colspan=""8"" class=""kpi-val"">" + (totalRevenue > 0 ? $"{(netProfit / totalRevenue * 100):0.1f}%" : "0%") + @"</td>
+            <td colspan=""5"">Margin:</td>
+            <td colspan=""8"" class=""kpi-val"">" + (totalRevenue > 0 ? $"{(netProfit / totalRevenue * 100):0.0}%" : "0%") + @"</td>
         </tr>
         <tr>
-            <td colspan=""5"">Jami Cheklar Soni:</td>
-            <td colspan=""8"" class=""kpi-val"">" + salesCount + @" ta chek</td>
+            <td colspan=""5"">Number of receipts:</td>
+            <td colspan=""8"" class=""kpi-val"">" + salesCount + @"</td>
         </tr>");
 
                 if (debtSummary != null)
@@ -116,36 +116,36 @@ namespace PosElectro.Desktop.Services
                     html.Append($@"
         <tr><td colspan=""13"" style=""border:none;""></td></tr>
         <tr>
-            <td colspan=""5"" class=""kpi-title"" style=""background-color:#E2E8F0;"">QARZ VA CASHFLOW (PUL OQIMI)</td>
-            <td colspan=""8"" class=""kpi-title"" style=""background-color:#E2E8F0;"">KO'RSATKICH</td>
+            <td colspan=""5"" class=""kpi-title"" style=""background-color:#E2E8F0;"">CUSTOMER ACCOUNTS AND CASH FLOW</td>
+            <td colspan=""8"" class=""kpi-title"" style=""background-color:#E2E8F0;"">VALUE</td>
         </tr>
         <tr>
-            <td colspan=""5"">Yangi Berilgan Nasiya:</td>
-            <td colspan=""8"" class=""kpi-val"">{debtSummary.NewDebtIssuedUz:N0} so'm</td>
+            <td colspan=""5"">New credit sales:</td>
+            <td colspan=""8"" class=""kpi-val"">{Cur.F(debtSummary.NewDebtIssuedUz)}</td>
         </tr>
         <tr>
-            <td colspan=""5"">Undirilgan Qarz (Yig'im):</td>
-            <td colspan=""8"" class=""kpi-val"">{debtSummary.NetDebtCollectedTotalUz:N0} so'm (Naqd: {debtSummary.NetDebtCashCollectedUz:N0}, Karta: {debtSummary.NetDebtCardCollectedUz:N0})</td>
+            <td colspan=""5"">Collected from customers:</td>
+            <td colspan=""8"" class=""kpi-val"">{Cur.F(debtSummary.NetDebtCollectedTotalUz)} (cash: {Cur.N(debtSummary.NetDebtCashCollectedUz)}, card: {Cur.N(debtSummary.NetDebtCardCollectedUz)})</td>
         </tr>
         <tr>
-            <td colspan=""5"">Undiruv Karta Komissiyasi:</td>
-            <td colspan=""8"" class=""kpi-val"">{debtSummary.NetDebtFeeUz:N0} so'm</td>
+            <td colspan=""5"">Card fees on collections:</td>
+            <td colspan=""8"" class=""kpi-val"">{Cur.F(debtSummary.NetDebtFeeUz)}</td>
         </tr>
         <tr>
-            <td colspan=""5"">Qaytarishdan Qarz Yopilishi:</td>
-            <td colspan=""8"" class=""kpi-val"">{debtSummary.DebtReturnOffsetUz:N0} so'm</td>
+            <td colspan=""5"">Balances settled by returns:</td>
+            <td colspan=""8"" class=""kpi-val"">{Cur.F(debtSummary.DebtReturnOffsetUz)}</td>
         </tr>
         <tr>
-            <td colspan=""5"">Kassa Pul Oqimi (Savdo + Qarz Yig'imi):</td>
-            <td colspan=""8"" class=""kpi-val"" style=""color:#0284C7;"">{cashflow:N0} so'm</td>
+            <td colspan=""5"">Cash flow (sales + collections):</td>
+            <td colspan=""8"" class=""kpi-val"" style=""color:#0284C7;"">{Cur.F(cashflow)}</td>
         </tr>
         <tr>
-            <td colspan=""5"">Davr Yakunidagi Faol Qarz:</td>
-            <td colspan=""8"" class=""kpi-val"" style=""color:#DC2626;"">{debtSummary.ClosingDebtUz:N0} so'm ({debtSummary.ActiveDebtorsCount} ta mijoz)</td>
+            <td colspan=""5"">Owed by customers at period end:</td>
+            <td colspan=""8"" class=""kpi-val"" style=""color:#DC2626;"">{Cur.F(debtSummary.ClosingDebtUz)} ({debtSummary.ActiveDebtorsCount} customers)</td>
         </tr>
         <tr>
-            <td colspan=""5"">Davr Yakunidagi Mijoz Haqi (Kredit):</td>
-            <td colspan=""8"" class=""kpi-val"" style=""color:#7C3AED;"">{debtSummary.ClosingCreditUz:N0} so'm</td>
+            <td colspan=""5"">Customer credit at period end:</td>
+            <td colspan=""8"" class=""kpi-val"" style=""color:#7C3AED;"">{Cur.F(debtSummary.ClosingCreditUz)}</td>
         </tr>");
                 }
 
@@ -155,18 +155,18 @@ namespace PosElectro.Desktop.Services
         <!-- Jadval sarlavhasi -->
         <tr class=""header"">
             <td>№</td>
-            <td>Sana va Vaqt</td>
-            <td>Chek №</td>
-            <td>Ombor</td>
-            <td>Kategoriya</td>
-            <td>Mahsulot Nomi</td>
-            <td>Birligi</td>
-            <td>Miqdori</td>
-            <td>Tan Narxi (so'm)</td>
-            <td>Sotish Narxi (so'm)</td>
-            <td>Jami Summa (so'm)</td>
-            <td>Nasiya (so'm)</td>
-            <td>Foyda / ta’sir<br/>(so'm)</td>
+            <td>Date and time</td>
+            <td>Receipt #</td>
+            <td>Warehouse</td>
+            <td>Category</td>
+            <td>Product</td>
+            <td>Unit</td>
+            <td>Qty</td>
+            <td>Cost</td>
+            <td>Price</td>
+            <td>Total</td>
+            <td>On account</td>
+            <td>Profit / effect</td>
         </tr>");
 
                 for (int i = 0; i < items.Count; i++)
@@ -174,15 +174,15 @@ namespace PosElectro.Desktop.Services
                     var item = items[i];
                     var qtyStr = item.Quantity % 1.0 == 0 ? ((long)item.Quantity).ToString() : item.Quantity.ToString("0.##");
                     var costLabel = item.CostCurrency == "USD"
-                        ? $"${item.OriginalCost:N2} ({item.CostPrice:N0})"
-                        : item.CostPrice.ToString("N0");
-                    var whLabel = string.IsNullOrWhiteSpace(item.WarehouseName) ? "Do'kondagi ombor" : item.WarehouseName;
-                    var debtLabel = item.DebtAmount > 0 ? item.DebtAmount.ToString("N0") : "-";
+                        ? $"{Cur.F(item.CostPrice)}"
+                        : Cur.N(item.CostPrice);
+                    var whLabel = string.IsNullOrWhiteSpace(item.WarehouseName) ? "Main warehouse" : item.WarehouseName;
+                    var debtLabel = item.DebtAmount > 0 ? Cur.N(item.DebtAmount) : "-";
 
                     html.Append($@"
         <tr>
             <td class=""center"">{i + 1}</td>
-            <td>{item.DateTime:dd.MM.yyyy HH:mm}</td>
+            <td>{item.DateTime:d MMM yyyy HH:mm}</td>
             <td class=""center"">#{item.ReceiptNumber}</td>
             <td>{whLabel}</td>
             <td>{item.Category}</td>
@@ -190,10 +190,10 @@ namespace PosElectro.Desktop.Services
             <td class=""center"">{item.UnitDisplay}</td>
             <td class=""center"">{qtyStr}</td>
             <td class=""num"">{costLabel}</td>
-            <td class=""num"">{item.SellingPrice:N0}</td>
-            <td class=""num""><b>{item.TotalPrice:N0}</b></td>
+            <td class=""num"">{Cur.N(item.SellingPrice)}</td>
+            <td class=""num""><b>{Cur.N(item.TotalPrice)}</b></td>
             <td class=""num"">{debtLabel}</td>
-            <td class=""num"" style=""color:#10B981;""><b>{item.Profit:N2}</b></td>
+            <td class=""num"" style=""color:#10B981;""><b>{Cur.N(item.Profit)}</b></td>
         </tr>");
                 }
 
@@ -205,8 +205,8 @@ namespace PosElectro.Desktop.Services
                 File.WriteAllText(filePath, html.ToString(), Encoding.UTF8);
 
                 var result = MessageBox.Show(
-                    $"Hisobot muvaffaqiyatli saqlandi!\n\nFaylni hozir Excelda ochishni xohlaysizmi?",
-                    "Excel Eksport",
+                    $"Report saved!\n\nOpen it in Excel now?",
+                    "Excel export",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Information);
 
@@ -219,7 +219,7 @@ namespace PosElectro.Desktop.Services
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Excel eksportda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Excel export failed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }
@@ -227,21 +227,21 @@ namespace PosElectro.Desktop.Services
         /// <summary>
         /// Kam qolgan tovarlar ichidan buyurtma uchun tanlangan ro'yxatni chiroyli Excel (.xls) qilib saqlash.
         /// </summary>
-        public static bool ExportReorderList(List<Product> items, string warehouseTitle = "Barcha omborlar")
+        public static bool ExportReorderList(List<Product> items, string warehouseTitle = "All warehouses")
         {
             try
             {
                 if (items == null || items.Count == 0)
                 {
-                    MessageBox.Show("Buyurtma uchun hech qanday tovar tanlanmagan!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("No products selected for reordering!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return false;
                 }
 
                 var saveDialog = new SaveFileDialog
                 {
-                    Filter = "Excel fayli (*.xls)|*.xls|Barcha fayllar (*.*)|*.*",
-                    FileName = $"LineKassa_Buyurtma_Royxati_{DateTime.Now:yyyyMMdd_HHmm}.xls",
-                    Title = "Buyurtma ro'yxatini Excelga saqlash"
+                    Filter = "Excel file (*.xls)|*.xls|All files (*.*)|*.*",
+                    FileName = $"LinePOS_Reorder_List_{DateTime.Now:yyyyMMdd_HHmm}.xls",
+                    Title = "Save reorder list to Excel"
                 };
 
                 if (saveDialog.ShowDialog() != true)
@@ -260,7 +260,7 @@ namespace PosElectro.Desktop.Services
     <x:ExcelWorkbook>
     <x:ExcelWorksheets>
     <x:ExcelWorksheet>
-    <x:Name>Buyurtma Ro'yxati</x:Name>
+    <x:Name>Reorder List</x:Name>
     <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
     </x:ExcelWorksheet>
     </x:ExcelWorksheets>
@@ -282,32 +282,32 @@ namespace PosElectro.Desktop.Services
 <body>
     <table>
         <tr>
-            <td colspan=""9"" class=""title"" style=""border:none;"">LINE KASSA - TOVAR BUYURTMA RO'YXATI (ZAKAZ)</td>
+            <td colspan=""9"" class=""title"" style=""border:none;"">LINEPOS - REORDER LIST</td>
         </tr>
         <tr>
-            <td colspan=""9"" style=""border:none; font-size: 11pt;""><b>Ombor:</b> " + warehouseTitle + @"</td>
+            <td colspan=""9"" style=""border:none; font-size: 11pt;""><b>Warehouse:</b> " + warehouseTitle + @"</td>
         </tr>
         <tr>
-            <td colspan=""9"" style=""border:none; font-size: 10pt; color: #64748B;""><b>Yaratilgan sana:</b> " + DateTime.Now.ToString("dd.MM.yyyy HH:mm") + @" | <b>Jami tovarlar:</b> " + items.Count + @" ta</td>
+            <td colspan=""9"" style=""border:none; font-size: 10pt; color: #64748B;""><b>Created:</b> " + DateTime.Now.ToString("d MMM yyyy HH:mm") + @" | <b>Products:</b> " + items.Count + @"</td>
         </tr>
         <tr><td colspan=""9"" style=""border:none;""></td></tr>
         
         <tr class=""header"">
-            <th style=""width: 40px; background-color: #0B6477; color: #ffffff;"">T/r</th>
-            <th style=""width: 140px; background-color: #0B6477; color: #ffffff;"">Shtrix-kod</th>
-            <th style=""width: 300px; background-color: #0B6477; color: #ffffff;"">Mahsulot nomi</th>
-            <th style=""width: 150px; background-color: #0B6477; color: #ffffff;"">Kategoriya</th>
-            <th style=""width: 100px; background-color: #0B6477; color: #ffffff;"">Qoldiq</th>
-            <th style=""width: 80px; background-color: #0B6477; color: #ffffff;"">Birlik</th>
-            <th style=""width: 120px; background-color: #0B6477; color: #ffffff;"">Tan narxi</th>
-            <th style=""width: 130px; background-color: #D97706; color: #ffffff;"">Buyurtma Miqdori</th>
-            <th style=""width: 200px; background-color: #0B6477; color: #ffffff;"">Izoh / Yetkazib beruvchi</th>
+            <th style=""width: 40px; background-color: #0B6477; color: #ffffff;"">#</th>
+            <th style=""width: 140px; background-color: #0B6477; color: #ffffff;"">Barcode</th>
+            <th style=""width: 300px; background-color: #0B6477; color: #ffffff;"">Product</th>
+            <th style=""width: 150px; background-color: #0B6477; color: #ffffff;"">Category</th>
+            <th style=""width: 100px; background-color: #0B6477; color: #ffffff;"">In stock</th>
+            <th style=""width: 80px; background-color: #0B6477; color: #ffffff;"">Unit</th>
+            <th style=""width: 120px; background-color: #0B6477; color: #ffffff;"">Cost</th>
+            <th style=""width: 130px; background-color: #D97706; color: #ffffff;"">Order qty</th>
+            <th style=""width: 200px; background-color: #0B6477; color: #ffffff;"">Notes / supplier</th>
         </tr>");
 
                 for (int i = 0; i < items.Count; i++)
                 {
                     var item = items[i];
-                    var costDisplay = item.CostCurrency == "USD" ? $"${item.CostPrice:N2}" : $"{item.CostPrice:N0} so'm";
+                    var costDisplay = Cur.F(item.CostPrice);
                     var barcodeStr = string.IsNullOrWhiteSpace(item.Barcode) ? "—" : item.Barcode;
 
                     html.Append($@"
@@ -332,8 +332,8 @@ namespace PosElectro.Desktop.Services
                 File.WriteAllText(filePath, html.ToString(), Encoding.UTF8);
 
                 var result = MessageBox.Show(
-                    $"Buyurtma ro'yxati muvaffaqiyatli saqlandi!\n\nFaylni hozir Excelda ochishni xohlaysizmi?",
-                    "Excel Eksport",
+                    $"Reorder list saved!\n\nOpen it in Excel now?",
+                    "Excel export",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Information);
 
@@ -346,7 +346,7 @@ namespace PosElectro.Desktop.Services
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Excel eksportda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Excel export failed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }
@@ -359,9 +359,9 @@ namespace PosElectro.Desktop.Services
             {
                 var saveDialog = new SaveFileDialog
                 {
-                    Filter = "Excel fayli (*.xls)|*.xls|Barcha fayllar (*.*)|*.*",
-                    FileName = $"LineKassa_Ombor_TanNarxi_{DateTime.Now:yyyyMMdd_HHmm}.xls",
-                    Title = "Ombor tan narxi va toifalar hisobotini Excelga saqlash"
+                    Filter = "Excel file (*.xls)|*.xls|All files (*.*)|*.*",
+                    FileName = $"LinePOS_Inventory_Cost_{DateTime.Now:yyyyMMdd_HHmm}.xls",
+                    Title = "Save inventory cost report to Excel"
                 };
 
                 if (saveDialog.ShowDialog() != true)
@@ -405,10 +405,10 @@ namespace PosElectro.Desktop.Services
 
                 foreach (var p in allProducts)
                 {
-                    var cat = string.IsNullOrWhiteSpace(p.Category) ? "Boshqa" : p.Category.Trim();
-                    if (cat.Equals("Barchasi", StringComparison.OrdinalIgnoreCase))
+                    var cat = string.IsNullOrWhiteSpace(p.Category) ? "Other" : p.Category.Trim();
+                    if (cat.Equals("All", StringComparison.OrdinalIgnoreCase))
                     {
-                        cat = "Kategoriyasiz";
+                        cat = "Uncategorized";
                     }
 
                     double qty = p.StockQuantity;
@@ -454,10 +454,10 @@ namespace PosElectro.Desktop.Services
 
                         if (qty != 0)
                         {
-                            var cat = string.IsNullOrWhiteSpace(p.Category) ? "Boshqa" : p.Category.Trim();
-                            if (cat.Equals("Barchasi", StringComparison.OrdinalIgnoreCase))
+                            var cat = string.IsNullOrWhiteSpace(p.Category) ? "Other" : p.Category.Trim();
+                            if (cat.Equals("All", StringComparison.OrdinalIgnoreCase))
                             {
-                                cat = "Kategoriyasiz";
+                                cat = "Uncategorized";
                             }
 
                             double costPerUnit = GetProductCostInUzs(p);
@@ -496,7 +496,7 @@ namespace PosElectro.Desktop.Services
     <x:ExcelWorkbook>
     <x:ExcelWorksheets>
     <x:ExcelWorksheet>
-    <x:Name>Ombor Tan Narxi</x:Name>
+    <x:Name>Inventory Cost</x:Name>
     <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
     </x:ExcelWorksheet>
     </x:ExcelWorksheets>
@@ -530,13 +530,13 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append($@"
         <tr>
-            <td colspan=""6"" class=""title"" style=""border:none;"">LINE KASSA - OMBORLAR VA KATEGORIYALAR TAN NARXI HISOBOTI</td>
+            <td colspan=""6"" class=""title"" style=""border:none;"">LINEPOS - INVENTORY COST BY WAREHOUSE AND CATEGORY</td>
         </tr>");
 
                 excelRow++;
                 html.Append($@"
         <tr>
-            <td colspan=""6"" class=""meta"" style=""border:none;""><b>Hisobot sanasi:</b> {DateTime.Now:dd.MM.yyyy HH:mm} | <b>Amaldagi kurs:</b> 1 USD = {usdRate:N0} so'm</td>
+            <td colspan=""6"" class=""meta"" style=""border:none;""><b>Report date:</b> {DateTime.Now:d MMM yyyy HH:mm} | <b>Currency:</b> {StoreCurrency.Current.Code}</td>
         </tr>");
 
                 excelRow++;
@@ -546,29 +546,29 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append(@"
         <tr>
-            <td colspan=""3"" class=""kpi-title"">ASOSIY OMBOR KO'RSATKICHLARI</td>
-            <td colspan=""3"" class=""kpi-title"">QIYMATI</td>
+            <td colspan=""3"" class=""kpi-title"">INVENTORY SUMMARY</td>
+            <td colspan=""3"" class=""kpi-title"">VALUE</td>
         </tr>");
 
                 excelRow++;
                 html.Append($@"
         <tr>
-            <td colspan=""3"">Barcha tovar turlari soni (xil):</td>
-            <td colspan=""3"" class=""kpi-val"">{totalDistinctProducts:N0} xil</td>
+            <td colspan=""3"">Distinct products:</td>
+            <td colspan=""3"" class=""kpi-val"">{totalDistinctProducts:N0}</td>
         </tr>");
 
                 excelRow++;
                 html.Append($@"
         <tr>
-            <td colspan=""3"">Jami mahsulot qoldig'i (barcha omborlar):</td>
-            <td colspan=""3"" class=""kpi-val"">{totalStockQty:N0} dona/birlik</td>
+            <td colspan=""3"">Total units in stock (all warehouses):</td>
+            <td colspan=""3"" class=""kpi-val"">{totalStockQty:#,0.##}</td>
         </tr>");
 
                 excelRow++;
                 html.Append($@"
         <tr>
-            <td colspan=""3"">JAMI OMBOR TAN NARXI QIYMATI:</td>
-            <td colspan=""3"" class=""kpi-val-highlight"">{totalInventoryCostUzs:N0} so'm</td>
+            <td colspan=""3"">TOTAL INVENTORY VALUE AT COST:</td>
+            <td colspan=""3"" class=""kpi-val-highlight"">{Cur.F(totalInventoryCostUzs)}</td>
         </tr>");
 
                 excelRow++;
@@ -578,18 +578,18 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append(@"
         <tr>
-            <td colspan=""6"" class=""section-title"">1. OMBORLAR KESIMIDA TAN NARXI JAMLANMASI</td>
+            <td colspan=""6"" class=""section-title"">1. COST BY WAREHOUSE</td>
         </tr>");
 
                 excelRow++;
                 html.Append(@"
         <tr>
             <td class=""header"" style=""width: 50px;"">№</td>
-            <td class=""header"" style=""width: 250px;"">Ombor Nomi</td>
-            <td class=""header"" style=""width: 140px;"">Tovar turlari (xil)</td>
-            <td class=""header"" style=""width: 150px;"">Jami qoldiq miqdori</td>
-            <td class=""header"" style=""width: 180px;"">Tan narxi qiymati (so'm)</td>
-            <td class=""header"" style=""width: 120px;"">Ulushi (%)</td>
+            <td class=""header"" style=""width: 250px;"">Warehouse</td>
+            <td class=""header"" style=""width: 140px;"">Products</td>
+            <td class=""header"" style=""width: 150px;"">Units in stock</td>
+            <td class=""header"" style=""width: 180px;"">Value at cost</td>
+            <td class=""header"" style=""width: 120px;"">Share (%)</td>
         </tr>");
 
                 int whStartRow = excelRow + 1;
@@ -598,7 +598,7 @@ namespace PosElectro.Desktop.Services
                     excelRow++;
                     var item = whStats[i];
                     double share = totalInventoryCostUzs > 0 ? (item.totalCost / totalInventoryCostUzs * 100.0) : 0;
-                    var escapedWhName = System.Security.SecurityElement.Escape(item.wh.Name + (item.wh.IsPrimary ? " (Asosiy)" : string.Empty));
+                    var escapedWhName = System.Security.SecurityElement.Escape(item.wh.Name + (item.wh.IsPrimary ? " (main)" : string.Empty));
                     int totalRowTarget = whStartRow + whStats.Count;
 
                     html.Append($@"
@@ -606,8 +606,8 @@ namespace PosElectro.Desktop.Services
             <td class=""center"">{i + 1}</td>
             <td class=""bold"">{escapedWhName}</td>
             <td class=""num"" x:num=""{item.productCount}"">{item.productCount:N0}</td>
-            <td class=""num"" x:num=""{item.totalQty}"">{item.totalQty:N0}</td>
-            <td class=""num"" x:num=""{item.totalCost}"">{item.totalCost:N0}</td>
+            <td class=""num"" x:num=""{item.totalQty}"">{item.totalQty:#,0.##}</td>
+            <td class=""num"" x:num=""{item.totalCost}"">{Cur.N(item.totalCost)}</td>
             <td class=""num"" x:num=""{share / 100.0}"" x:fmla=""=IF($E${totalRowTarget}&gt;0, E{excelRow}/$E${totalRowTarget}, 0)"" style=""mso-number-format:'0.0%';"">{share:F1}%</td>
         </tr>");
                 }
@@ -617,10 +617,10 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append($@"
         <tr class=""total-row"">
-            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Jami:</td>
+            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Total:</td>
             <td class=""num"" x:num=""{totalDistinctProducts}"" x:fmla=""=SUM(C{whStartRow}:C{whEndRow})"">{totalDistinctProducts:N0}</td>
-            <td class=""num"" x:num=""{totalStockQty}"" x:fmla=""=SUM(D{whStartRow}:D{whEndRow})"">{totalStockQty:N0}</td>
-            <td class=""num"" x:num=""{totalInventoryCostUzs}"" x:fmla=""=SUM(E{whStartRow}:E{whEndRow})"">{totalInventoryCostUzs:N0}</td>
+            <td class=""num"" x:num=""{totalStockQty}"" x:fmla=""=SUM(D{whStartRow}:D{whEndRow})"">{totalStockQty:#,0.##}</td>
+            <td class=""num"" x:num=""{totalInventoryCostUzs}"" x:fmla=""=SUM(E{whStartRow}:E{whEndRow})"">{Cur.N(totalInventoryCostUzs)}</td>
             <td class=""num"" style=""mso-number-format:'0.0%';"">100.0%</td>
         </tr>");
 
@@ -631,18 +631,18 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append(@"
         <tr>
-            <td colspan=""6"" class=""section-title"">2. BARCHA OMBORLAR BO'YICHA KATEGORIYALAR (TOIFALAR) KESIMIDA</td>
+            <td colspan=""6"" class=""section-title"">2. COST BY CATEGORY (ALL WAREHOUSES)</td>
         </tr>");
 
                 excelRow++;
                 html.Append(@"
         <tr>
             <td class=""header-blue"" style=""width: 50px;"">№</td>
-            <td class=""header-blue"" style=""width: 250px;"">Kategoriya (Toifa)</td>
-            <td class=""header-blue"" style=""width: 140px;"">Tovar turlari (xil)</td>
-            <td class=""header-blue"" style=""width: 150px;"">Jami qoldiq miqdori</td>
-            <td class=""header-blue"" style=""width: 180px;"">Tan narxi qiymati (so'm)</td>
-            <td class=""header-blue"" style=""width: 120px;"">Ulushi (%)</td>
+            <td class=""header-blue"" style=""width: 250px;"">Category</td>
+            <td class=""header-blue"" style=""width: 140px;"">Products</td>
+            <td class=""header-blue"" style=""width: 150px;"">Units in stock</td>
+            <td class=""header-blue"" style=""width: 180px;"">Value at cost</td>
+            <td class=""header-blue"" style=""width: 120px;"">Share (%)</td>
         </tr>");
 
                 int catStartRow = excelRow + 1;
@@ -659,8 +659,8 @@ namespace PosElectro.Desktop.Services
             <td class=""center"">{i + 1}</td>
             <td class=""bold"">{escapedCat}</td>
             <td class=""num"" x:num=""{c.pCount}"">{c.pCount:N0}</td>
-            <td class=""num"" x:num=""{c.qty}"">{c.qty:N0}</td>
-            <td class=""num"" x:num=""{c.cost}"">{c.cost:N0}</td>
+            <td class=""num"" x:num=""{c.qty}"">{c.qty:#,0.##}</td>
+            <td class=""num"" x:num=""{c.cost}"">{Cur.N(c.cost)}</td>
             <td class=""num"" x:num=""{share / 100.0}"" x:fmla=""=IF($E${totalCatRowTarget}&gt;0, E{excelRow}/$E${totalCatRowTarget}, 0)"" style=""mso-number-format:'0.0%';"">{share:F1}%</td>
         </tr>");
                 }
@@ -670,10 +670,10 @@ namespace PosElectro.Desktop.Services
                 excelRow++;
                 html.Append($@"
         <tr class=""total-row"">
-            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Jami:</td>
+            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Total:</td>
             <td class=""num"" x:num=""{totalDistinctProducts}"" x:fmla=""=SUM(C{catStartRow}:C{catEndRow})"">{totalDistinctProducts:N0}</td>
-            <td class=""num"" x:num=""{totalStockQty}"" x:fmla=""=SUM(D{catStartRow}:D{catEndRow})"">{totalStockQty:N0}</td>
-            <td class=""num"" x:num=""{totalInventoryCostUzs}"" x:fmla=""=SUM(E{catStartRow}:E{catEndRow})"">{totalInventoryCostUzs:N0}</td>
+            <td class=""num"" x:num=""{totalStockQty}"" x:fmla=""=SUM(D{catStartRow}:D{catEndRow})"">{totalStockQty:#,0.##}</td>
+            <td class=""num"" x:num=""{totalInventoryCostUzs}"" x:fmla=""=SUM(E{catStartRow}:E{catEndRow})"">{Cur.N(totalInventoryCostUzs)}</td>
             <td class=""num"" style=""mso-number-format:'0.0%';"">100.0%</td>
         </tr>");
 
@@ -691,18 +691,18 @@ namespace PosElectro.Desktop.Services
                         var escapedWhTitle = System.Security.SecurityElement.Escape(ws.wh.Name);
                         html.Append($@"
         <tr>
-            <td colspan=""6"" class=""section-title"" style=""background-color: #F8FAFC; border: 1px solid #CBD5E1; color: #0F172A;"">3.{whIdx}. {escapedWhTitle.ToUpperInvariant()} OMBORI - TOIFALAR KESIMIDA</td>
+            <td colspan=""6"" class=""section-title"" style=""background-color: #F8FAFC; border: 1px solid #CBD5E1; color: #0F172A;"">3.{whIdx}. {escapedWhTitle.ToUpperInvariant()} - BY CATEGORY</td>
         </tr>");
 
                         excelRow++;
                         html.Append(@"
         <tr>
             <td class=""header-sub"" style=""width: 50px;"">№</td>
-            <td class=""header-sub"" style=""width: 250px;"">Kategoriya (Toifa)</td>
-            <td class=""header-sub"" style=""width: 140px;"">Tovar turlari (xil)</td>
-            <td class=""header-sub"" style=""width: 150px;"">Qoldiq miqdori</td>
-            <td class=""header-sub"" style=""width: 180px;"">Tan narxi qiymati (so'm)</td>
-            <td class=""header-sub"" style=""width: 120px;"">Ulushi (%)</td>
+            <td class=""header-sub"" style=""width: 250px;"">Category</td>
+            <td class=""header-sub"" style=""width: 140px;"">Products</td>
+            <td class=""header-sub"" style=""width: 150px;"">Units in stock</td>
+            <td class=""header-sub"" style=""width: 180px;"">Value at cost</td>
+            <td class=""header-sub"" style=""width: 120px;"">Share (%)</td>
         </tr>");
 
                         int subStartRow = excelRow + 1;
@@ -719,8 +719,8 @@ namespace PosElectro.Desktop.Services
             <td class=""center"">{k + 1}</td>
             <td class=""bold"">{escapedCat}</td>
             <td class=""num"" x:num=""{c.pCount}"">{c.pCount:N0}</td>
-            <td class=""num"" x:num=""{c.qty}"">{c.qty:N0}</td>
-            <td class=""num"" x:num=""{c.cost}"">{c.cost:N0}</td>
+            <td class=""num"" x:num=""{c.qty}"">{c.qty:#,0.##}</td>
+            <td class=""num"" x:num=""{c.cost}"">{Cur.N(c.cost)}</td>
             <td class=""num"" x:num=""{share / 100.0}"" x:fmla=""=IF($E${subTotalRowTarget}&gt;0, E{excelRow}/$E${subTotalRowTarget}, 0)"" style=""mso-number-format:'0.0%';"">{share:F1}%</td>
         </tr>");
                         }
@@ -729,10 +729,10 @@ namespace PosElectro.Desktop.Services
                         excelRow++;
                         html.Append($@"
         <tr class=""total-row"">
-            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Jami:</td>
+            <td colspan=""2"" class=""bold"" style=""text-align: right; padding-right: 15px;"">Total:</td>
             <td class=""num"" x:num=""{ws.productCount}"" x:fmla=""=SUM(C{subStartRow}:C{subEndRow})"">{ws.productCount:N0}</td>
-            <td class=""num"" x:num=""{ws.totalQty}"" x:fmla=""=SUM(D{subStartRow}:D{subEndRow})"">{ws.totalQty:N0}</td>
-            <td class=""num"" x:num=""{ws.totalCost}"" x:fmla=""=SUM(E{subStartRow}:E{subEndRow})"">{ws.totalCost:N0}</td>
+            <td class=""num"" x:num=""{ws.totalQty}"" x:fmla=""=SUM(D{subStartRow}:D{subEndRow})"">{ws.totalQty:#,0.##}</td>
+            <td class=""num"" x:num=""{ws.totalCost}"" x:fmla=""=SUM(E{subStartRow}:E{subEndRow})"">{Cur.N(ws.totalCost)}</td>
             <td class=""num"" style=""mso-number-format:'0.0%';"">100.0%</td>
         </tr>");
                     }
@@ -746,8 +746,8 @@ namespace PosElectro.Desktop.Services
                 File.WriteAllText(filePath, html.ToString(), Encoding.UTF8);
 
                 var result = MessageBox.Show(
-                    $"Ombordagi tovarlar tan narxi va toifalar hisoboti muvaffaqiyatli saqlandi!\n\nFayl joylashuvi:\n{filePath}\n\nFaylni hozir Excelda ochishni xohlaysizmi?",
-                    "Excel Eksport",
+                    $"Inventory cost report saved!\n\nLocation:\n{filePath}\n\nOpen it in Excel now?",
+                    "Excel export",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Information);
 
@@ -760,7 +760,7 @@ namespace PosElectro.Desktop.Services
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ombor tan narxi hisobotini eksport qilishda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Inventory cost export failed:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }

@@ -23,9 +23,9 @@ namespace PosElectro.Desktop.Views
 
             _unitLabel = product.UnitType switch
             {
-                UnitType.METR => "metr",
+                UnitType.METR => "m",
                 UnitType.KG => "kg",
-                _ => "dona"
+                _ => "pcs"
             };
 
             Loaded += QuickStockAddDialog_Loaded;
@@ -96,7 +96,7 @@ namespace PosElectro.Desktop.Views
             {
                 TxtCalculationPreview.Text = "—";
                 TxtCalculationPreview.SetResourceReference(TextBlock.ForegroundProperty, "Bad");
-                TxtError.Text = "Raqamni to'g'ri kiriting";
+                TxtError.Text = "Enter a valid number";
                 TxtError.Visibility = Visibility.Visible;
             }
         }
@@ -134,13 +134,13 @@ namespace PosElectro.Desktop.Views
             var text = TxtQuantity.Text.Trim().Replace(',', '.');
             if (string.IsNullOrWhiteSpace(text))
             {
-                ShowError("Iltimos, yangi kelgan tovar sonini kiriting!");
+                ShowError("Please enter the quantity received!");
                 return;
             }
 
             if (!double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
             {
-                ShowError("Iltimos, 0 dan katta to'g'ri son kiriting!");
+                ShowError("Please enter a number greater than 0!");
                 return;
             }
 
@@ -152,7 +152,7 @@ namespace PosElectro.Desktop.Views
             }
             catch (Exception ex)
             {
-                ShowError($"Xatolik yuz berdi: {ex.Message}");
+                ShowError($"Something went wrong: {ex.Message}");
             }
         }
 

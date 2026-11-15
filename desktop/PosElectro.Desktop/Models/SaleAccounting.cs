@@ -42,7 +42,7 @@ public static class SaleAccounting
             return new SaleReportItem {
                 SaleId = sale.Id, ReceiptNumber = sale.ReceiptNumber, ProductId = item.ProductId,
                 ProductName = string.IsNullOrWhiteSpace(item.ProductName) ? $"Mahsulot #{item.ProductId}" : item.ProductName,
-                Category = string.IsNullOrWhiteSpace(item.CategoryAtSale) ? "Tarixiy kategoriya noma’lum" : item.CategoryAtSale,
+                Category = string.IsNullOrWhiteSpace(item.CategoryAtSale) ? "Unknown category (historical)" : item.CategoryAtSale,
                 UnitType = Enum.TryParse<UnitType>(item.UnitAtSale, out var unit) ? unit : UnitType.DONA,
                 WarehouseGuid = item.WarehouseGuid, WarehouseName = item.WarehouseName,
                 Quantity = item.Quantity, CostPrice = item.Quantity != 0 ? cost[index] / item.Quantity : 0,

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:services="clr-namespace:PosElectro.Desktop.Services"
         xmlns:models="clr-namespace:PosElectro.Desktop.Models"
-        Title="Chek tafsiloti" SizeToContent="WidthAndHeight"
+        Title="Receipt details" SizeToContent="WidthAndHeight"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown">
@@ -42,13 +42,13 @@
             <StackPanel>
                 <!-- Sarlavha -->
                 <DockPanel Margin="24,18,16,12">
-                    <Button DockPanel.Dock="Right" Click="BtnClose_Click" Style="{StaticResource CloseBtn}" VerticalAlignment="Top" ToolTip="Yopish (Esc)">
+                    <Button DockPanel.Dock="Right" Click="BtnClose_Click" Style="{StaticResource CloseBtn}" VerticalAlignment="Top" ToolTip="Close (Esc)">
                         <Viewbox Width="18" Height="18">
                             <Path Style="{StaticResource Ic}" Data="M18 6L6 18 M6 6l12 12"/>
                         </Viewbox>
                     </Button>
                     <StackPanel>
-                        <TextBlock x:Name="TxtTitle" Text="Chek" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtTitle" Text="Receipt" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                         <WrapPanel Margin="0,4,0,0">
                             <TextBlock x:Name="TxtDate" Text="" FontSize="13" Foreground="{DynamicResource Ink2}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <Border CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
@@ -86,10 +86,10 @@
                                             <Setter Property="Text" Value="{Binding PaymentTypeDisplay}"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding PaymentType}" Value="{x:Static models:PaymentType.SPLIT}">
-                                                    <Setter Property="Text" Value="Aralash"/>
+                                                    <Setter Property="Text" Value="Split"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding PaymentType}" Value="{x:Static models:PaymentType.BRAK}">
-                                                    <Setter Property="Text" Value="Brak"/>
+                                                    <Setter Property="Text" Value="Write-off"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -112,13 +112,13 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="110"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="TOVAR" Style="{StaticResource ColHead}" HorizontalAlignment="Left"/>
-                                <TextBlock Grid.Column="1" Text="SONI" Style="{StaticResource ColHead}"/>
-                                <TextBlock Grid.Column="2" Text="NARX" Style="{StaticResource ColHead}"/>
+                                <TextBlock Text="PRODUCT" Style="{StaticResource ColHead}" HorizontalAlignment="Left"/>
+                                <TextBlock Grid.Column="1" Text="QTY" Style="{StaticResource ColHead}"/>
+                                <TextBlock Grid.Column="2" Text="PRICE" Style="{StaticResource ColHead}"/>
                                 <!-- Tan narx: faqat admin ko'radi -->
-                                <TextBlock Grid.Column="3" Text="TAN NARX" Style="{StaticResource ColHead}" Width="100" TextAlignment="Right"
+                                <TextBlock Grid.Column="3" Text="COST" Style="{StaticResource ColHead}" Width="100" TextAlignment="Right"
                                            Visibility="{Binding CanSeeSecrets, Source={x:Static services:AdminGate.Current}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                <TextBlock Grid.Column="4" Text="SUMMA" Style="{StaticResource ColHead}"/>
+                                <TextBlock Grid.Column="4" Text="AMOUNT" Style="{StaticResource ColHead}"/>
                             </Grid>
                         </Border>
                         <ScrollViewer MaxHeight="280" VerticalScrollBarVisibility="Auto">
@@ -139,10 +139,10 @@
                                                 <TextBlock Grid.Column="1" Style="{StaticResource Num}">
                                                     <Run Text="{Binding Quantity, Mode=OneWay}"/> <Run Text="{Binding UnitAtSale, Mode=OneWay}"/>
                                                 </TextBlock>
-                                                <TextBlock Grid.Column="2" Text="{Binding PriceAtSale, StringFormat={}{0:N0}}" Style="{StaticResource Num}" Foreground="{DynamicResource Ink2}"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding PriceAtSale, Converter={StaticResource Money}, ConverterParameter=n}" Style="{StaticResource Num}" Foreground="{DynamicResource Ink2}"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding CostDisplay}" Style="{StaticResource Num}" Foreground="{DynamicResource Ink2}" Width="100" TextAlignment="Right"
                                                            Visibility="{Binding CanSeeSecrets, Source={x:Static services:AdminGate.Current}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                                                <TextBlock Grid.Column="4" Text="{Binding TotalPrice, StringFormat={}{0:N0}}" Style="{StaticResource Num}" FontWeight="SemiBold"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding TotalPrice, Converter={StaticResource Money}, ConverterParameter=n}" Style="{StaticResource Num}" FontWeight="SemiBold"/>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -156,15 +156,15 @@
                 <StackPanel Margin="24,14,24,14">
                     <DockPanel x:Name="RowSplit" Visibility="Collapsed" Margin="0,0,0,4">
                         <TextBlock x:Name="TxtSplit" DockPanel.Dock="Right" FontSize="14" Foreground="{DynamicResource Ink2}"/>
-                        <TextBlock Text="Naqd / karta" FontSize="14" Foreground="{DynamicResource Ink2}"/>
+                        <TextBlock Text="Cash / card" FontSize="14" Foreground="{DynamicResource Ink2}"/>
                     </DockPanel>
                     <DockPanel>
-                        <TextBlock x:Name="TxtTotalAmount" DockPanel.Dock="Right" Text="0 so'm" FontSize="18" FontWeight="ExtraBold"/>
-                        <TextBlock Text="Jami" FontSize="18" FontWeight="ExtraBold"/>
+                        <TextBlock x:Name="TxtTotalAmount" DockPanel.Dock="Right" Text="0.00" FontSize="18" FontWeight="ExtraBold"/>
+                        <TextBlock Text="Total" FontSize="18" FontWeight="ExtraBold"/>
                     </DockPanel>
                     <DockPanel Margin="0,4,0,0">
                         <TextBlock x:Name="TxtTotalProfit" DockPanel.Dock="Right" Text="" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Ink2}"/>
-                        <TextBlock x:Name="TxtProfitLabel" Text="Sof foyda" FontSize="14" Foreground="{DynamicResource Ink2}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtProfitLabel" Text="Net profit" FontSize="14" Foreground="{DynamicResource Ink2}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                     <!-- Qaytarishlar tarixi / chop etish holati -->
                     <ScrollViewer MaxHeight="80" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
@@ -181,24 +181,24 @@
                                 <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                     <Path Style="{StaticResource Ic}" Data="M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
                                 </Viewbox>
-                                <TextBlock x:Name="TxtReturn" Text="Qaytarish" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtReturn" Text="Return" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Click="BtnPreview_Click" Style="{StaticResource BtnSecondary}" Width="48" Padding="0" Margin="0,0,10,0"
-                                    ToolTip="Chek qog'ozda qanday chiqishini oldindan ko'rish">
+                                    ToolTip="Preview how the receipt will print">
                                 <Viewbox Width="18" Height="18">
                                     <Path Style="{StaticResource Ic}" Data="M2 12s4-7 10-7s10 7 10 7s-4 7-10 7s-10-7-10-7z M12 9a3 3 0 1 0 0.01 0"/>
                                 </Viewbox>
                             </Button>
-                            <Button Content="A4 hisob-faktura" Click="BtnPrintA4_Click" Style="{StaticResource BtnSecondary}" Padding="14,0" Margin="0,0,10,0"
-                                    ToolTip="A4 printerda hisob-faktura chiqarish"/>
-                            <Button x:Name="BtnPrintReceipt" Click="BtnPrintReceipt_Click" Style="{StaticResource BtnPrimary}" ToolTip="Kassa chekini qayta chiqarish (Enter)">
+                            <Button Content="A4 invoice" Click="BtnPrintA4_Click" Style="{StaticResource BtnSecondary}" Padding="14,0" Margin="0,0,10,0"
+                                    ToolTip="Print an A4 invoice"/>
+                            <Button x:Name="BtnPrintReceipt" Click="BtnPrintReceipt_Click" Style="{StaticResource BtnPrimary}" ToolTip="Reprint the receipt (Enter)">
                                 <StackPanel Orientation="Horizontal">
                                     <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                         <Path Style="{StaticResource Ic}" Data="M6 9V2h12v7 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v8H6z"/>
                                     </Viewbox>
-                                    <TextBlock Text="Chekni qayta chiqarish" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Reprint receipt" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>

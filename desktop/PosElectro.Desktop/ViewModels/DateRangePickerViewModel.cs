@@ -33,8 +33,8 @@ namespace PosElectro.Desktop.ViewModels
 
         public DateTime CurrentRightMonth => CurrentLeftMonth.AddMonths(1);
 
-        public string LeftMonthTitle => $"{GetUzbekMonthName(CurrentLeftMonth.Month)} {CurrentLeftMonth.Year}";
-        public string RightMonthTitle => $"{GetUzbekMonthName(CurrentRightMonth.Month)} {CurrentRightMonth.Year}";
+        public string LeftMonthTitle => $"{GetMonthName(CurrentLeftMonth.Month)} {CurrentLeftMonth.Year}";
+        public string RightMonthTitle => $"{GetMonthName(CurrentRightMonth.Month)} {CurrentRightMonth.Year}";
 
         public ObservableCollection<CalendarDayItem> LeftDays { get; } = new();
         public ObservableCollection<CalendarDayItem> RightDays { get; } = new();
@@ -73,13 +73,13 @@ namespace PosElectro.Desktop.ViewModels
         {
             get
             {
-                if (!RangeStartDate.HasValue) return "Sana tanlanmagan";
+                if (!RangeStartDate.HasValue) return "No date selected";
                 if (!RangeEndDate.HasValue || RangeStartDate.Value.Date == RangeEndDate.Value.Date)
                 {
-                    return $"{RangeStartDate.Value:dd.MM.yyyy} (1 kun)";
+                    return $"{RangeStartDate.Value:d MMM yyyy} (1 day)";
                 }
                 int totalDays = (int)(RangeEndDate.Value.Date - RangeStartDate.Value.Date).TotalDays + 1;
-                return $"{RangeStartDate.Value:dd.MM.yyyy} — {RangeEndDate.Value:dd.MM.yyyy} ({totalDays} kun)";
+                return $"{RangeStartDate.Value:d MMM yyyy} — {RangeEndDate.Value:d MMM yyyy} ({totalDays} days)";
             }
         }
 
@@ -249,20 +249,20 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        private static string GetUzbekMonthName(int month) => month switch
+        private static string GetMonthName(int month) => month switch
         {
-            1 => "Yanvar",
-            2 => "Fevral",
-            3 => "Mart",
-            4 => "Aprel",
+            1 => "January",
+            2 => "February",
+            3 => "March",
+            4 => "April",
             5 => "May",
-            6 => "Iyun",
-            7 => "Iyul",
-            8 => "Avgust",
-            9 => "Sentabr",
-            10 => "Oktabr",
-            11 => "Noyabr",
-            12 => "Dekabr",
+            6 => "June",
+            7 => "July",
+            8 => "August",
+            9 => "September",
+            10 => "October",
+            11 => "November",
+            12 => "December",
             _ => ""
         };
     }

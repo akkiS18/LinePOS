@@ -45,10 +45,10 @@ namespace PosElectro.Desktop.Views
         {
             // Qoldiq miqdori tugmasi
             int stockInt = (int)Math.Max(1, Math.Floor(_stockQuantity));
-            BtnStockQty.Content = $"Qoldiq soni ({stockInt})";
+            BtnStockQty.Content = $"Stock quantity ({stockInt})";
             BtnStockQty.Tag = stockInt;
             TxtProductName.Text = _productName;
-            TxtStockInfo.Text = $"qoldiq {_stockQuantity:0.##}";
+            TxtStockInfo.Text = $"stock {_stockQuantity:0.##}";
 
             // Printerlar ro'yxatini to'ldirish
             var printers = PrinterService.GetInstalledPrinters();
@@ -59,17 +59,17 @@ namespace PosElectro.Desktop.Views
             if (!string.IsNullOrWhiteSpace(_detectedPrinter) && printers.Contains(_detectedPrinter))
             {
                 CmbPrinters.SelectedItem = _detectedPrinter;
-                SetPrinterStatus($"{_detectedPrinter} · tayyor", "Ok");
+                SetPrinterStatus($"{_detectedPrinter} · ready", "Ok");
             }
             else if (printers.Count > 0)
             {
                 CmbPrinters.SelectedIndex = 0;
                 _detectedPrinter = printers[0];
-                SetPrinterStatus($"{_detectedPrinter} · tanlangan", "Accent");
+                SetPrinterStatus($"{_detectedPrinter} · selected", "Accent");
             }
             else
             {
-                SetPrinterStatus("Printer o'rnatilmagan", "Warn");
+                SetPrinterStatus("No printer installed", "Warn");
             }
 
             // Stiker o'lchamlari ro'yxati
@@ -117,9 +117,9 @@ namespace PosElectro.Desktop.Views
         {
             if (TxtSubtitle == null || TxtCalibSummary == null) return;
             int copies = GetCurrentCopies();
-            TxtSubtitle.Text = $"{_productName} · jami {copies} stiker";
+            TxtSubtitle.Text = $"{_productName} · {copies} labels in total";
             var size = (CmbLabelSize.SelectedItem as LabelSizeConfig)?.DisplayName ?? "";
-            TxtCalibSummary.Text = $"{size} · nom {_currentNameOffsetMm:+0.0;-0.0;0.0} · umumiy {_currentOffsetMm:+0.0;-0.0;0.0}";
+            TxtCalibSummary.Text = $"{size} · name {_currentNameOffsetMm:+0.0;-0.0;0.0} · all {_currentOffsetMm:+0.0;-0.0;0.0}";
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -202,7 +202,7 @@ namespace PosElectro.Desktop.Views
             double displayScale = Math.Min(1.6, Math.Min(290.0 / config.VisualWidth, 300.0 / config.VisualHeight));
             StickerCard.Width = config.VisualWidth * displayScale;
             StickerCard.Height = config.VisualHeight * displayScale;
-            TxtLabelSizeCaption.Text = $"JONLI KO'RINISH · {config.DisplayName}";
+            TxtLabelSizeCaption.Text = $"LIVE PREVIEW · {config.DisplayName}";
             UpdateSummaries();
         }
 
@@ -337,7 +337,7 @@ namespace PosElectro.Desktop.Views
             if (CmbPrinters.SelectedItem is string selectedPrinter)
             {
                 _detectedPrinter = selectedPrinter;
-                SetPrinterStatus($"{selectedPrinter} · tanlangan", "Ok");
+                SetPrinterStatus($"{selectedPrinter} · selected", "Ok");
                 _printerService.SaveLabelPrinterSetting(selectedPrinter);
             }
         }
@@ -385,7 +385,7 @@ namespace PosElectro.Desktop.Views
         {
             if (!IsLoaded) return;
             int copies = GetCurrentCopies();
-            BtnPrint.Content = $"{copies} ta chop etish";
+            BtnPrint.Content = $"Print {copies}";
             UpdateSummaries();
         }
 
@@ -402,7 +402,7 @@ namespace PosElectro.Desktop.Views
         {
             if (copies < 1) copies = 1;
             TxtCopies.Text = copies.ToString();
-            BtnPrint.Content = $"{copies} ta chop etish";
+            BtnPrint.Content = $"Print {copies}";
             UpdateSummaries();
         }
 
@@ -446,11 +446,11 @@ namespace PosElectro.Desktop.Views
 
                 if (ok)
                 {
-                    ShowStatus("1 dona sinov stikeri printerga yuborildi", isError: false);
+                    ShowStatus("1 test label sent to the printer", isError: false);
                 }
                 else
                 {
-                    ShowStatus("Printerga yuborib bo'lmadi. Printer ulanganini tekshiring.", isError: true);
+                    ShowStatus("Could not send to the printer. Check that it is connected.", isError: true);
                 }
                 return;
             }
@@ -458,7 +458,7 @@ namespace PosElectro.Desktop.Views
             // Asosiy stikerlarni chop etish (Fonda asinxron ishlaydi)
             if (LabelPrintService.Instance.IsPrinting)
             {
-                ShowStatus("Hozir boshqa stiker chop etilmoqda. Tugashini kuting.", isError: true);
+                ShowStatus("Another label job is printing. Please wait for it to finish.", isError: true);
                 return;
             }
 
@@ -484,7 +484,7 @@ namespace PosElectro.Desktop.Views
             }
             else
             {
-                ShowStatus("Printerga yuborib bo'lmadi.", isError: true);
+                ShowStatus("Could not send to the printer.", isError: true);
             }
         }
 

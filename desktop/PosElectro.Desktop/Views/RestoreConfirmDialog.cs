@@ -16,7 +16,7 @@ public sealed class RestoreConfirmDialog : Window
 
     public RestoreConfirmDialog(string backupPath, DateTime? backupLastSale, int lostSales, double lostAmount)
     {
-        var card = ModalKit.Setup(this, "Bazani zaxiradan tiklash", 540);
+        var card = ModalKit.Setup(this, "Restore from backup", 540);
         card.ClipToBounds = true;
         var outer = new StackPanel(); card.Child = outer;
 
@@ -30,8 +30,8 @@ public sealed class RestoreConfirmDialog : Window
         ModalKit.Res(badge, Border.BackgroundProperty, "BadSoft");
         DockPanel.SetDock(badge, Dock.Left); head.Children.Add(badge);
         var headText = new StackPanel();
-        headText.Children.Add(ModalKit.Text("Bazani zaxiradan tiklash", 18, "Ink", FontWeights.Bold));
-        var lead = ModalKit.Text("Hozirgi barcha ma'lumotlar tanlangan zaxira holatiga qaytariladi.", 14, "Ink2");
+        headText.Children.Add(ModalKit.Text("Restore from backup", 18, "Ink", FontWeights.Bold));
+        var lead = ModalKit.Text("All current data will be replaced with the selected backup.", 14, "Ink2");
         lead.Margin = new Thickness(0, 4, 0, 0); lead.LineHeight = 20; headText.Children.Add(lead);
         head.Children.Add(headText);
         outer.Children.Add(head);
@@ -51,8 +51,8 @@ public sealed class RestoreConfirmDialog : Window
         var fileName = ModalKit.Text(fi.Name, 14, "Ink", FontWeights.SemiBold, wrap: false);
         fileName.ToolTip = backupPath; infoStack.Children.Add(fileName);
         var fileMeta = ModalKit.Text(
-            $"Fayl sanasi: {fi.LastWriteTime:dd.MM.yyyy HH:mm} · Zaxiradagi oxirgi savdo: " +
-            (backupLastSale.HasValue ? backupLastSale.Value.ToString("dd.MM.yyyy HH:mm") : "yo'q"), 12, "Ink3");
+            $"File date: {fi.LastWriteTime:d MMM yyyy HH:mm} · Last sale in backup: " +
+            (backupLastSale.HasValue ? backupLastSale.Value.ToString("d MMM yyyy HH:mm") : "none"), 12, "Ink3");
         fileMeta.Margin = new Thickness(0, 2, 0, 0); infoStack.Children.Add(fileMeta);
         infoRow.Children.Add(infoStack);
         info.Child = infoRow;
@@ -65,8 +65,8 @@ public sealed class RestoreConfirmDialog : Window
         ModalKit.Res(loss, Border.BorderBrushProperty, losing ? "BadLine" : "WarnLine");
         var lossText = ModalKit.Text(
             losing
-                ? $"Yo'qoladi: zaxiradan keyin qilingan {lostSales} ta savdo ({lostAmount:N0} so'm). Shuningdek, shu vaqtdan keyingi ombor, qarz va boshqa o'zgarishlar ham yo'qoladi."
-                : "Zaxiradan keyin yangi savdo qilinmagan. Lekin shu vaqtdan keyingi ombor va qarz o'zgarishlari yo'qolishi mumkin.",
+                ? $"Will be lost: {lostSales} sales made after the backup ({Cur.F(lostAmount)}), plus any stock, customer balance and other changes since then."
+                : "No sales were made after the backup, but later stock and customer balance changes may be lost.",
             13, losing ? "Bad" : "Warn", FontWeights.SemiBold);
         lossText.LineHeight = 20;
         loss.Child = lossText;
@@ -79,11 +79,11 @@ public sealed class RestoreConfirmDialog : Window
         var check = ModalKit.Icon("M5 12l5 5l9-10", "Ok", 16);
         check.Margin = new Thickness(0, 0, 10, 0); check.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(check, Dock.Left); safeRow.Children.Add(check);
-        safeRow.Children.Add(ModalKit.Text("Tiklashdan oldin hozirgi baza avtomatik zaxiralanadi", 13, "Ok"));
+        safeRow.Children.Add(ModalKit.Text("Your current data is backed up automatically before restoring", 13, "Ok"));
         safe.Child = safeRow;
         panel.Children.Add(safe);
 
-        var label = ModalKit.Label(this, $"Tasdiqlash uchun {Keyword} deb yozing");
+        var label = ModalKit.Label(this, $"Type {Keyword} to confirm");
         label.Margin = new Thickness(0, 12, 0, 6);
         panel.Children.Add(label);
         var input = new TextBox { Style = (Style)FindResource("FieldBox"), FontFamily = new System.Windows.Media.FontFamily("Consolas"), Height = 46 };
@@ -94,12 +94,12 @@ public sealed class RestoreConfirmDialog : Window
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
 
-        var cancel = ModalKit.Button(this, "Bekor", "BtnSecondary");
+        var cancel = ModalKit.Button(this, "Cancel", "BtnSecondary");
         cancel.IsCancel = true;
         cancel.Click += (_, _) => { DialogResult = false; };
         buttons.Children.Add(cancel);
 
-        var confirm = ModalKit.Button(this, "Tiklash", "BtnDanger");
+        var confirm = ModalKit.Button(this, "Restore", "BtnDanger");
         confirm.IsEnabled = false;
         Grid.SetColumn(confirm, 2);
         confirm.Click += (_, _) => { DialogResult = true; };

@@ -35,17 +35,17 @@ namespace PosElectro.Desktop.Models
         public double Profit => NetProfit;
         public bool IsProfitNegative => Profit < 0;
         public string ProfitDisplay => Profit < 0
-            ? $"{Profit:N0} so'm"
-            : $"+{Profit:N0} so'm";
+            ? $"{Cur.F(Profit)}"
+            : $"+{Cur.F(Profit)}";
         public string PaymentTypeDisplay => PaymentType switch
         {
-            PaymentType.CASH => "Naqd",
-            PaymentType.CARD => "Karta",
-            PaymentType.SPLIT => $"Aralash (N: {CashAmount:N0} / K: {CardAmount:N0})",
-            PaymentType.DEBT => "Nasiya",
-            PaymentType.RETURN => "Qaytarish",
-            PaymentType.RETURN_REVERSAL => "Qaytarishni bekor qilish",
-            PaymentType.BRAK => "⚠️ Brak (Spisanie)",
+            PaymentType.CASH => "Cash",
+            PaymentType.CARD => "Card",
+            PaymentType.SPLIT => $"Split (cash {Cur.N(CashAmount)} / card {Cur.N(CardAmount)})",
+            PaymentType.DEBT => "Credit",
+            PaymentType.RETURN => "Return",
+            PaymentType.RETURN_REVERSAL => "Void return",
+            PaymentType.BRAK => "⚠️ Write-off",
             _ => PaymentType.ToString()
         };
     }
@@ -69,6 +69,6 @@ namespace PosElectro.Desktop.Models
         public string WarehouseName { get; set; } = string.Empty;
 
         public double TotalPrice => Quantity * PriceAtSale;
-        public string CostDisplay => CostCurrency == "USD" ? $"${CostAtSale:N2}" : $"{CostAtSale:N0} so'm";
+        public string CostDisplay => CostCurrency == "USD" ? $"${CostAtSale:N2}" : $"{Cur.F(CostAtSale)}";
     }
 }

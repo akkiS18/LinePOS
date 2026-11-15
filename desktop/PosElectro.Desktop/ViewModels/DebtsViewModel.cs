@@ -18,19 +18,19 @@ public class DebtsViewModel : ViewModelBase
     public event Action<DebtCustomerItemDto>? RequestOpenCashierForCustomer;
 
     // --- KPI SUMMARY ---
-    private string _totalActiveDebtText = "0 so'm";
+    private string _totalActiveDebtText = $"{Cur.F(0)}";
     public string TotalActiveDebtText { get => _totalActiveDebtText; set => SetProperty(ref _totalActiveDebtText, value); }
 
-    private string _debtorsCountText = "0 ta";
+    private string _debtorsCountText = "0";
     public string DebtorsCountText { get => _debtorsCountText; set => SetProperty(ref _debtorsCountText, value); }
 
-    private string _overdueDebtText = "0 so'm";
+    private string _overdueDebtText = $"{Cur.F(0)}";
     public string OverdueDebtText { get => _overdueDebtText; set => SetProperty(ref _overdueDebtText, value); }
 
-    private string _overdueDebtorsCountText = "0 ta";
+    private string _overdueDebtorsCountText = "0";
     public string OverdueDebtorsCountText { get => _overdueDebtorsCountText; set => SetProperty(ref _overdueDebtorsCountText, value); }
 
-    private string _totalCreditText = "0 so'm";
+    private string _totalCreditText = $"{Cur.F(0)}";
     public string TotalCreditText { get => _totalCreditText; set => SetProperty(ref _totalCreditText, value); }
 
     // --- SEARCH VA FILTERS ---
@@ -52,11 +52,11 @@ public class DebtsViewModel : ViewModelBase
 
     public IReadOnlyList<DebtFilterOption> FilterOptions { get; } = new List<DebtFilterOption>
     {
-        new(DebtFilter.ActiveDebt, "🔴 Qarzi bor"),
-        new(DebtFilter.Overdue, "⚠️ Muddati o'tgan"),
-        new(DebtFilter.All, "Barchasi"),
-        new(DebtFilter.Settled, "⚪ Yopilgan"),
-        new(DebtFilter.Credit, "🟢 Ortiqcha to'lov")
+        new(DebtFilter.ActiveDebt, "🔴 Owes"),
+        new(DebtFilter.Overdue, "⚠️ Overdue"),
+        new(DebtFilter.All, "All"),
+        new(DebtFilter.Settled, "⚪ Settled"),
+        new(DebtFilter.Credit, "🟢 Overpaid")
     };
 
     private DebtFilterOption _selectedFilterOption;
@@ -127,7 +127,7 @@ public class DebtsViewModel : ViewModelBase
     public bool HasCredit => SelectedCustomer != null && SelectedCustomer.BalanceMinor < 0;
     public bool HasActiveDebt => SelectedCustomer != null && SelectedCustomer.BalanceMinor > 0;
     public bool CanTransferCredit => HasCredit && SelectedCustomerAccounts.Any(a => a.BalanceMinor > 0);
-    public string BlockButtonText => SelectedCustomer?.Archived == true ? "Blokdan chiqarish" : "Bloklash";
+    public string BlockButtonText => SelectedCustomer?.Archived == true ? "Unblock" : "Block";
 
     // --- CUSTOMER DETAILS (RIGHT PANEL) ---
     private DebtCustomerDetailDto? _selectedCustomerDetails;
@@ -164,7 +164,7 @@ public class DebtsViewModel : ViewModelBase
     private bool _isEditingCustomer;
     public bool IsEditingCustomer { get => _isEditingCustomer; set => SetProperty(ref _isEditingCustomer, value); }
 
-    public string CustomerModalTitle => IsEditingCustomer ? "Mijoz ma'lumotlarini tahrirlash" : "Yangi mijoz qo'shish";
+    public string CustomerModalTitle => IsEditingCustomer ? "Edit customer details" : "Add new customer";
 
     private string _modalCustomerName = string.Empty;
     public string ModalCustomerName { get => _modalCustomerName; set => SetProperty(ref _modalCustomerName, value); }
@@ -330,7 +330,7 @@ public class DebtsViewModel : ViewModelBase
 
     private bool _isCustomerInfoModalOpen;
     public bool IsCustomerInfoModalOpen { get => _isCustomerInfoModalOpen; set => SetProperty(ref _isCustomerInfoModalOpen, value); }
-    public string SelectedCustomerNoteOrEmpty => string.IsNullOrWhiteSpace(SelectedCustomer?.Note) ? "Izoh kiritilmagan" : SelectedCustomer.Note;
+    public string SelectedCustomerNoteOrEmpty => string.IsNullOrWhiteSpace(SelectedCustomer?.Note) ? "No note" : SelectedCustomer.Note;
 
     public void ReloadDebtDatabase() {
         _debtService=new DebtService(_db);
@@ -394,7 +394,7 @@ public class DebtsViewModel : ViewModelBase
             }
             else if (SelectedCustomer != null && SelectedCustomer.Archived)
             {
-                MessageBox.Show("Bloklangan mijozga yangi nasiya savdosi ochib bo'lmaydi. Avval mijozni blokdan chiqaring.", "Mijoz bloklangan", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Blocked customers can't get new credit sales. Unblock the customer first.", "Customer blocked", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         });
 
@@ -420,13 +420,13 @@ public class DebtsViewModel : ViewModelBase
 
         if (res.Success)
         {
-            MessageBox.Show("Mijoz hisob ko'chirmasi printerga yuborildi.", "Ko'chirma chop etish", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("Customer statement sent to the printer.", "Print statement", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         else
         {
             var statementText = DebtReceiptFormatter.BuildCustomerStatementText(SelectedCustomerDetails);
             try { Clipboard.SetText(statementText); } catch { }
-            MessageBox.Show($"Printerga ulanib bo'lmadi ({res.ErrorMessage}).\n\nHisob ko'chirmasi matni xotiraga (Clipboard) nusxalandi:\n\n{statementText}", "Ko'chirma", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"Could not reach the printer ({res.ErrorMessage}).\n\nThe statement text was copied to the clipboard:\n\n{statementText}", "Statement", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 
@@ -441,11 +441,11 @@ public class DebtsViewModel : ViewModelBase
     private void UpdateSummary()
     {
         var summary = _debtService.GetSummary();
-        TotalActiveDebtText = $"{summary.TotalActiveDebtMinor / 100.0:N0} so'm";
-        DebtorsCountText = $"{summary.DebtorsCount} nafar";
-        OverdueDebtText = $"{summary.OverdueDebtMinor / 100.0:N0} so'm";
-        OverdueDebtorsCountText = $"{summary.OverdueDebtorsCount} nafar";
-        TotalCreditText = $"{summary.TotalCreditMinor / 100.0:N0} so'm";
+        TotalActiveDebtText = $"{Cur.F(summary.TotalActiveDebtMinor / 100.0)}";
+        DebtorsCountText = $"{summary.DebtorsCount} customers";
+        OverdueDebtText = $"{Cur.F(summary.OverdueDebtMinor / 100.0)}";
+        OverdueDebtorsCountText = $"{summary.OverdueDebtorsCount} customers";
+        TotalCreditText = $"{Cur.F(summary.TotalCreditMinor / 100.0)}";
     }
 
     public void RefreshCustomers()
@@ -539,13 +539,13 @@ public class DebtsViewModel : ViewModelBase
         var name = ModalCustomerName?.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            ModalCustomerErrorMessage = "Mijoz ismini kiritish majburiy!";
+            ModalCustomerErrorMessage = "Customer name is required!";
             return;
         }
 
         if (_debtService.IsCustomerNameExists(name, IsEditingCustomer ? SelectedCustomer?.Guid : null))
         {
-            ModalCustomerErrorMessage = "⚠️ Ushbu ismli mijoz allaqachon mavjud! Iltimos, boshqa ism kiriting.";
+            ModalCustomerErrorMessage = "⚠️ A customer with this name already exists! Please enter a different name.";
             return;
         }
 
@@ -567,15 +567,15 @@ public class DebtsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            ModalCustomerErrorMessage = $"Xatolik: {ex.Message}";
+            ModalCustomerErrorMessage = $"Error: {ex.Message}";
         }
     }
 
     // Maket 3.7: tasdiq endi ekran ichidagi oynada (avval MessageBox edi). Bloklash amali o'zgarmagan.
     private bool _isBlockConfirmOpen;
     public bool IsBlockConfirmOpen { get => _isBlockConfirmOpen; set => SetProperty(ref _isBlockConfirmOpen, value); }
-    public string BlockConfirmTitle => SelectedCustomer?.Archived == true ? "Mijozni blokdan chiqarasizmi?" : "Mijozni bloklaysizmi?";
-    public string BlockConfirmButtonText => SelectedCustomer?.Archived == true ? "Ha, blokdan chiqarish" : "Ha, bloklash";
+    public string BlockConfirmTitle => SelectedCustomer?.Archived == true ? "Unblock this customer?" : "Block this customer?";
+    public string BlockConfirmButtonText => SelectedCustomer?.Archived == true ? "Yes, unblock" : "Yes, block";
     private ICommand? _confirmToggleArchiveCommand;
     public ICommand ConfirmToggleArchiveCommand => _confirmToggleArchiveCommand ??= new RelayCommand(ConfirmToggleArchive);
     private ICommand? _cancelToggleArchiveCommand;
@@ -601,7 +601,7 @@ public class DebtsViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Xatolik: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Error: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -613,12 +613,12 @@ public class DebtsViewModel : ViewModelBase
         var recovered=_debtService.Repository.RecoverPaymentAttempt(SelectedCustomer.Guid);
         if(recovered!=null) {
             RefreshAll();
-            MessageBox.Show("Oldingi to'lov saqlangan. Qarz qoldig'i yangilandi; takror to'lov kiritilmadi.","To'lov",MessageBoxButton.OK,MessageBoxImage.Information);
+            MessageBox.Show("The earlier payment was already saved. The balance was refreshed; no duplicate payment was recorded.","Payment",MessageBoxButton.OK,MessageBoxImage.Information);
             return;
         }
         if (SelectedCustomer.BalanceMinor <= 0)
         {
-            MessageBox.Show("Ushbu mijozning qarzi mavjud emas.", "Qarz yo'q", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("This customer doesn't owe anything.", "Nothing owed", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -715,7 +715,7 @@ public class DebtsViewModel : ViewModelBase
                 AllocationPreviewLines.Add(line);
             }
 
-            PreviewRemainingDebtText = $"Qoladigan qarz: {preview.RemainingBalanceMinor / 100.0:N0} so'm";
+            PreviewRemainingDebtText = $"Remaining balance: {Cur.F(preview.RemainingBalanceMinor / 100.0)}";
         }
         catch (Exception ex)
         {
@@ -733,7 +733,7 @@ public class DebtsViewModel : ViewModelBase
 
         if (cash < 0 || card < 0 || (cash + card) <= 0)
         {
-            PaymentErrorMessage = "Iltimos, to'lov summasini to'g'ri kiriting!";
+            PaymentErrorMessage = "Please enter a valid payment amount!";
             return;
         }
 
@@ -743,7 +743,7 @@ public class DebtsViewModel : ViewModelBase
 
         if (totalMinor > SelectedCustomer.BalanceMinor)
         {
-            PaymentErrorMessage = $"To'lov summasi ({totalMinor / 100.0:N0} so'm) mavjud qarzdan ko'p bo'lishi mumkin emas!";
+            PaymentErrorMessage = $"The payment ({Cur.F(totalMinor / 100.0)}) can't be more than the balance owed!";
             return;
         }
 
@@ -763,14 +763,14 @@ public class DebtsViewModel : ViewModelBase
             RefreshAll();
 
             MessageBox.Show(
-                $"✅ '{SelectedCustomer.Name}' uchun {totalMinor / 100.0:N0} so'm qarz to'lovi muvaffaqiyatli qabul qilindi!",
-                "To'lov qabul qilindi",
+                $"✅ Payment of {Cur.F(totalMinor / 100.0)} received from '{SelectedCustomer.Name}'!",
+                "Payment received",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            PaymentErrorMessage = $"Xatolik: {ex.Message}";
+            PaymentErrorMessage = $"Error: {ex.Message}";
         }
         finally
         {
@@ -783,8 +783,8 @@ public class DebtsViewModel : ViewModelBase
         if (ev == null || !ev.CanReverse) return;
 
         var result = MessageBox.Show(
-            $"Haqiqatan ham {ev.OccurredAtDisplay} dagi {ev.AmountDisplay} lik qarz to'lovini bekor qilmoqchimisiz?\n\nBu amal qarz qoldig'ini tiklaydi va bekor qilish yozuvini kiritadi.",
-            "To'lovni bekor qilish",
+            $"Void the {ev.AmountDisplay} payment from {ev.OccurredAtDisplay}?\n\nThis restores the balance and records a void entry.",
+            "Void payment",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
 
@@ -792,13 +792,13 @@ public class DebtsViewModel : ViewModelBase
 
         try
         {
-            _debtService.ReversePayment(ev.EventGuid, "Kassir tomonidan bekor qilindi", ev.FeeMinor);
+            _debtService.ReversePayment(ev.EventGuid, "Voided by cashier", ev.FeeMinor);
             RefreshAll();
-            MessageBox.Show("✅ To'lov muvaffaqiyatli bekor qilindi!", "Bekor qilindi", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("✅ Payment voided!", "Voided", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Xatolik yuz berdi: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Something went wrong: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -809,12 +809,12 @@ public class DebtsViewModel : ViewModelBase
         var creditAccount = SelectedCustomerAccounts.FirstOrDefault(a => a.BalanceMinor < 0);
         if (creditAccount == null)
         {
-            MessageBox.Show("Haqdorlik mavjud bo'lgan alohida chek/hisob topilmadi.", "Ma'lumot", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("No receipt with a credit balance was found.", "Info", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var maxRefund = Math.Abs(creditAccount.BalanceMinor) / 100.0;
-        RefundCreditMaxAmountText = $"Maksimal qaytarish: {maxRefund:N0} so'm ({creditAccount.ReceiptNumber})";
+        RefundCreditMaxAmountText = $"Maximum refund: {Cur.F(maxRefund)} ({creditAccount.ReceiptNumber})";
         RefundCreditCashInput = maxRefund.ToString("0", CultureInfo.InvariantCulture);
         RefundCreditCardInput = "0";
         RefundCreditErrorMessage = string.Empty;
@@ -829,7 +829,7 @@ public class DebtsViewModel : ViewModelBase
         var creditAccount = SelectedCustomerAccounts.FirstOrDefault(a => a.BalanceMinor < 0);
         if (creditAccount == null)
         {
-            RefundCreditErrorMessage = "Haqdorlik mavjud bo'lgan chek topilmadi.";
+            RefundCreditErrorMessage = "No receipt with a credit balance was found.";
             return;
         }
 
@@ -838,7 +838,7 @@ public class DebtsViewModel : ViewModelBase
 
         if (cash < 0 || card < 0 || (cash + card) <= 0)
         {
-            RefundCreditErrorMessage = "Iltimos, qaytariladigan summani to'g'ri kiriting!";
+            RefundCreditErrorMessage = "Please enter a valid refund amount!";
             return;
         }
 
@@ -849,7 +849,7 @@ public class DebtsViewModel : ViewModelBase
 
         if (totalMinor > maxAvailableMinor)
         {
-            RefundCreditErrorMessage = $"Qaytarish summasi mavjud haqdorlikdan ({maxAvailableMinor / 100.0:N0} so'm) ko'p bo'lishi mumkin emas!";
+            RefundCreditErrorMessage = $"The refund can't be more than the credit balance ({Cur.F(maxAvailableMinor / 100.0)})!";
             return;
         }
 
@@ -863,20 +863,20 @@ public class DebtsViewModel : ViewModelBase
                 creditAccount.AccountGuid,
                 cashMinor,
                 cardMinor,
-                "Kassadan ortiqcha to'lov qaytarildi");
+                "Overpayment refunded from the register");
 
             IsRefundCreditModalOpen = false;
             RefreshAll();
 
             MessageBox.Show(
-                $"✅ '{SelectedCustomer.Name}' uchun {totalMinor / 100.0:N0} so'm ortiqcha to'lov muvaffaqiyatli qaytarildi!",
-                "Pul qaytarildi",
+                $"✅ Overpayment of {Cur.F(totalMinor / 100.0)} refunded to '{SelectedCustomer.Name}'!",
+                "Money refunded",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            RefundCreditErrorMessage = $"Xatolik: {ex.Message}";
+            RefundCreditErrorMessage = $"Error: {ex.Message}";
         }
         finally
         {
@@ -893,15 +893,15 @@ public class DebtsViewModel : ViewModelBase
 
         if (source == null || target == null)
         {
-            MessageBox.Show("O'tkazish uchun bir vaqtning o'zida ham haqdorlik (kredit) va ham qarzdorlik bo'lgan cheklar mavjud bo'lishi kerak.", "O'tkazish mumkin emas", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("To apply a credit, the customer needs both a receipt in credit and a receipt that is owed.", "Can't apply credit", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         long transferMinor = Math.Min(Math.Abs(source.BalanceMinor), target.BalanceMinor);
 
         var res = MessageBox.Show(
-            $"'{source.ReceiptNumber}' dagi {transferMinor / 100.0:N0} so'm ortiqcha to'lov (haqdorlik) '{target.ReceiptNumber}' dagi qarzni yopishga o'tkazilsinmi?",
-            "Haqdorlikni qarzga o'tkazish",
+            $"Apply the {Cur.F(transferMinor / 100.0)} overpayment on '{source.ReceiptNumber}' to the balance owed on '{target.ReceiptNumber}'?",
+            "Apply credit to balance",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -914,19 +914,19 @@ public class DebtsViewModel : ViewModelBase
                 source.AccountGuid,
                 target.AccountGuid,
                 transferMinor,
-                "Haqdorlik boshqa chekka o'tkazildi");
+                "Credit applied to another receipt");
 
             RefreshAll();
 
             MessageBox.Show(
-                $"✅ {transferMinor / 100.0:N0} so'm muvaffaqiyatli o'tkazildi va qarz kamaytirildi!",
-                "O'tkazildi",
+                $"✅ {Cur.F(transferMinor / 100.0)} applied and the balance reduced!",
+                "Applied",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Xatolik yuz berdi: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"Something went wrong: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 }

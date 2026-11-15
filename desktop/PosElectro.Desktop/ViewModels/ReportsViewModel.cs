@@ -22,11 +22,11 @@ namespace PosElectro.Desktop.ViewModels
     {
         private List<SaleReportItem> _reportLines = new();
         private string? _profitError;
-        public string[] RecordKinds { get; } = { "Barchasi", "Savdo", "Qaytarish", "Brak" };
-        private string _selectedRecordKind = "Barchasi";
+        public string[] RecordKinds { get; } = { "All", "Sale", "Return", "Write-off" };
+        private string _selectedRecordKind = "All";
         public string SelectedRecordKind { get => _selectedRecordKind; set { if (SetProperty(ref _selectedRecordKind, value)) LoadData(); } }
-        private bool KindMatches(SaleReportItem item) => SelectedRecordKind switch { "Brak" => item.IsBrak, "Qaytarish" => item.IsReturn, "Savdo" => !item.IsBrak && !item.IsReturn, _ => true };
-        public string BrakSummary => $"Qaytarilgan (sof): {-_reportLines.Where(i => i.IsReturn).Sum(i => i.TotalPrice):N2} so‘m • Tannarx tiklanishi: {-_reportLines.Where(i => i.IsReturn).Sum(i => i.TotalCost):N2} so‘m\nBrak: {_reportLines.Where(i => i.IsBrak).Select(i => i.SaleId).Distinct().Count()} ta • Tannarx: {_reportLines.Where(i => i.IsBrak).Sum(i => i.TotalCost):N2} so‘m";
+        private bool KindMatches(SaleReportItem item) => SelectedRecordKind switch { "Write-off" => item.IsBrak, "Return" => item.IsReturn, "Sale" => !item.IsBrak && !item.IsReturn, _ => true };
+        public string BrakSummary => $"Returned (net): {Cur.F(-_reportLines.Where(i => i.IsReturn).Sum(i => i.TotalPrice))} • Cost restored: {Cur.F(-_reportLines.Where(i => i.IsReturn).Sum(i => i.TotalCost))}\nWrite-offs: {_reportLines.Where(i => i.IsBrak).Select(i => i.SaleId).Distinct().Count()} • Cost: {Cur.F(_reportLines.Where(i => i.IsBrak).Sum(i => i.TotalCost))}";
         private readonly DatabaseContext _db;
         public DatabaseContext Database => _db;
         private readonly CurrencyService _currencyService;
@@ -44,7 +44,7 @@ namespace PosElectro.Desktop.ViewModels
         public ObservableCollection<string> Categories { get; } = new();
         public ObservableCollection<Warehouse> Warehouses { get; } = new();
 
-        private string _selectedCategory = "Barchasi";
+        private string _selectedCategory = "All";
         public string SelectedCategory
         {
             get => _selectedCategory;
@@ -95,11 +95,11 @@ namespace PosElectro.Desktop.ViewModels
         {
             get
             {
-                if (SelectedFilter == ReportTimeFilter.Today) return $"Bugun ({DateTime.Today:dd.MM.yyyy})";
-                if (SelectedFilter == ReportTimeFilter.Yesterday) return $"Kecha ({DateTime.Today.AddDays(-1):dd.MM.yyyy})";
-                if (SelectedFilter == ReportTimeFilter.ThisMonth) return $"Shu oy ({_startDate:MMMM yyyy})";
-                if (_startDate.Date == _endDate.Date) return $"{_startDate:dd.MM.yyyy}";
-                return $"{_startDate:dd.MM.yyyy} — {_endDate:dd.MM.yyyy}";
+                if (SelectedFilter == ReportTimeFilter.Today) return $"Today ({DateTime.Today:d MMM yyyy})";
+                if (SelectedFilter == ReportTimeFilter.Yesterday) return $"Yesterday ({DateTime.Today.AddDays(-1):d MMM yyyy})";
+                if (SelectedFilter == ReportTimeFilter.ThisMonth) return $"This month ({_startDate:MMMM yyyy})";
+                if (_startDate.Date == _endDate.Date) return $"{_startDate:d MMM yyyy}";
+                return $"{_startDate:d MMM yyyy} — {_endDate:d MMM yyyy}";
             }
         }
 
@@ -216,7 +216,7 @@ namespace PosElectro.Desktop.ViewModels
             ExecuteExportCommand = new RelayCommand(() =>
             {
                 // Excel faylida foyda va tan narx bor — Admin PIN yoqilgan bo'lsa so'raladi
-                if (Services.AdminGate.Current.EnsureUnlocked("Excel hisobotda foyda bor. Yuklab olish uchun Admin PIN kerak.")) ExecuteExport();
+                if (Services.AdminGate.Current.EnsureUnlocked("The Excel report includes profit. Admin PIN is required to export it.")) ExecuteExport();
             });
             ClearReceiptSearchCommand = new RelayCommand(() => SearchReceiptNumber = string.Empty);
 
@@ -228,16 +228,16 @@ namespace PosElectro.Desktop.ViewModels
         {
             var curCat = _selectedCategory;
             Categories.Clear();
-            Categories.Add("Barchasi");
+            Categories.Add("All");
             var prods = _db.GetAllProducts();
-            var cats = prods.Select(p => p.Category).Where(c => !string.IsNullOrWhiteSpace(c) && c != "Barchasi").Distinct().OrderBy(c => c);
+            var cats = prods.Select(p => p.Category).Where(c => !string.IsNullOrWhiteSpace(c) && c != "All").Distinct().OrderBy(c => c);
             foreach (var c in cats.Concat(_db.GetHistoricalCategories()).Distinct().OrderBy(c => c)) Categories.Add(c);
-            _selectedCategory = Categories.Contains(curCat) ? curCat : "Barchasi";
+            _selectedCategory = Categories.Contains(curCat) ? curCat : "All";
             OnPropertyChanged(nameof(SelectedCategory));
 
             var curWhGuid = _selectedWarehouse?.Guid;
             Warehouses.Clear();
-            var allWh = new Warehouse { Guid = "all", Name = "Barcha omborlar" };
+            var allWh = new Warehouse { Guid = "all", Name = "All warehouses" };
             Warehouses.Add(allWh);
             var whs = _db.GetWarehouses();
             foreach (var w in whs) Warehouses.Add(w);
@@ -321,8 +321,8 @@ namespace PosElectro.Desktop.ViewModels
         public double TotalTaxAmount => _reportLines.Sum(i => i.TaxAmount);
         public double TotalCost => _reportLines.Sum(i => i.TotalCost);
         // Debt collection fees are period expenses, not product/receipt sale margins.
-        private bool IncludeDebtFeeInProfit => !HasSearchReceiptNumber && SelectedCategory == "Barchasi" &&
-            (_selectedWarehouse == null || _selectedWarehouse.Guid == "all") && SelectedRecordKind == "Barchasi";
+        private bool IncludeDebtFeeInProfit => !HasSearchReceiptNumber && SelectedCategory == "All" &&
+            (_selectedWarehouse == null || _selectedWarehouse.Guid == "all") && SelectedRecordKind == "All";
         private double PeriodDebtFee => 0; // Fees are allocated inside the recognition projection.
         private double? PeriodDebtFeeUsd => 0;
         public double TotalProfit => _reportLines.Sum(i => i.Profit) - PeriodDebtFee;
@@ -330,45 +330,45 @@ namespace PosElectro.Desktop.ViewModels
         public int TotalSalesCount => _reportLines.Where(i => !i.IsBrak && !i.IsReturn && !i.ProfitOnly).Select(i => i.SaleId).Distinct().Count();
         public double TotalItemsCount => _reportLines.Where(i => !i.IsBrak && !i.IsReturn).Sum(i => i.Quantity);
 
-        public string TotalRevenueText => $"{TotalRevenue:N0} so'm";
-        public string TotalCashRevenueText => $"{TotalCashRevenue:N0} so'm";
-        public string TotalCardRevenueText => $"{TotalCardRevenue:N0} so'm";
-        public string TotalTaxAmountText => $"{TotalTaxAmount:N0} so'm";
-        public string TotalProfitText => _profitError != null ? "Hisob mavjud emas" : TotalProfit < 0
-            ? $"{TotalProfit:N0} so'm"
-            : $"+{TotalProfit:N0} so'm";
+        public string TotalRevenueText => $"{Cur.F(TotalRevenue)}";
+        public string TotalCashRevenueText => $"{Cur.F(TotalCashRevenue)}";
+        public string TotalCardRevenueText => $"{Cur.F(TotalCardRevenue)}";
+        public string TotalTaxAmountText => $"{Cur.F(TotalTaxAmount)}";
+        public string TotalProfitText => _profitError != null ? "Not available" : TotalProfit < 0
+            ? $"{Cur.F(TotalProfit)}"
+            : $"+{Cur.F(TotalProfit)}";
         public string TotalProfitUsdText => _profitError == null && _reportLines.All(i => i.ProfitUsd.HasValue) && PeriodDebtFeeUsd.HasValue && Math.Abs(TotalProfitUsd) > 0.001 ? $"(${TotalProfitUsd:N2})" : string.Empty;
         public bool IsProfitNegative => TotalProfit < 0;
-        public string TotalSalesCountText => $"{TotalSalesCount} ta chek";
-        public string TotalItemsCountText => $"{TotalItemsCount:0.##} ta/m";
+        public string TotalSalesCountText => $"{TotalSalesCount} receipts";
+        public string TotalItemsCountText => $"{TotalItemsCount:0.##} units";
         private PosElectro.Desktop.Debt.DebtPeriodSummary? _debtSummary;
         public PosElectro.Desktop.Debt.DebtPeriodSummary? DebtSummary => _debtSummary;
 
         public double NewDebtIssuedUz => _debtSummary?.NewDebtIssuedUz ?? 0;
-        public string NewDebtIssuedText => $"{NewDebtIssuedUz:N0} so'm";
+        public string NewDebtIssuedText => $"{Cur.F(NewDebtIssuedUz)}";
 
         public double DebtCollectedTotalUz => _debtSummary?.NetDebtCollectedTotalUz ?? 0;
-        public string DebtCollectedTotalText => $"{DebtCollectedTotalUz:N0} so'm";
+        public string DebtCollectedTotalText => $"{Cur.F(DebtCollectedTotalUz)}";
 
         public double DebtCollectedCashUz => _debtSummary?.NetDebtCashCollectedUz ?? 0;
-        public string DebtCollectedCashText => $"{DebtCollectedCashUz:N0} so'm";
+        public string DebtCollectedCashText => $"{Cur.F(DebtCollectedCashUz)}";
 
         public double DebtCollectedCardUz => _debtSummary?.NetDebtCardCollectedUz ?? 0;
-        public string DebtCollectedCardText => $"{DebtCollectedCardUz:N0} so'm";
+        public string DebtCollectedCardText => $"{Cur.F(DebtCollectedCardUz)}";
 
         public double DebtCollectedFeeUz => _debtSummary?.NetDebtFeeUz ?? 0;
-        public string DebtCollectedFeeText => $"{DebtCollectedFeeUz:N0} so'm";
+        public string DebtCollectedFeeText => $"{Cur.F(DebtCollectedFeeUz)}";
 
         public double ClosingDebtUz => _debtSummary?.ClosingDebtUz ?? 0;
-        public string ClosingDebtText => $"{ClosingDebtUz:N0} so'm";
+        public string ClosingDebtText => $"{Cur.F(ClosingDebtUz)}";
 
         public double ClosingCreditUz => _debtSummary?.ClosingCreditUz ?? 0;
-        public string ClosingCreditText => $"{ClosingCreditUz:N0} so'm";
+        public string ClosingCreditText => $"{Cur.F(ClosingCreditUz)}";
 
         public double CashflowCashUz => TotalCashRevenue + DebtCollectedCashUz - (_debtSummary?.CreditRefundCashUz ?? 0);
         public double CashflowCardUz => TotalCardRevenue + DebtCollectedCardUz - (_debtSummary?.CreditRefundCardUz ?? 0);
         public double TotalCashflowUz => CashflowCashUz + CashflowCardUz;
-        public string TotalCashflowText => $"{TotalCashflowUz:N0} so'm";
+        public string TotalCashflowText => $"{Cur.F(TotalCashflowUz)}";
 
         public void SetToday()
         {
@@ -479,7 +479,7 @@ namespace PosElectro.Desktop.ViewModels
             await _currencyService.FetchLatestUsdRateAsync();
             IsRefreshingRate = false;
             RecalculateSummary();
-            StatusMessage = $"✅ Ma'lumotlar yangilandi ({DateTime.Now:HH:mm:ss})";
+            StatusMessage = $"✅ Data refreshed ({DateTime.Now:HH:mm:ss})";
         }
 
         public void LoadData() => LoadData(reuseSearchProfit: false);
@@ -506,7 +506,7 @@ namespace PosElectro.Desktop.ViewModels
             }
             Sales.Clear();
 
-            string? catFilter = (SelectedCategory == "Barchasi") ? null : SelectedCategory;
+            string? catFilter = (SelectedCategory == "All") ? null : SelectedCategory;
             string? whGuidFilter = (_selectedWarehouse == null || _selectedWarehouse.Guid == "all") ? null : _selectedWarehouse.Guid;
 
             PosElectro.Desktop.Debt.DebtProfitProjection.Result profitReport;
@@ -536,22 +536,22 @@ namespace PosElectro.Desktop.ViewModels
 
             // Qidiruv natijasi filtr (kategoriya/ombor/tur) tufayli jim yo'qolib qolmasligi uchun foydalanuvchiga aytamiz
             if (!HasSearchReceiptNumber) SearchInfoText = string.Empty;
-            else if (matchingIds.Count == 0) SearchInfoText = "Hech narsa topilmadi (butun tarix bo'yicha qidirildi)";
+            else if (matchingIds.Count == 0) SearchInfoText = "Nothing found (searched all history)";
             else
             {
                 var hidden = matchingIds.Count - Sales.Count;
                 SearchInfoText = Sales.Count == 0
-                    ? $"{matchingIds.Count} ta chek topildi, lekin tanlangan filtr (kategoriya/ombor/tur) tufayli yashirilgan"
+                    ? $"{matchingIds.Count} receipts found, but hidden by the current filter (category/warehouse/type)"
                     : hidden > 0
-                        ? $"{Sales.Count} ta chek ko'rsatildi, yana {hidden} tasi filtr tufayli yashirilgan"
-                        : $"{Sales.Count} ta chek topildi (butun tarix bo'yicha)";
+                        ? $"Showing {Sales.Count} receipts; {hidden} more are hidden by the filter"
+                        : $"{Sales.Count} receipts found (all history)";
             }
 
             _debtSummary = _db.GetDebtPeriodSummary(_startDate, _endDate);
             _profitError = null;
             RecalculateSummary();
           } catch(Exception e) {
-            _profitError = "Foyda hisoblanmadi: " + e.Message;
+            _profitError = "Profit could not be calculated: " + e.Message;
             StatusMessage = _profitError;
             SearchInfoText = string.Empty;
             _reportLines.Clear(); Sales.Clear(); RecalculateSummary();
@@ -566,7 +566,7 @@ namespace PosElectro.Desktop.ViewModels
         public double ChartPlotHeight => 108;
         public IReadOnlyList<HourBar> HourBars { get; private set; } = Array.Empty<HourBar>();
         public IReadOnlyList<string> ChartAxisLabels { get; private set; } = new[] { "3", "2", "1" };
-        public string ChartUnitText { get; private set; } = "ming so'm";
+        public string ChartUnitText { get; private set; } = "thousands";
         public IReadOnlyList<TopProduct> TopProducts { get; private set; } = Array.Empty<TopProduct>();
         public bool HasTopProducts => TopProducts.Count > 0;
         public string SalesSubText { get; private set; } = string.Empty;
@@ -582,7 +582,7 @@ namespace PosElectro.Desktop.ViewModels
             if (byHour.Count > 0) { from = Math.Min(from, byHour.Keys.Min()); to = Math.Max(to, byHour.Keys.Max()); }
             double max = byHour.Count > 0 ? byHour.Values.Max() : 0;
             double unit = max >= 1_000_000 ? 1_000_000 : 1_000;
-            ChartUnitText = unit >= 1_000_000 ? "mln so'm" : "ming so'm";
+            ChartUnitText = unit >= 1_000_000 ? "millions" : "thousands";
             double rawStep = max / unit / 3.0;
             double step = 1;
             if (rawStep > 0)
@@ -599,7 +599,7 @@ namespace PosElectro.Desktop.ViewModels
                 byHour.TryGetValue(h, out var v);
                 bool peak = max > 0 && v == max;
                 bars.Add(new HourBar(h.ToString(), top > 0 ? Math.Round(v / top * ChartPlotHeight) : 0, peak,
-                    (v / unit).ToString("0.#"), $"{h:00}:00 — {v:N0} so'm"));
+                    (v / unit).ToString("0.#"), $"{h:00}:00 — {Cur.F(v)}"));
             }
             // Bir xil cho'qqi bir nechta bo'lsa, yozuv faqat birinchisida
             bool seen = false;
@@ -618,9 +618,9 @@ namespace PosElectro.Desktop.ViewModels
             // KPI kartalari ostidagi izohlar
             int returns = lines.Where(i => i.IsReturn).Select(i => i.SaleId).Distinct().Count();
             var avg = TotalSalesCount > 0 ? TotalRevenue / TotalSalesCount : 0;
-            SalesSubText = $"O'rtacha chek {avg:N0}" + (returns > 0 ? $" · {returns} ta qaytarish" : string.Empty);
+            SalesSubText = $"Average sale {Cur.F(avg)}" + (returns > 0 ? $" · {returns} returns" : string.Empty);
             int kinds = lines.Where(i => !i.IsReturn && !i.IsBrak).Select(i => i.ProductId).Distinct().Count();
-            ItemsSubText = $"{kinds} xil tovar";
+            ItemsSubText = $"{kinds} products";
 
             OnPropertyChanged(nameof(HourBars));
             OnPropertyChanged(nameof(ChartAxisLabels));
@@ -676,15 +676,15 @@ namespace PosElectro.Desktop.ViewModels
 
         public void ExecuteExport()
         {
-            string? catFilter = (SelectedCategory == "Barchasi") ? null : SelectedCategory;
+            string? catFilter = (SelectedCategory == "All") ? null : SelectedCategory;
             string? whGuidFilter = (_selectedWarehouse == null || _selectedWarehouse.Guid == "all") ? null : _selectedWarehouse.Guid;
-            string whTitle = _selectedWarehouse?.Name ?? "Barcha omborlar";
+            string whTitle = _selectedWarehouse?.Name ?? "All warehouses";
 
             LoadData();
-            if (_profitError != null) { MessageBox.Show(_profitError,"Eksport bajarilmadi"); return; }
+            if (_profitError != null) { MessageBox.Show(_profitError,"Export failed"); return; }
             var detailedItems = _reportLines.ToList();
             string periodTitle = $"{SelectedDateDisplay} | {SelectedRecordKind}";
-            periodTitle += $" | Qaytarilgan (sof): {-detailedItems.Where(i => i.IsReturn).Sum(i => i.TotalPrice):N2}; Tannarx tiklanishi: {-detailedItems.Where(i => i.IsReturn).Sum(i => i.TotalCost):N2}";
+            periodTitle += $" | Returned (net): {Cur.N(-detailedItems.Where(i => i.IsReturn).Sum(i => i.TotalPrice))}; Cost restored: {Cur.N(-detailedItems.Where(i => i.IsReturn).Sum(i => i.TotalCost))}";
 
             double rev = 0;
             double cost = 0;
@@ -698,18 +698,18 @@ namespace PosElectro.Desktop.ViewModels
 
             int salesCount = detailedItems.Where(i => !i.IsBrak && !i.IsReturn && !i.ProfitOnly).Select(i => i.SaleId).Distinct().Count();
 
-            periodTitle += $" | Brak: {detailedItems.Where(i => i.IsBrak).Select(i => i.SaleId).Distinct().Count()} ta, {detailedItems.Where(i => i.IsBrak).Sum(i => i.TotalCost):N2} so‘m";
+            periodTitle += $" | Write-offs: {detailedItems.Where(i => i.IsBrak).Select(i => i.SaleId).Distinct().Count()}, {Cur.F(detailedItems.Where(i => i.IsBrak).Sum(i => i.TotalCost))}";
             var debtSum = _db.GetDebtPeriodSummary(_startDate, _endDate);
-            var includeFee = catFilter == null && whGuidFilter == null && SelectedRecordKind == "Barchasi";
+            var includeFee = catFilter == null && whGuidFilter == null && SelectedRecordKind == "All";
             // Collection fees already belong to the projected product lines.
             double? feeUsd = 0;
             var profitUsd = detailedItems.Sum(i => i.ProfitUsd ?? 0) - (feeUsd ?? 0);
             periodTitle += detailedItems.All(i => i.ProfitUsd.HasValue) && feeUsd.HasValue
                 ? $" | USD foyda: ${profitUsd:N2}" : " | USD foyda: tarixiy kurs yetishmaydi";
-            bool exported = ExcelExportService.ExportReport(periodTitle, rev, cost, prof, salesCount, detailedItems, catFilter ?? "Barchasi", whTitle, debtSum);
+            bool exported = ExcelExportService.ExportReport(periodTitle, rev, cost, prof, salesCount, detailedItems, catFilter ?? "All", whTitle, debtSum);
             if (exported)
             {
-                StatusMessage = "✅ Excel hisoboti muvaffaqiyatli saqlandi";
+                StatusMessage = "✅ Excel report saved";
             }
         }
     }

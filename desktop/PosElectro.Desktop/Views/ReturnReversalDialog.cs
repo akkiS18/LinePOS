@@ -12,7 +12,7 @@ public sealed class ReturnReversalDialog : Window
     public ReturnReversalDialog(DatabaseContext db, Sale receipt)
     {
         // ---- Maket 4.7: ko'rinish. Bekor qilish mantig'i (pastda) o'zgarmagan. ----
-        var box = ModalKit.Setup(this, "Qaytarishni bekor qilish", 500);
+        var box = ModalKit.Setup(this, "Void return", 500);
         box.Padding = new Thickness(24);
 
         PreviewKeyDown += (s, e) => {
@@ -30,8 +30,8 @@ public sealed class ReturnReversalDialog : Window
         ModalKit.Res(badge, Border.BackgroundProperty, "WarnSoft");
         DockPanel.SetDock(badge, Dock.Left); top.Children.Add(badge);
         var topText = new StackPanel();
-        topText.Children.Add(ModalKit.Text("Qaytarishni bekor qilasizmi?", 18, "Ink", FontWeights.Bold));
-        var lead = ModalKit.Text("Asl yozuv o‘chirilmaydi. Pul va ombor ta’siri qarama-qarshi yozuv bilan tiklanadi. Bankdan avtomatik pul olinmaydi.", 14, "Ink2");
+        topText.Children.Add(ModalKit.Text("Void this return?", 18, "Ink", FontWeights.Bold));
+        var lead = ModalKit.Text("The original record is not deleted. Money and stock are restored with a reversing entry. No money is taken from the bank automatically.", 14, "Ink2");
         lead.Margin = new Thickness(0, 4, 0, 0); lead.LineHeight = 20; topText.Children.Add(lead);
         top.Children.Add(topText); panel.Children.Add(top);
 
@@ -48,12 +48,12 @@ public sealed class ReturnReversalDialog : Window
             var val = ModalKit.Text(v, 14, "Ink", FontWeights.SemiBold); val.TextAlignment = TextAlignment.Right; d.Children.Add(val);
             r.Child = d; infoPanel.Children.Add(r);
         }
-        InfoRow("Qaytarish", receipt.ReceiptNumber);
-        InfoRow("Tovar", string.Join("\n", System.Linq.Enumerable.Select(receipt.Items, i => $"{i.ProductName} × {Math.Abs(i.Quantity):0.###}")));
-        InfoRow("Summa", $"{Math.Abs(receipt.TotalAmount):N0} so‘m", last: true);
+        InfoRow("Return", receipt.ReceiptNumber);
+        InfoRow("Product", string.Join("\n", System.Linq.Enumerable.Select(receipt.Items, i => $"{i.ProductName} × {Math.Abs(i.Quantity):0.###}")));
+        InfoRow("Amount", $"{Cur.F(Math.Abs(receipt.TotalAmount))}", last: true);
         panel.Children.Add(info);
 
-        var reasonLabel = ModalKit.Label(this, "Bekor qilish sababi"); reasonLabel.Margin = new Thickness(0, 14, 0, 6);
+        var reasonLabel = ModalKit.Label(this, "Reason for voiding"); reasonLabel.Margin = new Thickness(0, 14, 0, 6);
         panel.Children.Add(reasonLabel);
         var reason=new TextBox { Style = (Style)FindResource("FieldBox") };
         panel.Children.Add(reason);
@@ -64,11 +64,11 @@ public sealed class ReturnReversalDialog : Window
         btnGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
         btnGrid.ColumnDefinitions.Add(new ColumnDefinition());
 
-        var btnClose = ModalKit.Button(this, "Yo‘q, qoldirish", "BtnSecondary"); btnClose.IsCancel = true;
+        var btnClose = ModalKit.Button(this, "No, keep it", "BtnSecondary"); btnClose.IsCancel = true;
         btnClose.Click += (_, _) => Close();
         btnGrid.Children.Add(btnClose);
 
-        var confirm = ModalKit.Button(this, "Bekor qilish", "BtnPrimary"); confirm.IsDefault = true;
+        var confirm = ModalKit.Button(this, "Void", "BtnPrimary"); confirm.IsDefault = true;
         ModalKit.Res(confirm, Control.BackgroundProperty, "WarnSolid");
         Grid.SetColumn(confirm, 2);
         btnGrid.Children.Add(confirm);
@@ -81,9 +81,9 @@ public sealed class ReturnReversalDialog : Window
                 submitted ??=new ReturnReversalRequest(id,receipt.Guid,reason.Text.Trim());
                 var result=new ReturnStore(db.DatabaseFilePath).Reverse(submitted,"desktop-local",new WifiSyncStore(db.DatabaseFilePath).ServerId);
                 try { db.RaiseProductsChanged(); } catch { }
-                MessageBox.Show(this,"Saqlandi: RV-"+result.Guid.Replace("-", "").ToUpperInvariant(),"Bekor qilindi"); DialogResult=true;
-            } catch(ArgumentException e) { submitted=null; MessageBox.Show(this,e.Message,"Tekshiring"); confirm.IsEnabled=true; }
-              catch(Exception e) { MessageBox.Show(this,e.Message,"Shu so‘rovni qayta tekshiring"); confirm.IsEnabled=true; }
+                MessageBox.Show(this,"Saved: RV-"+result.Guid.Replace("-", "").ToUpperInvariant(),"Voided"); DialogResult=true;
+            } catch(ArgumentException e) { submitted=null; MessageBox.Show(this,e.Message,"Check"); confirm.IsEnabled=true; }
+              catch(Exception e) { MessageBox.Show(this,e.Message,"Check this request again"); confirm.IsEnabled=true; }
         };
     }
 }

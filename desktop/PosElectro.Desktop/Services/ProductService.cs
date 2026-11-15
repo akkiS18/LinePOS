@@ -9,8 +9,8 @@ namespace PosElectro.Desktop.Services
 {
     public class ProductService
     {
-        public const string CATEGORY_ALL = "Barchasi";
-        public const string CATEGORY_LOW_STOCK = "Kam qolgan tovarlar";
+        public const string CATEGORY_ALL = "All";
+        public const string CATEGORY_LOW_STOCK = "Low stock";
 
         private readonly DatabaseContext _db;
 
@@ -91,7 +91,7 @@ namespace PosElectro.Desktop.Services
             var duplicate = FindDuplicateProduct(product.Name, product.Id);
             if (duplicate != null)
             {
-                throw new InvalidOperationException($"'{duplicate.Name}' nomli mahsulot omborda allaqachon mavjud!");
+                throw new InvalidOperationException($"A product named '{duplicate.Name}' already exists!");
             }
 
             _db.SaveProduct(product);

@@ -26,7 +26,7 @@ namespace PosElectro.Desktop.Views
 
             if (_editingProduct != null)
             {
-                TxtTitle.Text = "Mahsulotni Tahrirlash";
+                TxtTitle.Text = "Edit Product";
                 TxtName.Text = _editingProduct.Name;
                 TxtBarcode.Text = _editingProduct.Barcode ?? "";
                 TxtCategory.Text = _editingProduct.Category;
@@ -101,7 +101,7 @@ namespace PosElectro.Desktop.Views
             }
             catch (Exception ex)
             {
-                ShowError($"Shtrix-kod generatsiyasida xatolik: {ex.Message}");
+                ShowError($"Could not generate a barcode: {ex.Message}");
             }
         }
 
@@ -110,14 +110,14 @@ namespace PosElectro.Desktop.Views
             string barcode = TxtBarcode.Text.Trim();
             if (string.IsNullOrWhiteSpace(barcode))
             {
-                ShowError("Avval shtrix-kod kiriting yoki 'Yaratish' tugmasini bosing!");
+                ShowError("Enter a barcode first, or click 'Generate'!");
                 return;
             }
 
             string name = TxtName.Text.Trim();
             if (string.IsNullOrWhiteSpace(name))
             {
-                name = "Mahsulot";
+                name = "Product";
             }
 
             double.TryParse(TxtSellingPrice.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var price);
@@ -148,7 +148,7 @@ namespace PosElectro.Desktop.Views
             if (LblCostTitle == null || TxtCostConversion == null) return;
 
             bool isUsd = RbCostUsd.IsChecked == true;
-            LblCostTitle.Text = isUsd ? "Tan narxi ($) *" : "Tan narxi (so'm) *";
+            LblCostTitle.Text = isUsd ? "Cost *" : "Cost *";
 
             if (isUsd)
             {
@@ -216,7 +216,7 @@ namespace PosElectro.Desktop.Views
             var name = PosElectro.Desktop.Views.InventoryView.CapitalizeFirstLetter(TxtName.Text.Trim());
             if (string.IsNullOrWhiteSpace(name))
             {
-                ShowError("Mahsulot nomini kiritish majburiy!");
+                ShowError("Product name is required!");
                 return;
             }
 
@@ -224,19 +224,19 @@ namespace PosElectro.Desktop.Views
             var duplicate = _productService.FindDuplicateProduct(name, _editingProduct?.Id ?? 0);
             if (duplicate != null)
             {
-                ShowError($"⚠️ '{duplicate.Name}' nomli mahsulot omborda allaqachon mavjud! Takroriy tovar qo'shib bo'lmaydi.");
+                ShowError($"⚠️ A product named '{duplicate.Name}' already exists! Duplicates can't be added.");
                 return;
             }
 
             if (!double.TryParse(TxtCostPrice.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var costPrice))
             {
-                ShowError("Tan narxi to'g'ri raqamda kiritilishi kerak!");
+                ShowError("Cost must be a valid number!");
                 return;
             }
 
             if (!double.TryParse(TxtSellingPrice.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var sellingPrice))
             {
-                ShowError("Sotish narxi to'g'ri raqamda kiritilishi kerak!");
+                ShowError("Selling price must be a valid number!");
                 return;
             }
 
@@ -249,14 +249,14 @@ namespace PosElectro.Desktop.Views
                 }
                 else
                 {
-                    ShowError("2-sotish narxi to'g'ri raqamda kiritilishi kerak yoki bo'sh qoldirilishi lozim!");
+                    ShowError("Price 2 must be a valid number or left empty!");
                     return;
                 }
             }
 
             if (!double.TryParse(TxtStockQuantity.Text.Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out var stockQuantity))
             {
-                ShowError("Qoldiq miqdori to'g'ri raqamda kiritilishi kerak!");
+                ShowError("Stock quantity must be a valid number!");
                 return;
             }
 
@@ -278,7 +278,7 @@ namespace PosElectro.Desktop.Views
             var product = _editingProduct ?? new Product();
             product.Name = name;
             product.Barcode = string.IsNullOrWhiteSpace(TxtBarcode.Text) ? null : TxtBarcode.Text.Trim();
-            product.Category = string.IsNullOrWhiteSpace(TxtCategory.Text) ? "Barchasi" : TxtCategory.Text.Trim();
+            product.Category = string.IsNullOrWhiteSpace(TxtCategory.Text) ? "All" : TxtCategory.Text.Trim();
             product.CostCurrency = RbCostUsd.IsChecked == true ? "USD" : "UZS";
             product.CostPrice = costPrice;
             product.SellingPrice = sellingPrice;

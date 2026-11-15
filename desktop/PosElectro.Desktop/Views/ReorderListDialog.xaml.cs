@@ -25,7 +25,7 @@ namespace PosElectro.Desktop.Views
             Action? onClearAll,
             PrinterService printerService,
             DatabaseContext? db = null,
-            string warehouseName = "Barcha omborlar")
+            string warehouseName = "All warehouses")
         {
             InitializeComponent();
             _db = db ?? new DatabaseContext();
@@ -42,8 +42,8 @@ namespace PosElectro.Desktop.Views
         private void UpdateSummary()
         {
             // Maket 2.10: sarlavha osti va pastki yozuv (faqat ko'rsatish)
-            TxtTotalCount.Text = $"{_items.Count} ta tovar · keraksizini ✕ bilan olib tashlang";
-            TxtSummary.Text = $"Buyurtma uchun tanlangan tovarlar · {_items.Count} ta · {_warehouseName}";
+            TxtTotalCount.Text = $"{_items.Count} products · remove any you don't need with ✕";
+            TxtSummary.Text = $"Products selected for reordering · {_items.Count} · {_warehouseName}";
             TxtEmpty.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -97,8 +97,8 @@ namespace PosElectro.Desktop.Views
             {
                 var dialog = new Microsoft.Win32.OpenFileDialog
                 {
-                    Title = $"{product.Name} uchun rasm tanlang",
-                    Filter = "Rasm fayllari (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|Barcha fayllar (*.*)|*.*",
+                    Title = $"Choose an image for {product.Name}",
+                    Filter = "Image files (*.jpg;*.jpeg;*.png;*.webp;*.bmp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp|All files (*.*)|*.*",
                     CheckFileExists = true
                 };
 
@@ -129,7 +129,7 @@ namespace PosElectro.Desktop.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Rasmni saqlashda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Could not save the image:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -149,8 +149,8 @@ namespace PosElectro.Desktop.Views
             if (_items.Count == 0) return;
 
             var result = MessageBox.Show(
-                "Buyurtma ro'yxatidagi barcha tovarlarni olib tashlamoqchimisiz?",
-                "Tasdiqlash",
+                "Remove all products from the reorder list?",
+                "Confirm",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -171,18 +171,18 @@ namespace PosElectro.Desktop.Views
         {
             if (_items.Count == 0)
             {
-                MessageBox.Show("Chop etish uchun hech qanday tovar tanlanmagan!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("No products selected for printing!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             var success = _printerService.PrintReorderReceipt(_items.ToList());
             if (success)
             {
-                MessageBox.Show("Buyurtma ro'yxati chek printeriga muvaffaqiyatli yuborildi!", "Chop etish", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show("Reorder list sent to the receipt printer!", "Print", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             else
             {
-                MessageBox.Show("Chek printeri topilmadi yoki ulanmagan. Iltimos, printer ulanishini tekshiring.", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("Receipt printer not found or not connected. Please check the printer connection.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -190,7 +190,7 @@ namespace PosElectro.Desktop.Views
         {
             if (_items.Count == 0)
             {
-                MessageBox.Show("Excelga saqlash uchun hech qanday tovar tanlanmagan!", "Ogohlantirish", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show("No products selected for the Excel export!", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 

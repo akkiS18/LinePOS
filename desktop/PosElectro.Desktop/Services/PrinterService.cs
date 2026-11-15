@@ -199,7 +199,7 @@ namespace PosElectro.Desktop.Services
             }
 
             byte[] bytes = BuildEscPosReceipt(sale);
-            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Chek #{sale.ReceiptNumber}");
+            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Receipt #{sale.ReceiptNumber}");
         }
 
         /// <summary>
@@ -297,36 +297,36 @@ namespace PosElectro.Desktop.Services
             var lines = new List<string>();
 
             // Markazlashtirilgan sarlavha (32 belgi)
-            lines.Add(CenterText("LINE KASSA", 32));
-            lines.Add(CenterText("Elektr jihozlari do'koni", 32));
+            lines.Add(CenterText("LINEPOS", 32));
+            lines.Add(CenterText("Thank you!", 32));
             lines.Add(new string('-', 32));
 
             // Chek ma'lumotlari (Chek ID qanchalik uzun bo'lmasin, qirqilmaydi va pastki qatordan davom etadi)
-            foreach (var cl in SplitIntoLines($"Chek: #{sale.ReceiptNumber}", 32))
+            foreach (var cl in SplitIntoLines($"Receipt: #{sale.ReceiptNumber}", 32))
             {
                 lines.Add(cl);
             }
 
             if (!string.IsNullOrEmpty(sale.OriginalReceiptNumber))
             {
-                foreach (var acl in SplitIntoLines($"Asl chek: {sale.OriginalReceiptNumber}", 32))
+                foreach (var acl in SplitIntoLines($"Original receipt: {sale.OriginalReceiptNumber}", 32))
                 {
                     lines.Add(acl);
                 }
             }
 
-            lines.Add($"Sana: {sale.CreatedDateTime:dd.MM.yyyy HH:mm}");
+            lines.Add($"Date: {sale.CreatedDateTime:d MMM yyyy HH:mm}");
 
             string payTypeStr = sale.PaymentType switch
             {
-                PaymentType.CARD => "Karta",
-                PaymentType.SPLIT => "Aralash",
-                PaymentType.DEBT => (sale.CardAmount > 0 && sale.CashAmount > 0 ? "Aralash" : (sale.CardAmount > 0 ? "Karta" : "Naqd")),
-                PaymentType.BRAK => "Brak (Chiqim)",
-                _ => "Naqd"
+                PaymentType.CARD => "Card",
+                PaymentType.SPLIT => "Split",
+                PaymentType.DEBT => (sale.CardAmount > 0 && sale.CashAmount > 0 ? "Split" : (sale.CardAmount > 0 ? "Card" : "Cash")),
+                PaymentType.BRAK => "Write-off",
+                _ => "Cash"
             };
 
-            foreach (var payLine in SplitIntoLines($"To'lov turi: {payTypeStr}", 32))
+            foreach (var payLine in SplitIntoLines($"Payment: {payTypeStr}", 32))
             {
                 lines.Add(payLine);
             }
@@ -334,7 +334,7 @@ namespace PosElectro.Desktop.Services
             lines.Add(new string('-', 32));
 
             // Jadval sarlavhasi (32 ta belgi)
-            lines.Add("Tovar              Miqd.    Jami");
+            lines.Add("Item               Qty      Total");
             lines.Add(new string('-', 32));
 
             // Tovarlar ro'yxati (Nomlar qirqilmaydi, to'liq yozilib, sig'masa pastki qatordan davom etadi)
@@ -370,7 +370,7 @@ namespace PosElectro.Desktop.Services
 
             // Jami summa: "JAMI:" chapda, "275 000 so'm" o'ngda
             string totalTitle = "JAMI:";
-            string totalVal = $"{FormatMoney(sale.TotalAmount)} so'm";
+            string totalVal = $"{FormatMoney(sale.TotalAmount)}";
             int totalSpace = 32 - totalTitle.Length - totalVal.Length;
             if (totalSpace < 1)
             {
@@ -385,34 +385,34 @@ namespace PosElectro.Desktop.Services
             // Agar aralash to'lov bo'lsa
             if (sale.PaymentType == PaymentType.SPLIT)
             {
-                string cashVal = $"{FormatMoney(sale.CashAmount)} so'm";
-                int cashSpace = 32 - "  Naqd:".Length - cashVal.Length;
+                string cashVal = $"{FormatMoney(sale.CashAmount)}";
+                int cashSpace = 32 - "  Cash:".Length - cashVal.Length;
                 if (cashSpace < 1)
                 {
-                    lines.Add("  Naqd:");
+                    lines.Add("  Cash:");
                     lines.Add(new string(' ', Math.Max(0, 32 - cashVal.Length)) + cashVal);
                 }
                 else
                 {
-                    lines.Add("  Naqd:" + new string(' ', cashSpace) + cashVal);
+                    lines.Add("  Cash:" + new string(' ', cashSpace) + cashVal);
                 }
 
-                string cardVal = $"{FormatMoney(sale.CardAmount)} so'm";
-                int cardSpace = 32 - "  Karta:".Length - cardVal.Length;
+                string cardVal = $"{FormatMoney(sale.CardAmount)}";
+                int cardSpace = 32 - "  Card:".Length - cardVal.Length;
                 if (cardSpace < 1)
                 {
-                    lines.Add("  Karta:");
+                    lines.Add("  Card:");
                     lines.Add(new string(' ', Math.Max(0, 32 - cardVal.Length)) + cardVal);
                 }
                 else
                 {
-                    lines.Add("  Karta:" + new string(' ', cardSpace) + cardVal);
+                    lines.Add("  Card:" + new string(' ', cardSpace) + cardVal);
                 }
             }
 
             lines.Add(new string('-', 32));
-            lines.Add(CenterText("Rahmat, xaridingiz uchun!", 32));
-            lines.Add(CenterText("Yana tashrif buyuring!", 32));
+            lines.Add(CenterText("Thank you for your purchase!", 32));
+            lines.Add(CenterText("Please come again!", 32));
 
             return lines;
         }
@@ -424,7 +424,7 @@ namespace PosElectro.Desktop.Services
             var targetPrinter = printerName ?? FindReceiptPrinter();
             if (string.IsNullOrWhiteSpace(targetPrinter))
             {
-                return (false, "Chek printeri topilmadi yoki sozlanmagan");
+                return (false, "Receipt printer not found or not set up");
             }
 
             string text = Debt.DebtReceiptFormatter.BuildCustomerStatementText(customer);
@@ -437,8 +437,8 @@ namespace PosElectro.Desktop.Services
             bw.Write(new byte[] { 0x1D, 0x56, 0x42, 0x00 });
             byte[] bytes = ms.ToArray();
 
-            bool ok = RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Ko'chirma - {customer.Customer.Name}");
-            return (ok, ok ? null : "Printerga chop etishda xatolik yuz berdi");
+            bool ok = RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Statement - {customer.Customer.Name}");
+            return (ok, ok ? null : "Printing failed");
         }
 
         private byte[] BuildEscPosReceipt(Sale sale)
@@ -513,20 +513,20 @@ namespace PosElectro.Desktop.Services
             }
 
             byte[] bytes = BuildEscPosReorderReceipt(items);
-            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Buyurtma Ro'yxati ({items.Count} ta tovar)");
+            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Reorder List ({items.Count} products)");
         }
 
         public static List<string> BuildReorderReceiptLines(List<Product> items)
         {
             var lines = new List<string>();
 
-            lines.Add(CenterText("BUYURTMA RO'YXATI", 32));
-            lines.Add(CenterText("(ZAKAZ UCHUN)", 32));
+            lines.Add(CenterText("REORDER LIST", 32));
+            lines.Add(CenterText("(FOR ORDERING)", 32));
             lines.Add(new string('-', 32));
-            lines.Add($"Sana: {DateTime.Now:dd.MM.yyyy HH:mm}");
-            lines.Add($"Jami tovarlar: {items.Count} ta");
+            lines.Add($"Date: {DateTime.Now:d MMM yyyy HH:mm}");
+            lines.Add($"Total products: {items.Count}");
             lines.Add(new string('-', 32));
-            lines.Add("Tovar / Qoldiq          Buyurtma");
+            lines.Add("Product / Stock          Order");
             lines.Add(new string('-', 32));
 
             for (int i = 0; i < items.Count; i++)
@@ -539,7 +539,7 @@ namespace PosElectro.Desktop.Services
                 }
                 lines.Add(name);
 
-                string qoldiqStr = $"   Qoldiq: {item.StockDisplay} {item.UnitDisplay}";
+                string qoldiqStr = $"   In stock: {item.StockDisplay} {item.UnitDisplay}";
                 string boxStr = "[     ]";
                 int spaceCount = 32 - qoldiqStr.Length - boxStr.Length;
                 if (spaceCount < 1) spaceCount = 1;
@@ -547,10 +547,10 @@ namespace PosElectro.Desktop.Services
             }
 
             lines.Add(new string('-', 32));
-            lines.Add("Eslatma: _______________________");
+            lines.Add("Notes: _______________________");
             lines.Add("         _______________________");
             lines.Add(new string('-', 32));
-            lines.Add(CenterText("LINE KASSA", 32));
+            lines.Add(CenterText("LINEPOS", 32));
 
             return lines;
         }
@@ -656,7 +656,7 @@ namespace PosElectro.Desktop.Services
 
                 var doc = BuildA4FlowDocument(sale);
                 var paginator = ((System.Windows.Documents.IDocumentPaginatorSource)doc).DocumentPaginator;
-                printDialog.PrintDocument(paginator, $"Hisob-faktura #{sale.ReceiptNumber}");
+                printDialog.PrintDocument(paginator, $"Invoice #{sale.ReceiptNumber}");
                 return true;
             }
             catch (Exception ex)
@@ -684,7 +684,7 @@ namespace PosElectro.Desktop.Services
             };
 
             // 1. Sarlavha
-            var titlePara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("LINE KASSA — TOVAR CHEKI / HISOB-FAKTURA"))
+            var titlePara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("LINEPOS — SALES RECEIPT / INVOICE"))
             {
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
@@ -694,7 +694,7 @@ namespace PosElectro.Desktop.Services
             };
             doc.Blocks.Add(titlePara);
 
-            var subPara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Elektr uskunalari va jihozlari do'koni"))
+            var subPara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Thank you for your business"))
             {
                 FontSize = 11,
                 Foreground = Brushes.Gray,
@@ -711,9 +711,9 @@ namespace PosElectro.Desktop.Services
 
             var metaRow = new System.Windows.Documents.TableRow();
             var metaCell1 = new System.Windows.Documents.TableCell(new System.Windows.Documents.Paragraph(
-                new System.Windows.Documents.Run($"Hujjat raqami: Chek #{sale.ReceiptNumber}\n{(string.IsNullOrEmpty(sale.OriginalReceiptNumber) ? "" : "Asl chek: " + sale.OriginalReceiptNumber + "\n")}Sana: {sale.CreatedDateTime:dd.MM.yyyy HH:mm}")));
+                new System.Windows.Documents.Run($"Document: Receipt #{sale.ReceiptNumber}\n{(string.IsNullOrEmpty(sale.OriginalReceiptNumber) ? "" : "Asl chek: " + sale.OriginalReceiptNumber + "\n")}Date: {sale.CreatedDateTime:d MMM yyyy HH:mm}")));
             var metaCell2 = new System.Windows.Documents.TableCell(new System.Windows.Documents.Paragraph(
-                new System.Windows.Documents.Run($"To'lov usuli: {sale.PaymentTypeDisplay}\nHolati: To'langan")));
+                new System.Windows.Documents.Run($"Payment method: {sale.PaymentTypeDisplay}\nStatus: Paid")));
             metaCell2.TextAlignment = TextAlignment.Right;
             metaRow.Cells.Add(metaCell1);
             metaRow.Cells.Add(metaCell2);
@@ -740,7 +740,7 @@ namespace PosElectro.Desktop.Services
 
             // Header row
             var headerRow = new System.Windows.Documents.TableRow { Background = new SolidColorBrush(Color.FromRgb(241, 245, 249)) };
-            string[] headers = { "№", "Mahsulot Nomi", "Miqdori", "Narxi", "Jami (so'm)" };
+            string[] headers = { "№", "Product", "Qty", "Price", "Total" };
             foreach (var h in headers)
             {
                 var cell = new System.Windows.Documents.TableCell(new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(h))
@@ -783,8 +783,8 @@ namespace PosElectro.Desktop.Services
                 AddCell(idx.ToString(), align: TextAlignment.Center);
                 AddCell(item.ProductName);
                 AddCell($"{item.Quantity:0.##}", align: TextAlignment.Center);
-                AddCell($"{item.PriceAtSale:N0} so'm", align: TextAlignment.Right);
-                AddCell($"{item.TotalPrice:N0} so'm", bold: true, align: TextAlignment.Right);
+                AddCell($"{Cur.F(item.PriceAtSale)}", align: TextAlignment.Right);
+                AddCell($"{Cur.F(item.TotalPrice)}", bold: true, align: TextAlignment.Right);
 
                 rowGroup.Rows.Add(itemRow);
                 idx++;
@@ -799,8 +799,8 @@ namespace PosElectro.Desktop.Services
                 TextAlignment = TextAlignment.Right,
                 Margin = new Thickness(0, 0, 0, 30)
             };
-            summaryPara.Inlines.Add(new System.Windows.Documents.Run("JAMI TO'LOV: ") { FontSize = 15, FontWeight = FontWeights.Bold });
-            summaryPara.Inlines.Add(new System.Windows.Documents.Run($"{sale.TotalAmount:N0} SO'M")
+            summaryPara.Inlines.Add(new System.Windows.Documents.Run("TOTAL: ") { FontSize = 15, FontWeight = FontWeights.Bold });
+            summaryPara.Inlines.Add(new System.Windows.Documents.Run($"{Cur.F(sale.TotalAmount)}")
             {
                 FontSize = 18,
                 FontWeight = FontWeights.ExtraBold,
@@ -815,8 +815,8 @@ namespace PosElectro.Desktop.Services
                 FontSize = 11,
                 Foreground = Brushes.DimGray
             };
-            signPara.Inlines.Add(new System.Windows.Documents.Run("Tovarlar to'liq, butun va soz holatda topshirildi hamda qabul qilindi.\n\n\n"));
-            signPara.Inlines.Add(new System.Windows.Documents.Run("Sotuvchi (Berdi): _______________________         Xaridor (Qabul qildi): _______________________"));
+            signPara.Inlines.Add(new System.Windows.Documents.Run("Goods delivered and received complete and in good condition.\n\n\n"));
+            signPara.Inlines.Add(new System.Windows.Documents.Run("Seller: _______________________         Customer: _______________________"));
             doc.Blocks.Add(signPara);
 
             return doc;
@@ -966,7 +966,7 @@ namespace PosElectro.Desktop.Services
 
                 for (int i = 0; i < copies; i++)
                 {
-                    printDialog.PrintVisual(visual, $"Stiker: {productName}");
+                    printDialog.PrintVisual(visual, $"Label: {productName}");
                 }
 
                 return true;
@@ -1112,7 +1112,7 @@ namespace PosElectro.Desktop.Services
                 if (showPrice)
                 {
                     var typefacePrice = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-                    string priceText = $"{price:N0} SO'M";
+                    string priceText = $"{Cur.F(price)}";
                     var ftPrice = new FormattedText(
                         priceText,
                         CultureInfo.CurrentCulture,
@@ -1139,7 +1139,7 @@ namespace PosElectro.Desktop.Services
     public class LabelSizeConfig
     {
         public string Id { get; set; } = "40x30";
-        public string DisplayName { get; set; } = "40 x 30 mm (Standart)";
+        public string DisplayName { get; set; } = "40 x 30 mm (Standard)";
         public double WidthMm { get; set; } = 40;
         public double HeightMm { get; set; } = 30;
         public double VisualWidth { get; set; } = 151;
@@ -1157,7 +1157,7 @@ namespace PosElectro.Desktop.Services
             ["40x30"] = new LabelSizeConfig
             {
                 Id = "40x30",
-                DisplayName = "40 x 30 mm (Standart)",
+                DisplayName = "40 x 30 mm (Standard)",
                 WidthMm = 40,
                 HeightMm = 30,
                 VisualWidth = 151,
@@ -1173,7 +1173,7 @@ namespace PosElectro.Desktop.Services
             ["58x40"] = new LabelSizeConfig
             {
                 Id = "58x40",
-                DisplayName = "58 x 40 mm (Katta)",
+                DisplayName = "58 x 40 mm (Large)",
                 WidthMm = 58,
                 HeightMm = 40,
                 VisualWidth = 219,
@@ -1189,7 +1189,7 @@ namespace PosElectro.Desktop.Services
             ["43x25"] = new LabelSizeConfig
             {
                 Id = "43x25",
-                DisplayName = "43 x 25 mm (O'rtacha)",
+                DisplayName = "43 x 25 mm (Medium)",
                 WidthMm = 43,
                 HeightMm = 25,
                 VisualWidth = 162,
@@ -1205,7 +1205,7 @@ namespace PosElectro.Desktop.Services
             ["30x20"] = new LabelSizeConfig
             {
                 Id = "30x20",
-                DisplayName = "30 x 20 mm (Kichik)",
+                DisplayName = "30 x 20 mm (Small)",
                 WidthMm = 30,
                 HeightMm = 20,
                 VisualWidth = 113,

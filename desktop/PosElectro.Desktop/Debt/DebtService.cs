@@ -61,20 +61,20 @@ public sealed record DebtCustomerItemDto(
     public bool IsArchived => Archived;
     public double BalanceUz => BalanceMinor / 100.0;
     public string BalanceDisplay => BalanceMinor > 0
-        ? $"{BalanceUz:N0} so'm"
+        ? $"{Cur.F(BalanceUz)}"
         : BalanceMinor < 0
-            ? $"+{Math.Abs(BalanceUz):N0} so'm (Haqdor)"
-            : "0 so'm (Qarz yo'q)";
-    public string PhoneDisplay => string.IsNullOrWhiteSpace(Phone) ? "Telefon kiritilmagan" : Phone;
+            ? $"+{Cur.F(Math.Abs(BalanceUz))} (in credit)"
+            : $"{Cur.F(0)} (nothing owed)";
+    public string PhoneDisplay => string.IsNullOrWhiteSpace(Phone) ? "No phone" : Phone;
     public string StatusBadge => Archived
-        ? "Bloklangan"
+        ? "Blocked"
         : HasOverdue
-            ? "Muddati o'tgan"
+            ? "Overdue"
             : BalanceMinor > 0
-                ? "Qarzdor"
+                ? "Owes"
                 : BalanceMinor < 0
-                    ? "Haqdor"
-                    : "Yopilgan";
+                    ? "In credit"
+                    : "Settled";
 }
 
 public sealed record DebtAccountItemDto(
@@ -90,16 +90,16 @@ public sealed record DebtAccountItemDto(
 {
     public double OriginalDebtUz => OriginalDebtMinor / 100.0;
     public double BalanceUz => BalanceMinor / 100.0;
-    public string BalanceDisplay => $"{BalanceUz:N0} so'm";
+    public string BalanceDisplay => $"{Cur.F(BalanceUz)}";
     // Maket 3.1: "To'langan" ustuni (faqat ko'rsatish)
     public double PaidUz => (OriginalDebtMinor - BalanceMinor) / 100.0;
-    public string CreatedAtDisplay => DateTimeOffset.FromUnixTimeMilliseconds(CreatedAt).LocalDateTime.ToString("dd.MM.yyyy HH:mm");
-    public string DueDateDisplay => string.IsNullOrWhiteSpace(DueDate) ? "Muddatsiz" : DueDate;
+    public string CreatedAtDisplay => DateTimeOffset.FromUnixTimeMilliseconds(CreatedAt).LocalDateTime.ToString("d MMM yyyy HH:mm");
+    public string DueDateDisplay => string.IsNullOrWhiteSpace(DueDate) ? "No due date" : DueDate;
     public string StatusText => BalanceMinor <= 0
-        ? "To'liq yopilgan"
+        ? "Fully paid"
         : IsOverdue
-            ? "Muddati o'tgan"
-            : "Faol nasiya";
+            ? "Overdue"
+            : "Open";
 }
 
 public sealed record DebtEventItemDto(
@@ -114,23 +114,23 @@ public sealed record DebtEventItemDto(
     List<DebtEventLineDto> Lines,
     bool IsReversed = false)
 {
-    public string OccurredAtDisplay => DateTimeOffset.FromUnixTimeMilliseconds(OccurredAt).LocalDateTime.ToString("dd.MM.yyyy HH:mm");
+    public string OccurredAtDisplay => DateTimeOffset.FromUnixTimeMilliseconds(OccurredAt).LocalDateTime.ToString("d MMM yyyy HH:mm");
     public string KindDisplay => Kind switch
     {
-        "sale_open" => "Nasiya savdo",
-        "payment" => IsReversed ? "To'lov (Bekor qilingan)" : "Qarz to'lovi",
-        "return_offset" => IsReversed ? "Qaytarish (Bekor qilingan)" : "Qaytarish hisobidan",
-        "return_reversal" => "Qaytarish bekor qilindi",
-        "payment_reversal" => "To'lov bekor qilindi",
-        "credit_refund" => "Pulni qaytarish (Kredit)",
-        "credit_transfer" => "Boshqa chekka o'tkazish",
+        "sale_open" => "Credit sale",
+        "payment" => IsReversed ? "Payment (voided)" : "Payment",
+        "return_offset" => IsReversed ? "Return (voided)" : "From a return",
+        "return_reversal" => "Return voided",
+        "payment_reversal" => "Payment voided",
+        "credit_refund" => "Refund (credit)",
+        "credit_transfer" => "Applied to another receipt",
         _ => Kind
     };
     public bool CanReverse => Kind == "payment" && !IsReversed;
     // Maket 3.3: "Usul" ustuni (faqat ko'rsatish)
     public string MethodDisplay => CashMinor != 0 && CardMinor != 0
-        ? $"Naqd {CashMinor / 100.0:N0} + Karta {CardMinor / 100.0:N0}"
-        : CashMinor != 0 ? "Naqd" : CardMinor != 0 ? "Karta" : "—";
+        ? $"Cash {Cur.N(CashMinor / 100.0)} + Card {Cur.N(CardMinor / 100.0)}"
+        : CashMinor != 0 ? "Cash" : CardMinor != 0 ? "Card" : "—";
     public double TotalPaymentUz => (CashMinor + CardMinor) / 100.0;
     public double CashUz => CashMinor / 100.0;
     public double CardUz => CardMinor / 100.0;
@@ -148,29 +148,29 @@ public sealed record DebtEventItemDto(
             if (Kind is "return_offset" or "return_reversal" or "credit_refund" or "credit_transfer")
             {
                 var offset = DebtOffsetUz;
-                return offset != 0 ? $"{offset:N0} so'm" : "-";
+                return offset != 0 ? $"{Cur.F(offset)}" : "-";
             }
             if (TotalPaymentUz != 0)
             {
-                return $"{TotalPaymentUz:N0} so'm";
+                return $"{Cur.F(TotalPaymentUz)}";
             }
             if (DebtOffsetUz != 0 && Kind != "sale_open")
             {
-                return $"{DebtOffsetUz:N0} so'm";
+                return $"{Cur.F(DebtOffsetUz)}";
             }
             return "-";
         }
     }
     public string DetailsDisplay => Kind switch
     {
-        "return_offset" => $"{Lines.Count} ta chekdan chegirildi",
-        "return_reversal" => $"{Lines.Count} ta chekka tiklandi",
-        "sale_open" => "Nasiya savdo ochildi",
-        "payment" => $"{Lines.Count} ta chekka taqsimlangan",
-        "payment_reversal" => "To'lov bekor qilindi",
-        "credit_refund" => "Ortiqcha to'lov qaytarildi",
-        "credit_transfer" => "Cheklararo o'tkazildi",
-        _ => $"{Lines.Count} ta chek"
+        "return_offset" => $"Taken off {Lines.Count} receipts",
+        "return_reversal" => $"Restored on {Lines.Count} receipts",
+        "sale_open" => "Credit sale opened",
+        "payment" => $"Spread over {Lines.Count} receipts",
+        "payment_reversal" => "Payment voided",
+        "credit_refund" => "Overpayment refunded",
+        "credit_transfer" => "Moved between receipts",
+        _ => $"{Lines.Count} receipts"
     };
 }
 
@@ -180,8 +180,8 @@ public sealed record DebtEventLineDto(
 {
     public double DeltaUz => DebtDeltaMinor / 100.0;
     public string DeltaDisplay => DebtDeltaMinor < 0
-        ? $"-{Math.Abs(DeltaUz):N0} so'm"
-        : $"+{DeltaUz:N0} so'm";
+        ? $"-{Cur.F(Math.Abs(DeltaUz))}"
+        : $"+{Cur.F(DeltaUz)}";
 }
 
 public sealed record DebtCustomerDetailDto(
@@ -566,11 +566,11 @@ public sealed class DebtService
         var cleanName = name?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(cleanName))
         {
-            throw new ArgumentException("Mijoz ismi kiritilishi shart!");
+            throw new ArgumentException("Customer name is required!");
         }
         if (IsCustomerNameExists(cleanName))
         {
-            throw new InvalidOperationException("Ushbu nomli mijoz allaqachon mavjud!");
+            throw new InvalidOperationException("A customer with this name already exists!");
         }
         var guid = Guid.NewGuid().ToString("D");
         var draft = new DebtCustomerDraft(guid, cleanName, phone?.Trim() ?? "", note?.Trim() ?? "", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -582,11 +582,11 @@ public sealed class DebtService
         var cleanName = name?.Trim() ?? "";
         if (string.IsNullOrWhiteSpace(cleanName))
         {
-            throw new ArgumentException("Mijoz ismi kiritilishi shart!");
+            throw new ArgumentException("Customer name is required!");
         }
         if (IsCustomerNameExists(cleanName, guid))
         {
-            throw new InvalidOperationException("Ushbu nomli mijoz allaqachon mavjud!");
+            throw new InvalidOperationException("A customer with this name already exists!");
         }
         var update = new DebtCustomerUpdate(guid, cleanName, phone?.Trim() ?? "", note?.Trim() ?? "", revision);
         return _repo.UpdateCustomer(update);
@@ -601,7 +601,7 @@ public sealed class DebtService
     {
         if (totalPaymentMinor <= 0)
         {
-            throw new ArgumentException("To'lov summasi 0 dan katta bo'lishi kerak.");
+            throw new ArgumentException("The payment must be greater than 0.");
         }
 
         var accounts = _repo.ReadAccounts(customerGuid);
@@ -610,7 +610,7 @@ public sealed class DebtService
 
         if (totalPaymentMinor > totalOutstanding)
         {
-            throw new ArgumentException($"To'lov summasi jami qarzdan ({totalOutstanding / 100.0:N0} so'm) ko'p bo'lishi mumkin emas.");
+            throw new ArgumentException($"The payment can't be more than the total owed ({Cur.F(totalOutstanding / 100.0)}).");
         }
 
         var allocations = DebtAccounting.Allocate(totalPaymentMinor, customerGuid, accounts, targetAccountGuid);
@@ -687,7 +687,7 @@ public sealed class DebtService
         if (savedFee == null && fee > 0)
         {
             var rate = decimal.Parse(_db.GetSetting("last_usd_rate", "12850"), CultureInfo.InvariantCulture);
-            if (rate <= 0) throw new ArgumentException("Dollar kursi musbat bo'lishi kerak");
+            if (rate <= 0) throw new ArgumentException("The exchange rate must be positive");
             feeUsdRate = FormatDecimal(rate);
         }
 
@@ -707,7 +707,7 @@ public sealed class DebtService
     public static long CalculatePaymentFee(long cardMinor, decimal percent)
     {
         if (cardMinor < 0 || percent < 0 || percent > 100)
-            throw new ArgumentException("Karta summasi yoki komissiya noto'g'ri");
+            throw new ArgumentException("Invalid card amount or fee");
         return checked((long)decimal.Round(cardMinor * percent / 100m, 0, MidpointRounding.AwayFromZero));
     }
 
@@ -720,7 +720,7 @@ public sealed class DebtService
         double usdRate,
         double cardTaxRate)
     {
-        if (items.Count == 0) throw new ArgumentException("Savatchada tovar yo'q");
+        if (items.Count == 0) throw new ArgumentException("The cart is empty");
 
         var saleItems = new List<DebtSaleItem>();
         BigInteger totalRevenueUnits = 0;
@@ -733,7 +733,7 @@ public sealed class DebtService
             var itemGuid = Guid.NewGuid().ToString("D");
             var prodGuid = item.ProductGuid;
             var whGuid = string.IsNullOrWhiteSpace(item.WarehouseGuid) ? "main-default-warehouse" : item.WarehouseGuid;
-            var whName = string.IsNullOrWhiteSpace(item.WarehouseName) ? "Do'kondagi ombor" : item.WarehouseName;
+            var whName = string.IsNullOrWhiteSpace(item.WarehouseName) ? "Main warehouse" : item.WarehouseName;
             var opGuid = Guid.NewGuid().ToString("D");
 
             var qDecimal = (decimal)item.Quantity;

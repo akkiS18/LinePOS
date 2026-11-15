@@ -66,7 +66,7 @@ public sealed class AdminPinPromptDialog : Window
         }
         panel.Children.Add(boxRow);
 
-        var error = new TextBlock { Text = "PIN noto'g'ri", FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Hidden };
+        var error = new TextBlock { Text = "Wrong PIN", FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Hidden };
         error.SetResourceReference(TextBlock.ForegroundProperty, "Bad");
         panel.Children.Add(error);
 
@@ -123,7 +123,7 @@ public sealed class AdminPinPromptDialog : Window
             {
                 Content = k, Height = 52, Margin = new Thickness(4), Padding = new Thickness(0), FontSize = special ? 15 : 20,
                 Focusable = false, Style = (Style)FindResource("BtnBase"),
-                ToolTip = k == "Esc" ? "Bekor qilish" : k == "⌫" ? "Oxirgi raqamni o'chirish" : null
+                ToolTip = k == "Esc" ? "Void" : k == "⌫" ? "Delete last digit" : null
             };
             b.SetResourceReference(Control.BorderBrushProperty, "Line");
             if (special) b.SetResourceReference(Control.BackgroundProperty, "Surface2");
@@ -136,7 +136,7 @@ public sealed class AdminPinPromptDialog : Window
 
         var note = new TextBlock
         {
-            Text = "PIN to'g'ri kiritilgach, yashirin raqamlar qo'lda qulflaguncha ochiq turadi",
+            Text = "After the correct PIN, private numbers stay visible until you lock them",
             FontSize = 12, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 14, 0, 0)
         };
         note.SetResourceReference(TextBlock.ForegroundProperty, "Ink3");
@@ -198,8 +198,8 @@ public sealed class AdminPinSettingsDialog : Window
         var head = new Border { Padding = new Thickness(24, 20, 24, 14), BorderThickness = new Thickness(0, 0, 0, 1) };
         ModalKit.Res(head, Border.BorderBrushProperty, "LineSoft");
         var headPanel = new StackPanel();
-        headPanel.Children.Add(ModalKit.Text("Admin PIN · yashirin ma'lumotlar", 18, "Ink", FontWeights.Bold));
-        var headSub = ModalKit.Text("Dasturni ochish paroli emas — faqat maxfiy raqamlarni kassirdan yashiradi", 13, "Ink3");
+        headPanel.Children.Add(ModalKit.Text("Admin PIN · private data", 18, "Ink", FontWeights.Bold));
+        var headSub = ModalKit.Text("Not a login password — it only hides private numbers from cashiers", 13, "Ink3");
         headSub.Margin = new Thickness(0, 3, 0, 0); headPanel.Children.Add(headSub);
         head.Child = headPanel; outer.Children.Add(head);
 
@@ -212,20 +212,20 @@ public sealed class AdminPinSettingsDialog : Window
         ModalKit.Res(toggleCard, Border.BackgroundProperty, "AccentSoft");
         var tg = new DockPanel();
         var toggle = new CheckBox { IsChecked = gate.IsEnabled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0),
-                                    Style = (Style)FindResource("Switch"), ToolTip = "Himoyani yoqish yoki o'chirish" };
+                                    Style = (Style)FindResource("Switch"), ToolTip = "Turn protection on or off" };
         DockPanel.SetDock(toggle, Dock.Right); tg.Children.Add(toggle);
         var tgText = new StackPanel();
-        tgText.Children.Add(ModalKit.Text("Yashirin ma'lumotlarni himoyalash", 14, "Ink", FontWeights.Bold));
+        tgText.Children.Add(ModalKit.Text("Protect private data", 14, "Ink", FontWeights.Bold));
         var stateText = ModalKit.Text("", 13, "Ink2");
         stateText.Margin = new Thickness(0, 2, 0, 0); tgText.Children.Add(stateText);
         tg.Children.Add(tgText);
         toggleCard.Child = tg;
         panel.Children.Add(toggleCard);
 
-        var chipsLabel = ModalKit.Label(this, "Yoqilganda PIN so'raladi:"); chipsLabel.Margin = new Thickness(0, 16, 0, 6);
+        var chipsLabel = ModalKit.Label(this, "When on, the PIN is required for:"); chipsLabel.Margin = new Thickness(0, 16, 0, 6);
         panel.Children.Add(chipsLabel);
         var chips = new WrapPanel();
-        foreach (var t in new[] { "Foyda (hisobotlar)", "Tan narx (ombor)", "Karta foizi", "Excel hisobotlar", "Bazani tiklash" })
+        foreach (var t in new[] { "Profit (reports)", "Cost (inventory)", "Card fee", "Excel reports", "Restoring backups" })
         {
             var chip = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 6),
                                     Child = ModalKit.Text(t, 13, "Ink") };
@@ -242,10 +242,10 @@ public sealed class AdminPinSettingsDialog : Window
         var p1 = PinBox(this);
         var p2 = PinBox(this);
         var c1 = new StackPanel();
-        c1.Children.Add(ModalKit.Label(this, gate.IsEnabled ? "Yangi PIN (4 raqam)" : "PIN (4 raqam)"));
+        c1.Children.Add(ModalKit.Label(this, gate.IsEnabled ? "New PIN (4 digits)" : "PIN (4 digits)"));
         c1.Children.Add(p1);
         var c2 = new StackPanel();
-        c2.Children.Add(ModalKit.Label(this, "Takrorlang"));
+        c2.Children.Add(ModalKit.Label(this, "Repeat"));
         c2.Children.Add(p2);
         Grid.SetColumn(c2, 2);
         pinArea.Children.Add(c1);
@@ -263,9 +263,9 @@ public sealed class AdminPinSettingsDialog : Window
         buttons.ColumnDefinitions.Add(new ColumnDefinition());
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
         buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-        var cancel = ModalKit.Button(this, "Bekor", "BtnSecondary");
+        var cancel = ModalKit.Button(this, "Cancel", "BtnSecondary");
         cancel.IsCancel = true;
-        var save = ModalKit.Button(this, "Saqlash", "BtnPrimary");
+        var save = ModalKit.Button(this, "Save", "BtnPrimary");
         Grid.SetColumn(save, 2);
         buttons.Children.Add(cancel); buttons.Children.Add(save);
         outer.Children.Add(buttons);
@@ -273,12 +273,12 @@ public sealed class AdminPinSettingsDialog : Window
         void Refresh()
         {
             bool on = toggle.IsChecked == true;
-            stateText.Text = on ? "Yoqilgan — maxfiy raqamlar PIN bilan ochiladi" : "O'chiq — hamma narsa ochiq ko'rinadi";
+            stateText.Text = on ? "On — private numbers need the PIN" : "Off — everything is visible";
             pinArea.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             hint.Text = on
-                ? (gate.IsEnabled ? "PIN-ni almashtirmoqchi bo'lsangiz yangisini kiriting, aks holda bo'sh qoldiring." : "Birinchi yoqishda PIN o'rnatiladi.")
-                : (gate.IsEnabled ? "Saqlasangiz himoya o'chiriladi va PIN o'chib ketadi." : "Himoya o'chiq.");
-            save.Content = on && !gate.IsEnabled ? "Yoqish va saqlash" : "Saqlash";
+                ? (gate.IsEnabled ? "Enter a new PIN to change it, or leave it empty." : "Turning it on for the first time sets the PIN.")
+                : (gate.IsEnabled ? "Saving turns protection off and deletes the PIN." : "Protection is off.");
+            save.Content = on && !gate.IsEnabled ? "Turn on and save" : "Save";
             error.Visibility = Visibility.Collapsed;
         }
         toggle.Checked += (_, _) => Refresh();
@@ -298,8 +298,8 @@ public sealed class AdminPinSettingsDialog : Window
             }
             bool changing = p1.Password.Length > 0 || p2.Password.Length > 0;
             if (gate.IsEnabled && !changing) { DialogResult = true; return; }
-            if (p1.Password.Length != 4) { Fail("PIN 4 ta raqamdan iborat bo'lishi kerak"); p1.Focus(); return; }
-            if (p1.Password != p2.Password) { Fail("PIN-lar bir xil emas"); p2.Clear(); p2.Focus(); return; }
+            if (p1.Password.Length != 4) { Fail("The PIN must be 4 digits"); p1.Focus(); return; }
+            if (p1.Password != p2.Password) { Fail("The PINs don't match"); p2.Clear(); p2.Focus(); return; }
             gate.SetPin(p1.Password);
             DialogResult = true;
         };

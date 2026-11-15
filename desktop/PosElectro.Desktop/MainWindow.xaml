@@ -159,7 +159,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M7 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M18 21a1 1 0 1 0 2 0a1 1 0 1 0-2 0 M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
                             </Viewbox>
-                            <TextBlock Text="Kassa" VerticalAlignment="Center"/>
+                            <TextBlock Text="Register" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource NavTab}" Command="{Binding NavigateInventoryCommand}" Tag="{Binding IsInventorySelected}">
@@ -167,7 +167,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M21 8L12 3L3 8v8l9 5l9-5z M3 8l9 5l9-5 M12 13v8"/>
                             </Viewbox>
-                            <TextBlock Text="Ombor" VerticalAlignment="Center"/>
+                            <TextBlock Text="Inventory" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource NavTab}" Command="{Binding NavigateDebtsCommand}" Tag="{Binding IsDebtsSelected}">
@@ -175,7 +175,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/>
                             </Viewbox>
-                            <TextBlock Text="Qarzlar" VerticalAlignment="Center"/>
+                            <TextBlock Text="Credit" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Button Style="{StaticResource NavTab}" Command="{Binding NavigateReportsCommand}" Tag="{Binding IsReportsSelected}">
@@ -183,7 +183,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M3 3v18h18 M7 15l4-4l3 3l5-6"/>
                             </Viewbox>
-                            <TextBlock Text="Hisobotlar" VerticalAlignment="Center"/>
+                            <TextBlock Text="Reports" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <!-- LinePOS v1: phone sync hidden (Services/Edition.PhoneSyncEnabled) -->
@@ -193,7 +193,7 @@
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M5 12.55a11 11 0 0 1 14 0 M8.5 16.1a6 6 0 0 1 7 0 M2 8.82a15 15 0 0 1 20 0 M12 20h.01"/>
                             </Viewbox>
-                            <TextBlock Text="Wi-Fi Sinxron" VerticalAlignment="Center"/>
+                            <TextBlock Text="Wi-Fi Sync" VerticalAlignment="Center"/>
                             <!-- Ulangan telefonlar soni (faqat ulanish bo'lsa) -->
                             <Border Margin="8,0,0,0" Padding="8,2" CornerRadius="10" VerticalAlignment="Center" Background="{DynamicResource OkSoft}"
                                     Visibility="{Binding IsLiveSyncActive, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -208,7 +208,7 @@
 
                 <!-- Admin rejimi ochiq belgisi (PIN yoqilgan va qulf ochilgan bo'lsa) -->
                 <Button Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
-                        Command="{Binding LockAdminCommand}" Cursor="Hand" ToolTip="Yashirin ma'lumotlarni qayta yopish"
+                        Command="{Binding LockAdminCommand}" Cursor="Hand" ToolTip="Hide private data again"
                         Foreground="{DynamicResource Warn}"
                         Visibility="{Binding ShowUnlockedChip, Source={x:Static services:AdminGate.Current}, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Button.Template>
@@ -218,7 +218,7 @@
                                     <Viewbox Width="16" Height="16" Margin="0,0,8,0">
                                         <Path Style="{StaticResource NavIc}" Data="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 7.9-1"/>
                                     </Viewbox>
-                                    <TextBlock Text="Admin rejimi ochiq · Qulflash" Foreground="{DynamicResource Warn}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Admin mode on · Lock" Foreground="{DynamicResource Warn}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -253,7 +253,7 @@
                     </Button>
                     <TextBlock Text="{Binding ClockText}" FontSize="13" Foreground="{DynamicResource Ink2}" Margin="8,0,16,0" VerticalAlignment="Center"/>
                 <Grid VerticalAlignment="Center">
-                    <ToggleButton x:Name="SettingsToggle" Style="{StaticResource GearButton}" ToolTip="Sozlamalar" AutomationProperties.Name="Sozlamalar">
+                    <ToggleButton x:Name="SettingsToggle" Style="{StaticResource GearButton}" ToolTip="Settings" AutomationProperties.Name="Settings">
                         <Viewbox Width="18" Height="18">
                             <Path Style="{StaticResource NavIc}" Data="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
                         </Viewbox>
@@ -275,18 +275,18 @@
                                     <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                         <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
                                     </Viewbox>
-                                    <TextBlock Grid.Column="1" Text="Ko'rinish" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Ink}"/>
+                                    <TextBlock Grid.Column="1" Text="Appearance" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource Ink}"/>
                                 </Grid>
                                 <Border Margin="6,0,6,6" Padding="3" CornerRadius="10" Background="{DynamicResource Surface2}">
                                     <UniformGrid Rows="1">
-                                        <Button Style="{StaticResource SegTab}" Height="34" FontSize="13" Content="Yorug'"
+                                        <Button Style="{StaticResource SegTab}" Height="34" FontSize="13" Content="Light"
                                                 Command="{Binding SetThemeCommand}" CommandParameter="light"
                                                 Tag="{Binding ThemeModeSetting, Converter={StaticResource EqualsConverter}, ConverterParameter=light}"/>
-                                        <Button Style="{StaticResource SegTab}" Height="34" FontSize="13" Content="Qorong'i"
+                                        <Button Style="{StaticResource SegTab}" Height="34" FontSize="13" Content="Dark"
                                                 Command="{Binding SetThemeCommand}" CommandParameter="dark"
                                                 Tag="{Binding ThemeModeSetting, Converter={StaticResource EqualsConverter}, ConverterParameter=dark}"/>
                                         <Button Style="{StaticResource SegTab}" Height="34" FontSize="13" Content="Windows"
-                                                ToolTip="Windows sozlamasiga qarab o'zi almashadi"
+                                                ToolTip="Follows your Windows setting"
                                                 Command="{Binding SetThemeCommand}" CommandParameter="system"
                                                 Tag="{Binding ThemeModeSetting, Converter={StaticResource EqualsConverter}, ConverterParameter=system}"/>
                                     </UniformGrid>
@@ -302,7 +302,7 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M3 9h18M3 15h18M9 3v18"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Ombor hisoboti (Excel)" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Inventory report (Excel)" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
                                 <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenCardTaxModalCommand}" Click="SettingsMenuItem_Click">
@@ -315,10 +315,10 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M19 5L5 19 M4 6.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Karta solig'i" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Card fee" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CashierVM.CurrentCardTaxRate, StringFormat='{}{0:0.##}%'}" FontSize="13" Foreground="{DynamicResource Ink2}" VerticalAlignment="Center"/>
-                                            <Viewbox Width="14" Height="14" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Admin PIN bilan himoyalangan">
+                                            <Viewbox Width="14" Height="14" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Protected by Admin PIN">
                                                 <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink3}" Data="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4"/>
                                             </Viewbox>
                                         </StackPanel>
@@ -334,7 +334,7 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Zaxira nusxa olish" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Back up data" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
                                 <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenContactModalCommand}" Click="SettingsMenuItem_Click">
@@ -347,7 +347,7 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Yordam va aloqa" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Help and support" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
                                 <Border Height="1" Background="{DynamicResource Line}" Margin="4,6"/>
@@ -355,7 +355,7 @@
                                     <Viewbox Width="12" Height="12" VerticalAlignment="Center">
                                         <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink3}" StrokeThickness="2.4" Data="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4"/>
                                     </Viewbox>
-                                    <TextBlock Text="ADMIN BO'LIMI · PIN" Foreground="{DynamicResource Ink3}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="ADMIN · PIN" Foreground="{DynamicResource Ink3}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenAdminPinSettingsCommand}" Click="SettingsMenuItem_Click">
                                     <Grid>
@@ -367,7 +367,7 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Admin PIN · yashirin ma'lumotlar" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Admin PIN · private data" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
                                 <Button Style="{StaticResource MenuRowDanger}" Command="{Binding RestoreDatabaseCommand}" Click="SettingsMenuItem_Click">
@@ -380,7 +380,7 @@
                                         <Viewbox Width="18" Height="18" VerticalAlignment="Center">
                                             <Path Style="{StaticResource NavIc}" Data="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5"/>
                                         </Viewbox>
-                                        <TextBlock Grid.Column="1" Text="Bazani zaxiradan tiklash…" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="Restore from backup…" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
                             </StackPanel>
@@ -558,12 +558,12 @@
                                 <Viewbox Width="12" Height="12" Margin="0,0,6,0">
                                     <Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ok}" Data="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 7.5-2"/>
                                 </Viewbox>
-                                <TextBlock Text="Admin rejimi ochiq" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ok}"/>
+                                <TextBlock Text="Admin mode on" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ok}"/>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="Karta solig'i foizi" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Card fee percentage" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
-                    <TextBlock Text="Karta orqali to'langan savdolardan ushlanadigan foiz. Hisobotlarda sof foydani to'g'ri ko'rsatish uchun xarajat sifatida hisobga olinadi."
+                    <TextBlock Text="The percentage your card processor keeps from card sales. Reports count it as an expense so net profit is accurate."
                                Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" LineHeight="21" Margin="0,16,0,0"/>
 
                     <WrapPanel Margin="0,16,0,0">
@@ -581,7 +581,7 @@
 
                     <Border Background="{DynamicResource Surface2}" CornerRadius="10" Padding="14,12" Margin="0,12,0,0">
                         <TextBlock FontSize="13" Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" LineHeight="21"
-                                   Text="Standart miqdor: 1.8%. Aralash to'lovda foiz faqat karta qismidan hisoblanadi."/>
+                                   Text="Default: 1.8%. For split payments the fee applies only to the card part."/>
                     </Border>
 
                     <Grid Margin="0,16,0,0">
@@ -590,8 +590,8 @@
                             <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="2*"/>
                         </Grid.ColumnDefinitions>
-                        <Button Content="Bekor" Command="{Binding CloseCardTaxModalCommand}" Style="{StaticResource BtnSecondary}"/>
-                        <Button Grid.Column="2" Content="Saqlash" Command="{Binding SaveCardTaxCommand}" Style="{StaticResource BtnPrimary}"/>
+                        <Button Content="Cancel" Command="{Binding CloseCardTaxModalCommand}" Style="{StaticResource BtnSecondary}"/>
+                        <Button Grid.Column="2" Content="Save" Command="{Binding SaveCardTaxCommand}" Style="{StaticResource BtnPrimary}"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -627,15 +627,15 @@
                             <Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ok}" Data="M5 12l5 5l9-10"/>
                         </Viewbox>
                     </Border>
-                    <Button DockPanel.Dock="Right" Command="{Binding CloseBackupToastCommand}" Style="{StaticResource CloseBtn}" Width="32" Height="32" Margin="6,0,0,0" ToolTip="Yopish">
+                    <Button DockPanel.Dock="Right" Command="{Binding CloseBackupToastCommand}" Style="{StaticResource CloseBtn}" Width="32" Height="32" Margin="6,0,0,0" ToolTip="Close">
                         <Viewbox Width="16" Height="16">
                             <Path Style="{StaticResource Ic}" Data="M6 6l12 12 M18 6L6 18"/>
                         </Viewbox>
                     </Button>
-                    <Button DockPanel.Dock="Right" Content="Papkani ochish" Command="{Binding OpenBackupFolderCommand}" Style="{StaticResource BtnSecondary}"
+                    <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenBackupFolderCommand}" Style="{StaticResource BtnSecondary}"
                             Height="38" Padding="12,0" Margin="12,0,0,0"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Zaxira nusxa saqlandi" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Backup saved" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding BackupToastText}" FontSize="12" Foreground="{DynamicResource Ink3}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
                                    ToolTip="{Binding BackupToastText}"/>
                     </StackPanel>
@@ -730,12 +730,12 @@
                         <Run Text="{Binding PrintService.TotalCount, Mode=OneWay}"/>
                     </TextBlock>
                     <!-- To'xtatish: faqat chop etilayotganda -->
-                    <Button Grid.Column="2" Content="To'xtatish" Command="{Binding PrintService.CancelPrintCommand}"
+                    <Button Grid.Column="2" Content="Stop" Command="{Binding PrintService.CancelPrintCommand}"
                             Style="{StaticResource ToastBtn}" VerticalAlignment="Center"
                             Visibility="{Binding PrintService.CanCancel, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                     <!-- Vidjetni yopish -->
                     <Button Grid.Column="3" Command="{Binding PrintService.CloseStickyCommand}" Style="{StaticResource ToastBtn}"
-                            Width="28" Padding="0" BorderThickness="0" Margin="6,0,-4,0" VerticalAlignment="Center" ToolTip="Yopish">
+                            Width="28" Padding="0" BorderThickness="0" Margin="6,0,-4,0" VerticalAlignment="Center" ToolTip="Close">
                         <Viewbox Width="14" Height="14">
                             <Path Style="{StaticResource Ic}" Stroke="{DynamicResource ToastFg}" Data="M6 6l12 12 M18 6L6 18"/>
                         </Viewbox>
@@ -840,7 +840,7 @@
                         <!-- Chop etilmoqda: foiz -->
                         <TextBlock FontSize="13" Foreground="{DynamicResource Ink3}" TextWrapping="Wrap"
                                    Visibility="{Binding PrintService.CanCancel, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Run Text="{Binding PrintService.ProgressPercentage, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text="% bajarildi · fonda davom ettirish mumkin"/>
+                            <Run Text="{Binding PrintService.ProgressPercentage, Mode=OneWay, StringFormat={}{0:0}}"/><Run Text="% done · can continue in the background"/>
                         </TextBlock>
                         <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap">
                             <TextBlock.Style>
@@ -887,9 +887,9 @@
                                 <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="1.4*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Content="To'xtatish" Command="{Binding PrintService.CancelPrintCommand}"
+                            <Button Content="Stop" Command="{Binding PrintService.CancelPrintCommand}"
                                     Style="{StaticResource BtnDangerOutline}" Height="46"/>
-                            <Button Grid.Column="2" Content="Fonda davom etsin" Command="{Binding PrintService.SendToBackgroundCommand}"
+                            <Button Grid.Column="2" Content="Continue in background" Command="{Binding PrintService.SendToBackgroundCommand}"
                                     Style="{StaticResource BtnPrimary}" Height="46"/>
                         </Grid>
                         <!-- Tugagan / to'xtatilgan / xato -->
@@ -905,7 +905,7 @@
                                 </Style>
                             </Button.Style>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Yopish" VerticalAlignment="Center"/>
+                                <TextBlock Text="Close" VerticalAlignment="Center"/>
                                 <TextBlock Text="Enter" Style="{StaticResource Kbd}"/>
                             </StackPanel>
                         </Button>
@@ -950,7 +950,7 @@
                                    RenderOptions.BitmapScalingMode="HighQuality"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Width="40" Height="40" Cursor="Hand"
-                                    Command="{Binding CloseImagePreviewCommand}" ToolTip="Yopish (Esc)" AutomationProperties.Name="Yopish">
+                                    Command="{Binding CloseImagePreviewCommand}" ToolTip="Close (Esc)" AutomationProperties.Name="Close">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border x:Name="bd" Background="#FFFFFF" CornerRadius="10">
@@ -997,7 +997,7 @@
                                 </Style>
                             </TextBlock.Style>
                             <Run Text="{Binding PreviewImagePrice, Mode=OneWay}" FontSize="22" FontWeight="ExtraBold"/>
-                            <Run Text="so'm" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Ink3}"/>
+                            <Run Text="{DynamicResource CurCode}" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Ink3}"/>
                         </TextBlock>
                         <Button Grid.Column="2" Margin="16,0,0,0" Height="48" Padding="18,0" Cursor="Hand"
                                 Command="{Binding PreviewAddToCartCommand}"
@@ -1005,7 +1005,7 @@
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border x:Name="bd" Background="{DynamicResource Accent}" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                                        <TextBlock Text="Savatga +1" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Add 1 to cart" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" VerticalAlignment="Center"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">

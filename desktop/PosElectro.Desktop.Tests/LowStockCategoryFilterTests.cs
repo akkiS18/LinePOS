@@ -50,10 +50,10 @@ namespace PosElectro.Desktop.Tests
         [Fact]
         public void Filter_list_contains_only_categories_that_have_low_stock_products()
         {
-            Assert.Equal(new[] { "Kabel", "Kategoriyasiz", "Rozetka" }, _vm.LowStockCategoryFilters.Select(f => f.Name).ToArray());
+            Assert.Equal(new[] { "Kabel", "Rozetka", "Uncategorized" }, _vm.LowStockCategoryFilters.Select(f => f.Name).ToArray());
             Assert.Equal(2, Filter("Kabel").Count);
             Assert.Equal(1, Filter("Rozetka").Count);
-            Assert.Equal("Kategoriya: barchasi", _vm.SelectedCategoriesFilterText);
+            Assert.Equal("Category: all", _vm.SelectedCategoriesFilterText);
             Assert.Equal(4, _vm.Products.Count);
         }
 
@@ -72,18 +72,18 @@ namespace PosElectro.Desktop.Tests
             Filter("Kabel").IsSelected = true;
             Filter("Rozetka").IsSelected = true;
             Assert.Equal(3, _vm.Products.Count);
-            Assert.Equal("Kategoriya: 2 ta", _vm.SelectedCategoriesFilterText);
+            Assert.Equal("Category: 2", _vm.SelectedCategoriesFilterText);
 
             _vm.ClearCategoryFiltersCommand.Execute(null);
             Assert.Equal(4, _vm.Products.Count);
             Assert.All(_vm.LowStockCategoryFilters, f => Assert.False(f.IsSelected));
-            Assert.Equal("Kategoriya: barchasi", _vm.SelectedCategoriesFilterText);
+            Assert.Equal("Category: all", _vm.SelectedCategoriesFilterText);
         }
 
         [Fact]
         public void Products_without_category_can_be_filtered()
         {
-            Filter("Kategoriyasiz").IsSelected = true;
+            Filter("Uncategorized").IsSelected = true;
             Assert.Equal("Nomsiz tovar", Assert.Single(_vm.Products).Name);
         }
 

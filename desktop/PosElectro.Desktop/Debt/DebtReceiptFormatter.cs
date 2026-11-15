@@ -9,15 +9,15 @@ public static class DebtReceiptFormatter
     public static string BuildReceiptText(Sale sale)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("           LINE KASSA           ");
-        sb.AppendLine("    Elektr jihozlari do'koni    ");
+        sb.AppendLine("             LINEPOS            ");
+        sb.AppendLine("           Thank you!           ");
         sb.AppendLine("--------------------------------");
-        sb.AppendLine($"Chek: #{sale.ReceiptNumber}");
-        if (!string.IsNullOrEmpty(sale.OriginalReceiptNumber)) sb.AppendLine($"Asl chek: {sale.OriginalReceiptNumber}");
-        sb.AppendLine($"Sana: {sale.CreatedDateTime:dd.MM.yyyy HH:mm}");
-        sb.AppendLine($"To'lov turi: {sale.PaymentTypeDisplay}");
+        sb.AppendLine($"Receipt: #{sale.ReceiptNumber}");
+        if (!string.IsNullOrEmpty(sale.OriginalReceiptNumber)) sb.AppendLine($"Original receipt: {sale.OriginalReceiptNumber}");
+        sb.AppendLine($"Date: {sale.CreatedDateTime:d MMM yyyy HH:mm}");
+        sb.AppendLine($"Payment: {sale.PaymentTypeDisplay}");
         sb.AppendLine("--------------------------------");
-        sb.AppendLine("Tovar              Miqd.    Jami");
+        sb.AppendLine("Item               Qty      Total");
         sb.AppendLine("--------------------------------");
 
         foreach (var item in sale.Items)
@@ -28,7 +28,7 @@ public static class DebtReceiptFormatter
 
             string qtyStr = $"{item.Quantity:0.##}";
             string totalStr = $"{item.TotalPrice:N0}";
-            string lineLeft = $"  {item.PriceAtSale:N0} x {qtyStr}";
+            string lineLeft = $"  {Cur.N(item.PriceAtSale)} x {qtyStr}";
             string lineRight = totalStr;
 
             int space = 32 - lineLeft.Length - lineRight.Length;
@@ -38,67 +38,67 @@ public static class DebtReceiptFormatter
 
         sb.AppendLine("--------------------------------");
         string totalTitle = "JAMI:";
-        string totalVal = $"{sale.TotalAmount:N0} so'm";
+        string totalVal = $"{Cur.F(sale.TotalAmount)}";
         int totalSpace = 32 - totalTitle.Length - totalVal.Length;
         if (totalSpace < 1) totalSpace = 1;
         sb.AppendLine(totalTitle + new string(' ', totalSpace) + totalVal);
 
         if (sale.PaymentType == PaymentType.SPLIT)
         {
-            sb.AppendLine($"  Naqd:  {sale.CashAmount:N0} so'm");
-            sb.AppendLine($"  Karta: {sale.CardAmount:N0} so'm");
+            sb.AppendLine($"  Cash:  {Cur.F(sale.CashAmount)}");
+            sb.AppendLine($"  Card:  {Cur.F(sale.CardAmount)}");
         }
         else if (sale.PaymentType == PaymentType.DEBT)
         {
             double debt = Math.Max(0, sale.TotalAmount - sale.CashAmount - sale.CardAmount);
-            if (sale.CashAmount > 0) sb.AppendLine($"  Oldindan (Naqd):  {sale.CashAmount:N0} so'm");
-            if (sale.CardAmount > 0) sb.AppendLine($"  Oldindan (Karta): {sale.CardAmount:N0} so'm");
-            sb.AppendLine($"  Nasiya (Qarz):    {debt:N0} so'm");
+            if (sale.CashAmount > 0) sb.AppendLine($"  Deposit (cash):   {Cur.F(sale.CashAmount)}");
+            if (sale.CardAmount > 0) sb.AppendLine($"  Deposit (card):   {Cur.F(sale.CardAmount)}");
+            sb.AppendLine($"  On account:       {Cur.F(debt)}");
         }
 
         sb.AppendLine("--------------------------------");
-        sb.AppendLine("    Rahmat, xaridingiz uchun!   ");
-        sb.AppendLine("       Yana tashrif buyuring!   ");
+        sb.AppendLine("  Thank you for your purchase!  ");
+        sb.AppendLine("       Please come again!       ");
         return sb.ToString();
     }
 
     public static string BuildCustomerStatementText(DebtCustomerDetailDto customer)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("           LINE KASSA           ");
-        sb.AppendLine("      MIJOZ QARZ KO'CHIRMASI    ");
+        sb.AppendLine("             LINEPOS            ");
+        sb.AppendLine("     CUSTOMER STATEMENT         ");
         sb.AppendLine("--------------------------------");
-        sb.AppendLine($"Mijoz: {customer.Customer.Name}");
+        sb.AppendLine($"Customer: {customer.Customer.Name}");
         if (!string.IsNullOrWhiteSpace(customer.Customer.Phone)) sb.AppendLine($"Tel: {customer.Customer.Phone}");
-        sb.AppendLine($"Sana: {DateTime.Now:dd.MM.yyyy HH:mm}");
+        sb.AppendLine($"Date: {DateTime.Now:d MMM yyyy HH:mm}");
         sb.AppendLine("--------------------------------");
-        sb.AppendLine("NASIYALAR (HISOB-FAKTURALAR):");
+        sb.AppendLine("CREDIT RECEIPTS:");
         foreach (var acc in customer.Accounts)
         {
-            string status = acc.BalanceMinor <= 0 ? "Yopilgan" : $"{acc.BalanceUz:N0} so'm qoldiq";
-            sb.AppendLine($"Chek: {acc.ReceiptNumber} ({acc.CreatedAtDisplay})");
-            sb.AppendLine($"  Asl qarz: {acc.OriginalDebtUz:N0} so'm | {status}");
+            string status = acc.BalanceMinor <= 0 ? "Settled" : $"{Cur.F(acc.BalanceUz)} owed";
+            sb.AppendLine($"Receipt: {acc.ReceiptNumber} ({acc.CreatedAtDisplay})");
+            sb.AppendLine($"  Original: {Cur.F(acc.OriginalDebtUz)} | {status}");
         }
         sb.AppendLine("--------------------------------");
-        sb.AppendLine("TO'LOVLAR VA AMALLAR TARIXI:");
+        sb.AppendLine("PAYMENTS AND ACTIVITY:");
         foreach (var ev in customer.Events)
         {
             sb.AppendLine($"{ev.OccurredAtDisplay} • {ev.KindDisplay}");
-            sb.AppendLine($"  Summa: {ev.AmountUz:N0} so'm (Naqd: {ev.CashUz:N0} / Karta: {ev.CardUz:N0})");
+            sb.AppendLine($"  Amount: {Cur.F(ev.AmountUz)} (cash {Cur.N(ev.CashUz)} / card {Cur.N(ev.CardUz)})");
         }
         sb.AppendLine("--------------------------------");
-        string balTitle = "JORIY BALANS:";
+        string balTitle = "BALANCE:";
         double balUz = customer.BalanceMinor / 100.0;
         string balVal = customer.BalanceMinor > 0
-            ? $"{balUz:N0} so'm"
+            ? $"{Cur.F(balUz)}"
             : customer.BalanceMinor < 0
-                ? $"+{Math.Abs(balUz):N0} so'm (Haqdor)"
-                : "0 so'm";
+                ? $"+{Cur.F(Math.Abs(balUz))} (in credit)"
+                : $"{Cur.F(0)}";
         int space = 32 - balTitle.Length - balVal.Length;
         if (space < 1) space = 1;
         sb.AppendLine(balTitle + new string(' ', space) + balVal);
         sb.AppendLine("--------------------------------");
-        sb.AppendLine("     Hisob-kitob uchun rahmat!   ");
+        sb.AppendLine("     Thank you for your payment!");
         return sb.ToString();
     }
 }

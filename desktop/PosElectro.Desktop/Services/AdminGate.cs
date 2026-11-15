@@ -109,7 +109,7 @@ namespace PosElectro.Desktop.Services
 
         /// <summary>Yashirilgan raqam yonidagi "Ko'rish" tugmasi uchun.</summary>
         public System.Windows.Input.ICommand UnlockCommand { get; } =
-            new ViewModels.RelayCommand(() => Current.EnsureUnlocked("Foyda va tan narxni ko'rish uchun Admin PIN kerak."));
+            new ViewModels.RelayCommand(() => Current.EnsureUnlocked("Admin PIN is required to see profit and cost."));
 
         private static byte[] Hash(string pin, byte[] salt) =>
             Rfc2898DeriveBytes.Pbkdf2(pin ?? string.Empty, salt, 100_000, HashAlgorithmName.SHA256, 32);

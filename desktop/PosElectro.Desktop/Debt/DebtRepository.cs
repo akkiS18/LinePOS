@@ -74,7 +74,7 @@ public sealed partial class DebtRepository
         var row=Rows(c,t,"SELECT name,archived FROM debt_customers WHERE guid=@p0 AND store_guid=@p1",id,store).SingleOrDefault();
         Need(row!=null);
         if (active && Convert.ToInt64(row![1])!=0)
-            throw new InvalidOperationException("Ushbu qarzdor bloklangan. Bloklangan mijozga yangi nasiya savdo qilib bo'lmaydi.");
+            throw new InvalidOperationException("This customer is blocked. Blocked customers can't buy on credit.");
         return (string)row![0]!;
     }
     private void Outbox(SqliteConnection c,SqliteTransaction t,string request,string kind,string entity,string payload) {
@@ -163,7 +163,7 @@ public sealed partial class DebtRepository
         return Write((c,t)=>{
             Scope(c,t);
             var row=Rows(c,t,"SELECT revision FROM debt_customers WHERE guid=@p0 AND store_guid=@p1",update.CustomerGuid,store).SingleOrDefault();
-            if(row==null) throw new ArgumentException("Mijoz topilmadi");
+            if(row==null) throw new ArgumentException("Customer not found");
             var currentRev=Convert.ToInt64(row[0]);
             Need(update.Revision==currentRev);
             Exec(c,t,"UPDATE debt_customers SET name=@p0,phone=@p1,note=@p2,revision=revision+1 WHERE guid=@p3 AND store_guid=@p4",
@@ -176,7 +176,7 @@ public sealed partial class DebtRepository
         return Write((c,t)=>{
             Scope(c,t);
             var row=Rows(c,t,"SELECT 1 FROM debt_customers WHERE guid=@p0 AND store_guid=@p1",customerGuid,store).SingleOrDefault();
-            if(row==null) throw new ArgumentException("Mijoz topilmadi");
+            if(row==null) throw new ArgumentException("Customer not found");
             Exec(c,t,"UPDATE debt_customers SET archived=@p0,revision=revision+1 WHERE guid=@p1 AND store_guid=@p2",
                 archive?1:0,customerGuid,store);
             return true;

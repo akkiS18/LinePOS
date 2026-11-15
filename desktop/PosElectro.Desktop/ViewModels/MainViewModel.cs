@@ -53,7 +53,7 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
         public bool IsLiveSyncActive => LiveClientsCount > 0;
-        public string LiveSyncStatusText => LiveClientsCount > 0 ? $"🟢 {LiveClientsCount} ta mobil" : "Wi-Fi faol";
+        public string LiveSyncStatusText => LiveClientsCount > 0 ? $"🟢 {LiveClientsCount} mobile" : "Wi-Fi faol";
 
         // Yuqori panel soati (maket TopBar: "14:32")
         public string ClockText => DateTime.Now.ToString("HH:mm");
@@ -97,6 +97,7 @@ namespace PosElectro.Desktop.ViewModels
             Database = new DatabaseContext();
             Services.ThemeManager.Initialize(Database);
             Services.AdminGate.Current.Initialize(Database);
+            Services.StoreCurrency.Current.Initialize(Database);
             ProductService = new ProductService(Database);
             CurrencyService = new CurrencyService(Database);
             ScannerService = new BarcodeScannerService();
@@ -176,11 +177,11 @@ namespace PosElectro.Desktop.ViewModels
             BackupDatabaseCommand = new RelayCommand(PerformDatabaseBackup);
             RestoreDatabaseCommand = new RelayCommand(() =>
             {
-                if (Services.AdminGate.Current.EnsureUnlocked("Bazani tiklash uchun Admin PIN kerak.")) PerformDatabaseRestore();
+                if (Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to restore a backup.")) PerformDatabaseRestore();
             });
             ExportWarehouseCostReportCommand = new RelayCommand(() =>
             {
-                if (Services.AdminGate.Current.EnsureUnlocked("Tan narx hisobotini ochish uchun Admin PIN kerak."))
+                if (Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to open the cost report."))
                     ExcelExportService.ExportWarehouseCostReport(Database, CurrencyService);
             });
             OpenAdminPinSettingsCommand = new RelayCommand(() =>
@@ -213,7 +214,7 @@ namespace PosElectro.Desktop.ViewModels
 
             OpenCardTaxModalCommand = new RelayCommand(() =>
             {
-                if (!Services.AdminGate.Current.EnsureUnlocked("Karta foizini o'zgartirish uchun Admin PIN kerak.")) return;
+                if (!Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to change the card fee.")) return;
                 CardTaxRateInput = Database.GetCardTaxRate().ToString("0.##");
                 CardTaxErrorMessage = string.Empty;
                 IsCardTaxModalOpen = true;
@@ -234,11 +235,11 @@ namespace PosElectro.Desktop.ViewModels
                     Database.SetCardTaxRate(rate);
                     CashierVM.CurrentCardTaxRate = rate;
                     IsCardTaxModalOpen = false;
-                    CashierVM.ShowToast("Soliq foizi saqlandi! 🎉", $"Karta to'lovlari uchun belgilandi: {rate}%");
+                    CashierVM.ShowToast("Card fee saved! 🎉", $"Card payments fee set to {rate}%");
                 }
                 else
                 {
-                    CardTaxErrorMessage = "0 dan 100 gacha to'g'ri foiz kiriting (masalan: 1.8)";
+                    CardTaxErrorMessage = "Enter a percentage from 0 to 100 (e.g. 1.8)";
                 }
             });
 
@@ -332,9 +333,9 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var sfd = new Microsoft.Win32.SaveFileDialog
                 {
-                    Title = "Line kassa ma'lumotlar bazasini saqlash (Zaxira nusxa)",
-                    Filter = "SQLite Baza fayli (*.db)|*.db|Barcha fayllar (*.*)|*.*",
-                    FileName = $"LineKassa_Baza_{DateTime.Now:yyyy-MM-dd_HHmm}.db"
+                    Title = "Save a LinePOS backup",
+                    Filter = "LinePOS backup (*.db)|*.db|All files (*.*)|*.*",
+                    FileName = $"LinePOS_Backup_{DateTime.Now:yyyy-MM-dd_HHmm}.db"
                 };
 
                 if (sfd.ShowDialog() == true)
@@ -351,7 +352,7 @@ namespace PosElectro.Desktop.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Zaxira nusxa olishda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Could not create the backup:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -364,8 +365,8 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var ofd = new Microsoft.Win32.OpenFileDialog
                 {
-                    Title = "Line kassa ma'lumotlar bazasini tiklash (Zaxira fayldan)",
-                    Filter = "SQLite Baza fayli (*.db)|*.db|Barcha fayllar (*.*)|*.*"
+                    Title = "Restore LinePOS from a backup file",
+                    Filter = "LinePOS backup (*.db)|*.db|All files (*.*)|*.*"
                 };
 
                 if (ofd.ShowDialog() == true)
@@ -395,16 +396,16 @@ namespace PosElectro.Desktop.ViewModels
                     ReportsVM.LoadData();
 
                     MessageBox.Show(
-                        "✅ Ma'lumotlar bazasi zaxiradan muvaffaqiyatli tiklandi!\n\n" +
-                        "Barcha tovarlar, qarzlar va hisobotlar yangilandi.",
-                        "Muvaffaqiyatli tiklandi",
+                        "✅ Data restored from the backup!\n\n" +
+                        "All products, customer balances and reports were refreshed.",
+                        "Restore complete",
                         MessageBoxButton.OK,
                         MessageBoxImage.Information);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Bazani tiklashda xatolik yuz berdi:\n{ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Could not restore the backup:\n{ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally { _isRestoringDatabase=false; }
         }
@@ -500,7 +501,7 @@ namespace PosElectro.Desktop.ViewModels
             if (string.IsNullOrWhiteSpace(imagePath) || !System.IO.File.Exists(imagePath)) return;
             if (Instance == null) return;
             Instance.PreviewImagePath = imagePath;
-            Instance.PreviewImageTitle = string.IsNullOrWhiteSpace(title) ? "Mahsulot rasmi" : title;
+            Instance.PreviewImageTitle = string.IsNullOrWhiteSpace(title) ? "Product image" : title;
             Instance.PreviewImageMeta = string.Empty;
             Instance.PreviewImagePrice = string.Empty;
             Instance._previewAddToCart = null;

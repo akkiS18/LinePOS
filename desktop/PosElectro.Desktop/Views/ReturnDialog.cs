@@ -23,7 +23,7 @@ public sealed class ReturnDialog : Window
     readonly List<(ReturnLine Line, TextBox Quantity, ComboBox Warehouse, CheckBox Damaged)> rows = new();
     readonly TextBox reason = new(), cash = new(), card = new(), fee = new() { Text = "0" };
     readonly TextBlock total = new() { Margin = new Thickness(0, 12, 0, 12) };
-    readonly Button confirm = new() { Content = "Qaytarishni tasdiqlash", Height = 40 };
+    readonly Button confirm = new() { Content = "Confirm return", Height = 40 };
     string requestId = Guid.NewGuid().ToString();
     ReturnRequest? submitted;
     bool saved;
@@ -32,7 +32,7 @@ public sealed class ReturnDialog : Window
     {
         db = database; store = new ReturnStore(db.DatabaseFilePath); store.Install(); quote = store.Quote(sale.Guid);
         // ---- Maket 4.5: ko'rinish. Maydonlar (rows, reason, cash, card, fee, total, confirm) va mantiq o'zgarmagan. ----
-        var cardBox = ModalKit.Setup(this, "Tovarni qaytarish — " + sale.ReceiptNumber, 760);
+        var cardBox = ModalKit.Setup(this, "Return items — " + sale.ReceiptNumber, 760);
         cardBox.MaxHeight = 680;
 
         PreviewKeyDown += (s, e) => {
@@ -48,8 +48,8 @@ public sealed class ReturnDialog : Window
         var head = new Border { Padding = new Thickness(22, 16, 22, 16), BorderThickness = new Thickness(0, 0, 0, 1) };
         ModalKit.Res(head, Border.BorderBrushProperty, "LineSoft");
         var headPanel = new StackPanel();
-        headPanel.Children.Add(ModalKit.Text("Qaytarish · chek " + sale.ReceiptNumber, 18, "Ink", FontWeights.Bold, wrap: false));
-        var headSub = ModalKit.Text($"{sale.CreatedDateTime:dd.MM.yyyy · HH:mm} · {(sale.PaymentType == PaymentType.SPLIT ? "Aralash" : sale.PaymentTypeDisplay)}", 13, "Ink3");
+        headPanel.Children.Add(ModalKit.Text("Return · receipt " + sale.ReceiptNumber, 18, "Ink", FontWeights.Bold, wrap: false));
+        var headSub = ModalKit.Text($"{sale.CreatedDateTime:d MMM yyyy · HH:mm} · {(sale.PaymentType == PaymentType.SPLIT ? "Aralash" : sale.PaymentTypeDisplay)}", 13, "Ink3");
         headSub.Margin = new Thickness(0, 2, 0, 0); headPanel.Children.Add(headSub);
         head.Child = headPanel; DockPanel.SetDock(head, Dock.Top); layout.Children.Add(head);
 
@@ -57,11 +57,11 @@ public sealed class ReturnDialog : Window
         var foot = new Border { Padding = new Thickness(22, 14, 22, 14), BorderThickness = new Thickness(0, 1, 0, 0) };
         ModalKit.Res(foot, Border.BorderBrushProperty, "LineSoft");
         var footPanel = new DockPanel();
-        var btnCancel = ModalKit.Button(this, "Bekor", "BtnSecondary");
+        var btnCancel = ModalKit.Button(this, "Cancel", "BtnSecondary");
         btnCancel.IsCancel = true; btnCancel.Padding = new Thickness(18, 0, 18, 0); btnCancel.Margin = new Thickness(12, 0, 10, 0);
         btnCancel.VerticalAlignment = VerticalAlignment.Bottom;
         btnCancel.Click += (_, _) => Close();
-        confirm.Content = "Qaytarishni tasdiqlash";
+        confirm.Content = "Confirm return";
         confirm.Style = (Style)FindResource("BtnPrimary");
         confirm.Height = 48; confirm.Padding = new Thickness(22, 0, 22, 0);
         confirm.VerticalAlignment = VerticalAlignment.Bottom;
@@ -94,8 +94,8 @@ public sealed class ReturnDialog : Window
             h.VerticalAlignment = VerticalAlignment.Center; h.HorizontalAlignment = a;
             Grid.SetColumn(h, c); cols.Children.Add(h);
         }
-        Head("TOVAR", 0, HorizontalAlignment.Left); Head("QAYTARILADI", 1, HorizontalAlignment.Center);
-        Head("QAYSI OMBORGA", 2, HorizontalAlignment.Left); Head("BRAK", 3, HorizontalAlignment.Center);
+        Head("PRODUCT", 0, HorizontalAlignment.Left); Head("QAYTARILADI", 1, HorizontalAlignment.Center);
+        Head("RETURN TO WAREHOUSE", 2, HorizontalAlignment.Left); Head("BRAK", 3, HorizontalAlignment.Center);
         panel.Children.Add(cols);
 
         var warehouses = db.GetWarehouses();
@@ -144,7 +144,7 @@ public sealed class ReturnDialog : Window
             Grid.SetColumn(wh, 2); row.Children.Add(wh);
 
             var damaged = new CheckBox { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
-                                         ToolTip = "Nuqsonli (brak): tovar sotiladigan qoldiqqa qaytmaydi" };
+                                         ToolTip = "Damaged: the item does not go back into sellable stock" };
             Grid.SetColumn(damaged, 3); row.Children.Add(damaged);
 
             panel.Children.Add(rowBorder);
@@ -155,8 +155,8 @@ public sealed class ReturnDialog : Window
         var brak = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 6, 0, 0) };
         ModalKit.Res(brak, Border.BorderBrushProperty, "BadLine"); ModalKit.Res(brak, Border.BackgroundProperty, "BadSoft");
         var brakPanel = new StackPanel();
-        brakPanel.Children.Add(ModalKit.Text("Brak — omborga qaytmaydi", 14, "Bad", FontWeights.SemiBold));
-        var brakSub = ModalKit.Text("Belgilanmasa, tovar tanlangan omborga qaytib, qoldiq oshadi. Qaytarish asl sotuv narxi bo‘yicha hisoblanadi.", 13, "Ink2");
+        brakPanel.Children.Add(ModalKit.Text("Damaged — not returned to stock", 14, "Bad", FontWeights.SemiBold));
+        var brakSub = ModalKit.Text("If unchecked, the item goes back to the chosen warehouse and stock goes up. Refunds use the original selling price.", 13, "Ink2");
         brakSub.Margin = new Thickness(0, 2, 0, 0); brakPanel.Children.Add(brakSub);
         brak.Child = brakPanel; panel.Children.Add(brak);
 
@@ -169,14 +169,14 @@ public sealed class ReturnDialog : Window
             sp.Children.Add(field);
             return sp;
         }
-        panel.Children.Add(Field("Qaytarish sababi", reason));
+        panel.Children.Add(Field("Reason for return", reason));
         var money = new Grid();
         money.ColumnDefinitions.Add(new ColumnDefinition()); money.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) }); money.ColumnDefinitions.Add(new ColumnDefinition());
-        money.Children.Add(Field("Naqd qaytariladi", cash, "so‘m"));
-        var cardField = Field("Kartaga qaytariladi", card, "so‘m"); Grid.SetColumn(cardField, 2); money.Children.Add(cardField);
+        money.Children.Add(Field("Refund in cash", cash, Cur.Symbol));
+        var cardField = Field("Refund to card", card, Cur.Symbol); Grid.SetColumn(cardField, 2); money.Children.Add(cardField);
         panel.Children.Add(money);
-        panel.Children.Add(Field("Haqiqatan qaytarilgan karta xarajati (odatda 0)", fee, "so‘m"));
-        var bankNote = ModalKit.Text("Tasdiqlash bank orqali avtomatik pul o‘tkazmaydi.", 13, "Ink3");
+        panel.Children.Add(Field("Card fee actually refunded (usually 0)", fee, Cur.Symbol));
+        var bankNote = ModalKit.Text("Confirming does not send money through the bank automatically.", 13, "Ink3");
         bankNote.Margin = new Thickness(0, 12, 0, 0); panel.Children.Add(bankNote);
         Preview();
         var draft=store.DesktopDraft(sale.Guid);
@@ -189,19 +189,19 @@ public sealed class ReturnDialog : Window
                 row.Quantity.IsEnabled=false; row.Warehouse.IsEnabled=false; row.Damaged.IsEnabled=false;
             }
             cash.Text=submitted.CashRefund.ToString(CultureInfo.InvariantCulture); card.Text=submitted.CardRefund.ToString(CultureInfo.InvariantCulture);
-            reason.IsEnabled=cash.IsEnabled=card.IsEnabled=fee.IsEnabled=false; confirm.Content="Oldingi so‘rov natijasini tekshirish";
+            reason.IsEnabled=cash.IsEnabled=card.IsEnabled=fee.IsEnabled=false; confirm.Content="Check the earlier request";
             // Replays go directly to the authority's idempotency lookup, even if
             // the current balance or returned quantity changed since submission.
-            total.Text = "Oldingi so‘rov saqlangan. Natijasi tekshirilmaguncha yangi qaytarish yaratilmaydi.";
+            total.Text = "An earlier request was saved. No new return can be made until its result is checked.";
         }
     }
     static decimal Number(string text)
     {
         if (!decimal.TryParse(text.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var n) || n < 0)
-            throw new ArgumentException("Miqdor va pul maydonlariga musbat son yoki 0 kiriting.");
+            throw new ArgumentException("Enter a positive number or 0 in the quantity and money fields.");
         return n;
     }
-    static string LineText(ReturnLine line) => $"{line.ProductName}\nSotilgan: {line.Sold:0.###} · Qaytgan: {line.Returned:0.###} · Qolgan: {line.Sold-line.Returned:0.###}";
+    static string LineText(ReturnLine line) => $"{line.ProductName}\nSold: {line.Sold:0.###} · Returned: {line.Returned:0.###} · Left: {line.Sold-line.Returned:0.###}";
     void SetEditable(bool editable)
     {
         foreach (var row in rows) row.Quantity.IsEnabled = row.Warehouse.IsEnabled = row.Damaged.IsEnabled = editable;
@@ -235,16 +235,16 @@ public sealed class ReturnDialog : Window
                 var l = row.Line; sum += ReturnAccounting.Calculate(l.Sold, l.Revenue, l.Cost,
                     new(l.Returned, l.Refunded, l.CostBasis), qty, row.Damaged.IsChecked != true).Refund; }
             if (sum == 0) {
-                total.Text = "Qaytariladigan summa: 0 so‘m"; if (updatePayments) cash.Text = card.Text = "0";
+                total.Text = $"Refund amount: {Cur.F(0)}"; if (updatePayments) cash.Text = card.Text = "0";
             } else if (quote.DebtAccountGuid != null) {
                 var sumMinor = checked((long)Math.Round(sum * 100, MidpointRounding.AwayFromZero));
                 var split = DebtAccounting.SplitReturn(sumMinor, quote.AccountBalanceMinor);
                 var offset = split.DebtOffsetMinor / 100.0m;
                 var refund = split.RefundMinor / 100.0m;
-                total.Text = $"Qaytariladigan tovar: {sum:N2} so‘m | Qarzdan chegiriladi: {offset:N2} so‘m | Xaridorga to‘lanadi: {refund:N2} so‘m";
+                total.Text = $"Items returned: {Cur.F((double)sum)} | Taken off balance: {Cur.F((double)offset)} | Paid to customer: {Cur.F((double)refund)}";
                 if (updatePayments) { cash.Text = refund.ToString(CultureInfo.InvariantCulture); card.Text = "0"; }
             } else {
-                total.Text = $"Qaytariladigan summa: {sum:N2} so‘m";
+                total.Text = $"Refund amount: {Cur.F((double)sum)}";
                 if (updatePayments) { cash.Text = sum.ToString(CultureInfo.InvariantCulture); card.Text = "0"; }
             }
         } catch (Exception e) { total.Text = e.Message; }
@@ -253,16 +253,16 @@ public sealed class ReturnDialog : Window
     {
         // Maket uslubidagi tasdiq oynasi (faqat ko'rinish)
         var dialog = new Window { Owner = this };
-        var box = ModalKit.Setup(dialog, "Qaytarish", 440, keepScrim: true);
+        var box = ModalKit.Setup(dialog, "Return", 440, keepScrim: true);
         box.Padding = new Thickness(24);
         var panel = new StackPanel(); box.Child = panel;
-        panel.Children.Add(ModalKit.Text("Qaytarishni tasdiqlaysizmi?", 18, "Ink", FontWeights.Bold));
+        panel.Children.Add(ModalKit.Text("Confirm this return?", 18, "Ink", FontWeights.Bold));
         var body = ModalKit.Text(text, 15, "Ink2"); body.Margin = new Thickness(0, 8, 0, 20); body.LineHeight = 22;
         panel.Children.Add(body);
         var buttons = new Grid();
         buttons.ColumnDefinitions.Add(new ColumnDefinition()); buttons.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) }); buttons.ColumnDefinitions.Add(new ColumnDefinition());
-        var no = ModalKit.Button(dialog, "Yo‘q", "BtnSecondary"); no.IsCancel = true;
-        var yes = ModalKit.Button(dialog, "Ha, qaytarish", "BtnPrimary"); yes.IsDefault = true;
+        var no = ModalKit.Button(dialog, "No", "BtnSecondary"); no.IsCancel = true;
+        var yes = ModalKit.Button(dialog, "Yes, return", "BtnPrimary"); yes.IsDefault = true;
         no.Click += (_,_) => dialog.DialogResult=false;
         yes.Click += (_,_) => dialog.DialogResult=true;
         Grid.SetColumn(yes, 2); buttons.Children.Add(no); buttons.Children.Add(yes); panel.Children.Add(buttons);
@@ -275,7 +275,7 @@ public sealed class ReturnDialog : Window
         try {
             if (submitted == null)
             {
-                if (!quoteReady) throw new InvalidOperationException("Ma’lumot yangilanmadi. Oynani qayta oching.");
+                if (!quoteReady) throw new InvalidOperationException("The data was not refreshed. Reopen the window.");
                 var fresh = store.Quote(quote.SaleGuid);
                 var changed = !SameCalculation(quote, fresh);
                 ApplyQuote(fresh);
@@ -290,25 +290,25 @@ public sealed class ReturnDialog : Window
                     returned += ReturnAccounting.Calculate(line.Sold,line.Revenue,line.Cost,
                         new(line.Returned,line.Refunded,line.CostBasis),item.Quantity,item.Resellable).Refund;
                 }
-                if (returned <= 0) throw new ArgumentException("Qaytariladigan miqdorni kiriting.");
+                if (returned <= 0) throw new ArgumentException("Enter the quantity to return.");
                 var offset = quote.DebtAccountGuid == null ? 0m :
                     DebtAccounting.SplitReturn(checked((long)(returned * 100)),quote.AccountBalanceMinor).DebtOffsetMinor / 100m;
                 var refund = returned - offset;
                 if (request.CashRefund + request.CardRefund != refund) {
-                    if (!changed) throw new ArgumentException("Naqd va karta yig‘indisi mos emas.");
+                    if (!changed) throw new ArgumentException("Cash plus card doesn't add up.");
                     var keptCard = Math.Min(request.CardRefund,refund);
                     request = request with { CashRefund = refund-keptCard, CardRefund = keptCard };
                     cash.Text=request.CashRefund.ToString(CultureInfo.InvariantCulture);
                     card.Text=request.CardRefund.ToString(CultureInfo.InvariantCulture);
                 }
-                var text = $"Mijozga qaytariladi: {refund:N2} so‘m";
-                if (offset > 0) text += $"\nQarzdan chegiriladi: {offset:N2} so‘m";
-                if (request.CardRefund > 0) text += $"\nNaqd: {request.CashRefund:N2} · Karta: {request.CardRefund:N2}";
+                var text = $"Refund to customer: {Cur.F((double)refund)}";
+                if (offset > 0) text += $"\nTaken off balance: {Cur.F((double)offset)}";
+                if (request.CardRefund > 0) text += $"\nCash: {Cur.N((double)request.CashRefund)} · Card: {Cur.N((double)request.CardRefund)}";
                 if (!ConfirmAmounts(text)) return;
                 submitted = request;
             }
             SetEditable(false);
-            confirm.Content = "Oldingi so‘rov natijasini tekshirish";
+            confirm.Content = "Check the earlier request";
             var authority = new WifiSyncStore(db.DatabaseFilePath).ServerId;
             // No preview validation here: an existing request must reach replay
             // before current balance/stock validation for a new return.
@@ -322,25 +322,25 @@ public sealed class ReturnDialog : Window
             // Only the store can prove rejection. A new ID is issued only after
             // the exact uncommitted draft has been removed transactionally.
             submitted = null; requestId = Guid.NewGuid().ToString();
-            confirm.Content = "Qaytarishni tasdiqlash";
+            confirm.Content = "Confirm return";
             try {
                 RefreshRejectedQuote();
-                MessageBox.Show(this, e.Message + "\n\nQaytarish saqlanmadi. Joriy hisob yangilandi; maydonlarni tekshirib, qayta tasdiqlang.", "Ma’lumotni tekshiring");
+                MessageBox.Show(this, e.Message + "\n\nThe return was not saved. The balance was refreshed; check the fields and confirm again.", "Check the details");
             } catch (Exception refreshError) {
                 SetEditable(false);
-                MessageBox.Show(this, e.Message + "\n\nQaytarish saqlanmadi, ammo ma’lumotni yangilab bo‘lmadi. Oynani yopib qayta oching. " + refreshError.Message, "Qaytarish");
+                MessageBox.Show(this, e.Message + "\n\nThe return was not saved and the data could not be refreshed. Close and reopen the window. " + refreshError.Message, "Return");
             }
         } catch (ArgumentException e) when (submitted == null) {
-            MessageBox.Show(this, e.Message, "Ma’lumotni tekshiring");
+            MessageBox.Show(this, e.Message, "Check the details");
         } catch (Exception e) {
             // Unknown outcome or cleanup failure: retain the request/result.
             if (saved) {
-                MessageBox.Show(this, "Qaytarish saqlangan. Oynani qayta ochib oldingi natijani tekshiring. " + e.Message, "Qaytarish");
+                MessageBox.Show(this, "The return was saved. Reopen the window to check the result. " + e.Message, "Return");
                 Close();
             } else if (submitted == null) {
-                MessageBox.Show(this, "Joriy hisobni tekshirib bo‘lmadi. Qaytarish yuborilmadi; qayta urinib ko‘ring. " + e.Message, "Qaytarish");
+                MessageBox.Show(this, "Could not check the current balance. The return was not sent; try again. " + e.Message, "Return");
             } else {
-                MessageBox.Show(this, "Natijani tekshirish uchun aynan shu so‘rovni qayta tasdiqlang. " + e.Message, "Qaytarish");
+                MessageBox.Show(this, "Confirm this same request again to check its result. " + e.Message, "Return");
             }
         } finally { if (!saved) confirm.IsEnabled = submitted != null || quoteReady; }
     }

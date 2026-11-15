@@ -49,7 +49,7 @@ public sealed partial class ReturnStore
     {
         using var c = Open(); using var tx = c.BeginTransaction();
         using var schema = typeof(ReturnStore).Assembly.GetManifestResourceStream("WifiSyncSchema")
-            ?? throw new InvalidOperationException("Sinxron sxemasi topilmadi");
+            ?? throw new InvalidOperationException("Sync schema not found");
         using var schemaReader = new System.IO.StreamReader(schema);
         foreach (var statement in schemaReader.ReadToEnd().Split("-- statement")) Exec(c, tx, statement);
         tx.Commit();
@@ -77,12 +77,12 @@ public sealed partial class ReturnStore
         var payload=JsonSerializer.Serialize(request);
         using var c=Open(); using var tx=c.BeginTransaction();
         if (Convert.ToString(Scalar(c,tx,"SELECT value FROM sync_meta WHERE key='server_id'")) != authority)
-            throw new InvalidOperationException("Kompyuter bazasi almashgan. Eski so‘rov saqlandi.");
+            throw new InvalidOperationException("The data file has changed. The earlier request was kept.");
         var boundAuthority=Convert.ToString(Scalar(c,tx,"SELECT authority_guid FROM return_drafts WHERE sale_guid=@p0",request.SaleGuid));
         if (!string.IsNullOrEmpty(boundAuthority) && boundAuthority != authority)
-            throw new InvalidOperationException("Oldingi so‘rov boshqa bazaga tegishli. So‘rov saqlandi.");
+            throw new InvalidOperationException("The earlier request belongs to a different data file. It was kept.");
         var existing=Convert.ToString(Scalar(c,tx,"SELECT payload FROM return_drafts WHERE sale_guid=@p0",request.SaleGuid));
-        if(!string.IsNullOrEmpty(existing) && existing!=payload) throw new InvalidOperationException("Bu chek uchun oldingi so'rov natijasini avval tekshiring");
+        if(!string.IsNullOrEmpty(existing) && existing!=payload) throw new InvalidOperationException("Check the result of the earlier request for this receipt first");
         Exec(c,tx,"INSERT OR IGNORE INTO return_drafts(sale_guid,request_guid,authority_guid,payload,state) VALUES(@p0,@p1,@p2,@p3,'submitted')",request.SaleGuid,request.RequestGuid,authority,payload);
         tx.Commit();
     }
@@ -126,14 +126,14 @@ public sealed partial class ReturnStore
         var saleGuid = string.IsNullOrEmpty(original) ? receiptGuid : original;
         using var cmd = Command(c, tx, "SELECT guid,created_at,cash_refund+card_refund,reason,status FROM returns WHERE sale_guid=@p0 ORDER BY created_at,guid", saleGuid);
         using var r = cmd.ExecuteReader(); var lines = new List<string>();
-        if (!string.IsNullOrEmpty(original)) lines.Add("Asl chek: LP-" + original.Replace("-", "").ToUpperInvariant());
-        while (r.Read()) lines.Add($"{(r.GetString(4).StartsWith("reversal:") ? "RV" : "RT")}-{r.GetString(0).Replace("-", "").ToUpperInvariant()} • {DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(1)).LocalDateTime:dd.MM.yyyy HH:mm} • {r.GetDecimal(2):N2} so‘m • {r.GetString(3)}");
+        if (!string.IsNullOrEmpty(original)) lines.Add("Original receipt: LP-" + original.Replace("-", "").ToUpperInvariant());
+        while (r.Read()) lines.Add($"{(r.GetString(4).StartsWith("reversal:") ? "RV" : "RT")}-{r.GetString(0).Replace("-", "").ToUpperInvariant()} • {DateTimeOffset.FromUnixTimeMilliseconds(r.GetInt64(1)).LocalDateTime:d MMM yyyy HH:mm} • {Cur.F((double)r.GetDecimal(2))} • {r.GetString(3)}");
         r.Close();
         if (string.IsNullOrEmpty(original) && lines.Count > 0) {
             var sale=ReadSale(c,tx,saleGuid);
             var returned=sale.Items.Select(i=>PriorAmounts(c,tx,i.Guid).Quantity).ToArray();
-            lines.Insert(0, returned.All(q=>q==0) ? "Qaytarilmagan (bekor qilingan qaytarishlar bor)" :
-                sale.Items.Select((item,i)=>(decimal)item.Quantity==returned[i]).All(v=>v) ? "To‘liq qaytarilgan" : "Qisman qaytarilgan");
+            lines.Insert(0, returned.All(q=>q==0) ? "Not returned (has voided returns)" :
+                sale.Items.Select((item,i)=>(decimal)item.Quantity==returned[i]).All(v=>v) ? "Fully returned" : "Partly returned");
         }
         return string.Join(Environment.NewLine, lines);
     }
@@ -141,9 +141,9 @@ public sealed partial class ReturnStore
     {
         using var c = Open(); using var tx = c.BeginTransaction();
         var sale = ReadSale(c, tx, saleGuid);
-        if ((int)sale.PaymentType >= 6) throw new ArgumentException("Faqat asl savdoni qaytarish mumkin");
+        if ((int)sale.PaymentType >= 6) throw new ArgumentException("Only an original sale can be returned");
         if (Convert.ToInt64(Scalar(c, tx, "SELECT COUNT(*) FROM refunds WHERE sale_id=@p0", sale.Id)) > 0)
-            throw new ArgumentException("Eski qaytarish yozuvlarini avval tekshiring");
+            throw new ArgumentException("Check the old return records first");
         var financials = SaleAccounting.Lines(sale);
         var lines = new List<ReturnLine>();
         for (var i = 0; i < sale.Items.Count; i++) {
@@ -182,7 +182,7 @@ public sealed partial class ReturnStore
             string.IsNullOrWhiteSpace(operatorGuid) || string.IsNullOrWhiteSpace(authorityGuid) ||
             request.Items == null || request.Items.Count == 0 || request.Items.Count > 1000 ||
             request.Items.Select(i => i.SaleItemGuid).Distinct().Count() != request.Items.Count)
-            throw new ArgumentException("Qaytarish so'rovi to'liq emas");
+            throw new ArgumentException("The return request is incomplete");
         var canonical = request with { Items = request.Items.OrderBy(i => i.SaleItemGuid, StringComparer.Ordinal).ToList() };
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonical))));
         using var c = Open(); using var tx = c.BeginTransaction(deferred: false);
@@ -191,14 +191,14 @@ public sealed partial class ReturnStore
         {
             if (r.Read())
             {
-                if (r.GetString(0) != hash) throw new ArgumentException("Bir so'rov raqami boshqa ma'lumot bilan qayta yuborildi");
+                if (r.GetString(0) != hash) throw new ArgumentException("The same request number was sent again with different data");
                 return JsonSerializer.Deserialize<ReturnResult>(r.GetString(1))!;
             }
         }
         var sale = ReadSale(c, tx, request.SaleGuid);
-        if ((int)sale.PaymentType >= 6) throw new ArgumentException("Faqat asl savdoni qaytarish mumkin");
+        if ((int)sale.PaymentType >= 6) throw new ArgumentException("Only an original sale can be returned");
         if (Convert.ToInt64(Scalar(c, tx, "SELECT COUNT(*) FROM refunds WHERE sale_id=@p0", sale.Id)) > 0)
-            throw new ArgumentException("Ushbu chekda eski qaytarish yozuvlari bor. Avval tarixni tekshiring");
+            throw new ArgumentException("This receipt has old return records. Check its history first");
         var financials = SaleAccounting.Lines(sale);
         if (sale.UsdRate <= 0) {
             var usd = sale.Items.Where(i => i.CostCurrency == "USD").Sum(i => i.CostAtSale * i.Quantity);
@@ -210,12 +210,12 @@ public sealed partial class ReturnStore
         foreach (var selected in canonical.Items)
         {
             var index = sale.Items.FindIndex(i => i.Guid == selected.SaleItemGuid);
-            if (index < 0) throw new ArgumentException("Asl chek qatori topilmadi");
+            if (index < 0) throw new ArgumentException("Original receipt line not found");
             var item = sale.Items[index]; var line = financials[index];
             if (Convert.ToInt64(Scalar(c, tx, "SELECT COUNT(*) FROM warehouses WHERE guid=@p0 AND is_deleted=0", selected.WarehouseGuid)) != 1)
-                throw new ArgumentException("Qabul ombori mavjud emas");
+                throw new ArgumentException("Receiving warehouse does not exist");
             if (Convert.ToInt64(Scalar(c, tx, "SELECT COUNT(*) FROM products WHERE guid=@p0", item.ProductGuid)) != 1)
-                throw new ArgumentException("Mahsulot bog'lanishini tekshiring");
+                throw new ArgumentException("Check the product link");
             var prior = PriorAmounts(c, tx, selected.SaleItemGuid);
             var amount = ReturnAccounting.Calculate((decimal)item.Quantity, (decimal)line.TotalPrice, (decimal)line.TotalCost, prior, selected.Quantity, selected.Resellable);
             entries.Add((selected, item, amount));
@@ -258,7 +258,7 @@ public sealed partial class ReturnStore
 
                     var requestRefundMinor = checked((long)Math.Round((request.CashRefund + request.CardRefund) * 100, MidpointRounding.AwayFromZero));
                     if (debtSplit.RefundMinor != requestRefundMinor)
-                        throw new InvalidOperationException($"Qarzli savdo qaytarilmoqda. Xaridor ushbu chek bo'yicha {debtSplit.RefundMinor / 100m:N2} so'm to'lagan. Mijozga naqd/karta orqali {debtSplit.RefundMinor / 100m:N2} so'm qaytarilishi kerak (qolgan {debtSplit.DebtOffsetMinor / 100m:N2} so'm qarzdan chegiriladi).");
+                        throw new InvalidOperationException($"Returning a credit sale. The customer paid {Cur.F((double)(debtSplit.RefundMinor / 100m))} on this receipt. Refund {Cur.F((double)(debtSplit.RefundMinor / 100m))} in cash/card (the remaining {Cur.F((double)(debtSplit.DebtOffsetMinor / 100m))} is taken off their balance).");
 
                     ReturnAccounting.ValidatePayment(debtSplit.RefundMinor / 100m, request.CashRefund, request.CardRefund, request.FeeReversal, (decimal)sale.TaxAmount, priorFee);
                 }
@@ -349,7 +349,7 @@ SELECT @p0,@p1,@p2,product_id,product_guid,product_name,@p3,@p4,@p5,'UZS',@p6,(S
         using (var cmd = Command(c, tx, "SELECT * FROM sales WHERE guid=@p0", guid))
         using (var r = cmd.ExecuteReader())
         {
-            if (!r.Read()) throw new ArgumentException("Asl chek topilmadi");
+            if (!r.Read()) throw new ArgumentException("Original receipt not found");
             sale.Id = (long)r["id"]; sale.Guid = guid; sale.TotalAmount = Convert.ToDouble(r["total_amount"]);
             sale.TotalCost = Convert.ToDouble(r["total_cost"]); sale.TaxAmount = Convert.ToDouble(r["tax_amount"]);
             sale.UsdRate = Convert.ToDouble(r["usd_rate"]); sale.PaymentType = (PaymentType)Convert.ToInt32(r["payment_type"]);

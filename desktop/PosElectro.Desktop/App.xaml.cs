@@ -20,6 +20,16 @@ namespace PosElectro.Desktop
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // LinePOS is an English app: dates, month names and number parsing use en-US
+            // regardless of the PC's regional settings (money uses the store currency).
+            var culture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+            System.Globalization.CultureInfo.CurrentUICulture = culture;
+            FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+                new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
+
             base.OnStartup(e);
 
             try
@@ -57,8 +67,8 @@ namespace PosElectro.Desktop
                 try
                 {
                     MessageBox.Show(
-                        $"Kutilmagan xatolik yuz berdi:\n{args.Exception.Message}",
-                        "Xatolik",
+                        $"An unexpected error occurred:\n{args.Exception.Message}",
+                        "Error",
                         MessageBoxButton.OK,
                         MessageBoxImage.Error);
                 }
@@ -76,8 +86,8 @@ namespace PosElectro.Desktop
                 {
                     LogUnhandledException(ex);
                     MessageBox.Show(
-                        $"Kritik xatolik:\n{ex.Message}",
-                        "Kritik Xatolik",
+                        $"Critical error:\n{ex.Message}",
+                        "Critical error",
                         MessageBoxButton.OK,
                         MessageBoxImage.Error);
                 }

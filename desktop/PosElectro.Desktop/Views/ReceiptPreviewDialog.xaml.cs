@@ -43,16 +43,16 @@ namespace PosElectro.Desktop.Views
 
         private void LoadSaleData()
         {
-            TxtTitle.Text = $"Chek {_sale.ReceiptNumber} · oldindan ko'rish";
+            TxtTitle.Text = $"Receipt {_sale.ReceiptNumber} · preview";
 
             // 1. 58mm Matnli ko'rinish
             Txt58mmContent.Text = PrinterService.BuildReceiptText(_sale);
 
             // 2. A4 Ko'rinishi
-            TxtA4ChekNum.Text = $"Hujjat: Chek #{_sale.ReceiptNumber}" + (string.IsNullOrEmpty(_sale.OriginalReceiptNumber) ? "" : "\nAsl chek: " + _sale.OriginalReceiptNumber);
-            TxtA4Date.Text = $"Sana: {_sale.CreatedDateTime:dd.MM.yyyy HH:mm}";
-            TxtA4Payment.Text = $"To'lov: {_sale.PaymentTypeDisplay}";
-            TxtA4Total.Text = $"{_sale.TotalAmount:N0} so'm";
+            TxtA4ChekNum.Text = $"Document: Receipt #{_sale.ReceiptNumber}" + (string.IsNullOrEmpty(_sale.OriginalReceiptNumber) ? "" : "\nOriginal receipt: " + _sale.OriginalReceiptNumber);
+            TxtA4Date.Text = $"Date: {_sale.CreatedDateTime:d MMM yyyy HH:mm}";
+            TxtA4Payment.Text = $"Payment: {_sale.PaymentTypeDisplay}";
+            TxtA4Total.Text = $"{Cur.F(_sale.TotalAmount)}";
 
             int idx = 1;
             var rows = new List<A4PreviewItemRow>();
@@ -105,11 +105,11 @@ namespace PosElectro.Desktop.Views
             bool is58 = Rb58mm.IsChecked == true;
             Mark(Border58mm, Panel58mm, is58);
             Mark(BorderA4, PanelA4, !is58);
-            Cap58mm.Text = is58 ? "58 mm (tanlangan)" : "58 mm";
-            CapA4.Text = is58 ? "A4" : "A4 (tanlangan)";
+            Cap58mm.Text = is58 ? "58 mm (selected)" : "58 mm";
+            CapA4.Text = is58 ? "A4" : "A4 (selected)";
             PrinterPanel.Visibility = is58 ? Visibility.Visible : Visibility.Hidden;
-            TxtSubtitle.Text = is58 ? "Lenta cheki ko'rinishi (termo printer)" : "A4 hisob-faktura qog'ozi ko'rinishi";
-            BtnPrint.Content = is58 ? "Chek chiqarish" : "A4 chop etish";
+            TxtSubtitle.Text = is58 ? "Thermal receipt preview" : "A4 invoice preview";
+            BtnPrint.Content = is58 ? "Print receipt" : "Print A4";
         }
 
         private static void Mark(Border paper, FrameworkElement panel, bool selected)
@@ -155,14 +155,14 @@ namespace PosElectro.Desktop.Views
             {
                 string? targetPrinter = CmbReceiptPrinters.SelectedItem as string ?? _printerService.FindReceiptPrinter();
                 bool printed = _printerService.PrintReceipt(_sale, targetPrinter);
-                if (printed) ShowStatus("Chek printerga chiqarildi", "Ok");
-                else ShowStatus("Chek printeri topilmadi", "Bad");
+                if (printed) ShowStatus("Receipt printed", "Ok");
+                else ShowStatus("Receipt printer not found", "Bad");
             }
             else
             {
                 bool printed = _printerService.PrintInvoiceA4(_sale, this);
-                if (printed) ShowStatus("A4 hujjat printerga yuborildi", "Ok");
-                else ShowStatus("Chop etish bekor qilindi yoki printer tanlanmadi", "Ink2");
+                if (printed) ShowStatus("A4 document sent to the printer", "Ok");
+                else ShowStatus("Printing was cancelled or no printer was chosen", "Ink2");
             }
         }
 

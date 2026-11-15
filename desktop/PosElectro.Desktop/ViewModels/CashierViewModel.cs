@@ -106,7 +106,7 @@ namespace PosElectro.Desktop.ViewModels
         public string PriceNumberDisplay => IsPrice2Active ? " 2" : " 1";
 
         // Savat qatori (maket 1.1): "12 000 so'm / m", chegirmada asl narx chizilgan holda
-        public string PriceLineText => $"{PriceAtSale:N0} so'm / {(Product.UnitType == UnitType.METR ? "m" : UnitDisplay)}";
+        public string PriceLineText => $"{Cur.F(PriceAtSale)} / {(Product.UnitType == UnitType.METR ? "m" : UnitDisplay)}";
         public bool ShowOriginalPrice => IsDiscounted && !IsPrice2Active;
 
         public void TogglePrice()
@@ -145,7 +145,7 @@ namespace PosElectro.Desktop.ViewModels
         public double TotalAmount => Items.Sum(i => i.TotalPrice);
         public int ItemCount => Items.Count;
         public DateTime HeldAt { get; set; } = DateTime.Now;
-        public string DisplayText => $"{Name} ({ItemCount} ta - {TotalAmount:N0} so'm)";
+        public string DisplayText => $"{Name} ({ItemCount} items - {Cur.F(TotalAmount)})";
 
         // Nasiya holati
         public bool IsDebtSale { get; set; }
@@ -167,7 +167,7 @@ namespace PosElectro.Desktop.ViewModels
         private bool _isSubmittingSale;
         private string _searchQuery = string.Empty;
         private string _selectedCategory = ProductService.CATEGORY_ALL;
-        private string _statusMessage = "Kassa tayyor";
+        private string _statusMessage = "Register ready";
         private int _selectedReceiptPrintOption = 0; // 0 = None, 1 = Xprinter 58mm, 2 = A4
 
         public int SelectedReceiptPrintOption
@@ -227,12 +227,12 @@ namespace PosElectro.Desktop.ViewModels
                 if (SelectedReceiptPrintOption == 1)
                 {
                     var p = SelectedReceiptPrinter ?? _printerService.FindReceiptPrinter();
-                    return !string.IsNullOrWhiteSpace(p) ? $"🟢 Ulangan: {p}" : "🔴 Chek printeri topilmadi (Ulanmagan)";
+                    return !string.IsNullOrWhiteSpace(p) ? $"🟢 Connected: {p}" : "🔴 Receipt printer not found (not connected)";
                 }
                 else
                 {
                     var printers = AvailablePrinters.Count > 0 ? AvailablePrinters : PrinterService.GetInstalledPrinters();
-                    return printers.Count > 0 ? $"🟢 Printer tayyor ({printers[0]})" : "🔴 Tizimda printer topilmadi";
+                    return printers.Count > 0 ? $"🟢 Printer ready ({printers[0]})" : "🔴 No printer installed";
                 }
             }
         }
@@ -261,7 +261,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             get
             {
-                if (CartItems.Count == 0) return "Savatcha bo'sh";
+                if (CartItems.Count == 0) return "Cart is empty";
                 var tempSale = BuildCurrentCartSale();
                 return PrinterService.BuildReceiptText(tempSale);
             }
@@ -288,12 +288,12 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        public string A4DateDisplay => DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+        public string A4DateDisplay => DateTime.Now.ToString("d MMM yyyy HH:mm");
         public string A4PaymentDisplay => SelectedPaymentType switch
         {
-            1 => "Karta orqali",
-            2 => "Aralash (Naqd + Karta)",
-            _ => "Naqd pul"
+            1 => "By card",
+            2 => "Split (cash + card)",
+            _ => "Cash"
         };
 
         // ---- To'lov oynasi (maket 1.2): faqat ko'rsatish uchun, savdo logikasiga ta'sir qilmaydi ----
@@ -345,7 +345,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             QuickCashOptions.Clear();
             var total = TotalAmount;
-            QuickCashOptions.Add(new QuickCashOption { Label = "Aniq summa", Value = total });
+            QuickCashOptions.Add(new QuickCashOption { Label = "Exact amount", Value = total });
             foreach (var step in new[] { 100000.0, 500000.0, 1000000.0 })
             {
                 var v = Math.Ceiling(total / step) * step;
@@ -368,7 +368,7 @@ namespace PosElectro.Desktop.ViewModels
         public string PrinterStatusLabel => (PrinterStatusText ?? string.Empty).Replace("🟢", "").Replace("🔴", "").Trim();
         public bool IsPrinterStatusOk => (PrinterStatusText ?? string.Empty).StartsWith("🟢");
 
-        public string ConfirmSaleLabel => IsDebtSale ? "Nasiyaga yozish" : "Savdoni yakunlash";
+        public string ConfirmSaleLabel => IsDebtSale ? "Put on account" : "Complete sale";
 
         public void NotifyPreviewProperties()
         {
@@ -411,7 +411,7 @@ namespace PosElectro.Desktop.ViewModels
         public ObservableCollection<Product> FilteredProducts => DisplayProducts;
         public ObservableCollection<Product> TopSellingProducts => DisplayProducts;
 
-        private string _catalogHeaderTitle = "⭐ ENG KO'P SOTILADIGAN TOVARLAR";
+        private string _catalogHeaderTitle = "⭐ BEST SELLERS";
         public string CatalogHeaderTitle
         {
             get => _catalogHeaderTitle;
@@ -468,7 +468,7 @@ namespace PosElectro.Desktop.ViewModels
 
         public int HoldCartItemCount => CartItems.Count;
         public double HoldCartTotalAmount => CartItems.Sum(i => i.TotalPrice);
-        public string HoldCartSummaryText => $"{HoldCartItemCount} ta tovar • {HoldCartTotalAmount:N0} so'm";
+        public string HoldCartSummaryText => $"{HoldCartItemCount} items • {Cur.F(HoldCartTotalAmount)}";
 
         public ICommand HoldCurrentCartCommand { get; }
         public ICommand ResumeHeldCartCommand { get; }
@@ -519,7 +519,7 @@ namespace PosElectro.Desktop.ViewModels
 
         public int BrakItemsCount => CartItems.Count;
         public double BrakTotalCost => CartItems.Sum(item => item.TotalCost);
-        public string BrakTotalCostDisplay => $"{BrakTotalCost:N0} so'm";
+        public string BrakTotalCostDisplay => $"{Cur.F(BrakTotalCost)}";
 
         public ICommand OpenBrakModalCommand { get; }
         public ICommand CloseBrakModalCommand { get; }
@@ -674,10 +674,10 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (SelectedDebtCustomer == null) return string.Empty;
                 if (SelectedDebtCustomer.BalanceMinor > 0)
-                    return $"Mavjud qarzi: {SelectedDebtCustomer.BalanceMinor / 100.0:N0} so'm";
+                    return $"Owes: {Cur.F(SelectedDebtCustomer.BalanceMinor / 100.0)}";
                 if (SelectedDebtCustomer.BalanceMinor < 0)
-                    return $"Haqdorligi: +{Math.Abs(SelectedDebtCustomer.BalanceMinor) / 100.0:N0} so'm";
-                return "Qarzi yo'q (0 so'm)";
+                    return $"In credit: +{Cur.F(Math.Abs(SelectedDebtCustomer.BalanceMinor) / 100.0)}";
+                return "Owes nothing";
             }
         }
 
@@ -723,7 +723,7 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        public string DebtRemainingAmountText => $"{DebtRemainingAmount:N0} so'm";
+        public string DebtRemainingAmountText => $"{Cur.F(DebtRemainingAmount)}";
 
         private DateTime? _debtDueDate;
         public DateTime? DebtDueDate
@@ -777,12 +777,12 @@ namespace PosElectro.Desktop.ViewModels
         public ICommand SaveQuickCustomerModalCommand { get; }
 
         public string SelectedPaymentTypeTitle => IsDebtSale
-            ? "Nasiya (Qarz) savdosi"
+            ? "Credit sale"
             : SelectedPaymentType switch
             {
-                1 => "Karta orqali to'lov",
-                2 => "Aralash to'lov (Naqd + Karta)",
-                _ => "Naqd to'lov"
+                1 => "Card payment",
+                2 => "Split payment (cash + card)",
+                _ => "Cash payment"
             };
 
         private string _cashAmountInput = string.Empty;
@@ -879,7 +879,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (p != null && p.HasImage)
                 {
-                    var meta = $"Qoldiq {p.StockQuantity:0.##} {p.UnitDisplay}"
+                    var meta = $"In stock {p.StockQuantity:0.##} {p.UnitDisplay}"
                                + (string.IsNullOrWhiteSpace(p.Barcode) ? "" : $" · {p.Barcode}");
                     MainViewModel.ShowImage(p.ImagePath, p.Name, meta, $"{p.SellingPrice:N0}",
                                             () => AddToCartCommand.Execute(p));
@@ -978,7 +978,7 @@ namespace PosElectro.Desktop.ViewModels
                 // Ogohlantirishlar ilgari hech qayerda ko'rinmasdi — endi sariq toast bo'lib chiqadi.
                 // Oddiy "savatga qo'shildi" kabi xabarlar har skanerda chiqib bezovta qilmasligi uchun ko'rsatilmaydi.
                 if (!string.IsNullOrEmpty(value) && value.StartsWith("⚠️"))
-                    ShowToast("Diqqat", value.Substring(2).Trim(), "warn");
+                    ShowToast("Attention", value.Substring(2).Trim(), "warn");
             }
         }
 
@@ -989,12 +989,12 @@ namespace PosElectro.Desktop.ViewModels
         public double SubtotalAmount => SaleAccounting.Money(CartItems.Sum(i => i.Quantity * i.OriginalPrice));
         public double DiscountTotal => Math.Max(0, SubtotalAmount - TotalAmount);
         public string CartItemsLine => CartItems.Count == 0
-            ? "Tovar yo'q"
-            : $"{CartItems.Count} xil · {CartItems.Sum(i => i.Quantity):0.##} birlik";
+            ? "No items"
+            : $"{CartItems.Count} items · {CartItems.Sum(i => i.Quantity):0.##} units";
         public string DiscountText => DiscountTotal > 0.5 ? $"−{DiscountTotal:N0}" : "0";
         public bool HasCartItems => CartItems.Count > 0;
         public bool HasHeldCarts => HeldCarts.Count > 0;
-        public string CompleteSaleButtonText => CartItems.Count > 0 ? $"🛒 SOTISH ({TotalAmount:N0} so'm)" : "🛒 SOTISH";
+        public string CompleteSaleButtonText => CartItems.Count > 0 ? $"🛒 SELL ({Cur.F(TotalAmount)})" : "🛒 SELL";
 
         // Modal properties
         public bool IsEditModalOpen
@@ -1047,7 +1047,7 @@ namespace PosElectro.Desktop.ViewModels
         private double EditPriceValue => double.TryParse(EditPriceText, out var v) ? v : 0;
         private double EditQuantityValue => double.TryParse(EditQuantityText, out var v) ? v : 0;
         public double EditLineTotal => SaleAccounting.Money(EditPriceValue * EditQuantityValue);
-        public string EditLineFormulaText => $"Qator jami · {EditQuantityValue:0.##} × {EditPriceValue:N0}";
+        public string EditLineFormulaText => $"Line total · {EditQuantityValue:0.##} × {Cur.N(EditPriceValue)}";
 
         public string EditMetaText
         {
@@ -1057,8 +1057,8 @@ namespace PosElectro.Desktop.ViewModels
                 if (p == null) return string.Empty;
                 var parts = new List<string>();
                 if (!string.IsNullOrWhiteSpace(p.Barcode)) parts.Add(p.Barcode!);
-                parts.Add($"Qoldiq {p.StockQuantity:0.##} {p.UnitDisplay}");
-                parts.Add($"Asl narx {EditOriginalPrice:N0}");
+                parts.Add($"In stock {p.StockQuantity:0.##} {p.UnitDisplay}");
+                parts.Add($"Original price {Cur.N(EditOriginalPrice)}");
                 if (!string.IsNullOrWhiteSpace(EditWarehouseName)) parts.Add(EditWarehouseName);
                 return string.Join(" · ", parts);
             }
@@ -1069,10 +1069,10 @@ namespace PosElectro.Desktop.ViewModels
             get
             {
                 var diff = EditOriginalPrice - EditPriceValue;
-                if (EditPriceValue <= 0 || Math.Abs(diff) < 0.5) return "Asl narxda sotiladi. Narx erkin — istalgancha tushirish mumkin.";
+                if (EditPriceValue <= 0 || Math.Abs(diff) < 0.5) return "Sold at the original price. You can lower the price as much as you like.";
                 return diff > 0
-                    ? $"Asl narxdan {diff:N0} so'm chegirma. Narx erkin — istalgancha tushirish mumkin."
-                    : $"Asl narxdan {Math.Abs(diff):N0} so'm qimmat.";
+                    ? $"{Cur.F(diff)} off the original price. You can lower the price as much as you like."
+                    : $"{Cur.F(Math.Abs(diff))} above the original price.";
             }
         }
 
@@ -1128,7 +1128,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             var t = p?.ToString();
             if (string.IsNullOrWhiteSpace(t)) return;
-            HoldCartName = string.IsNullOrWhiteSpace(HoldCartName) || HoldCartName.StartsWith("Mijoz #")
+            HoldCartName = string.IsNullOrWhiteSpace(HoldCartName) || HoldCartName.StartsWith("Customer #")
                 ? t
                 : $"{HoldCartName} — {t}";
         });
@@ -1156,13 +1156,13 @@ namespace PosElectro.Desktop.ViewModels
             {
                 AddToCart(product);
                 SearchQuery = string.Empty;
-                StatusMessage = $"✅ '{product.Name}' savatchaga qo'shildi";
+                StatusMessage = $"✅ '{product.Name}' added to cart";
             }
             else
             {
                 UnrecognizedBarcode = clean;
                 IsUnrecognizedBarcodeModalOpen = true;
-                StatusMessage = $"⚠️ Shtrix-kod topilmadi: {clean}";
+                StatusMessage = $"⚠️ Barcode not found: {clean}";
             }
         }
 
@@ -1183,7 +1183,7 @@ namespace PosElectro.Desktop.ViewModels
                 product.WarehouseGuid = null;
                 AddToCart(product);
                 SearchQuery = string.Empty;
-                StatusMessage = $"✅ '{product.Name}' savatchaga qo'shildi";
+                StatusMessage = $"✅ '{product.Name}' added to cart";
                 return;
             }
 
@@ -1195,7 +1195,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 AddToCart(matchingBc);
                 SearchQuery = string.Empty;
-                StatusMessage = $"✅ '{matchingBc.Name}' savatchaga qo'shildi";
+                StatusMessage = $"✅ '{matchingBc.Name}' added to cart";
                 return;
             }
 
@@ -1205,7 +1205,7 @@ namespace PosElectro.Desktop.ViewModels
                 var singleProduct = _currentSearchResults[0];
                 AddToCart(singleProduct);
                 SearchQuery = string.Empty;
-                StatusMessage = $"✅ '{singleProduct.Name}' savatchaga qo'shildi";
+                StatusMessage = $"✅ '{singleProduct.Name}' added to cart";
                 return;
             }
 
@@ -1218,13 +1218,13 @@ namespace PosElectro.Desktop.ViewModels
                 var singleProduct = exactOrSingleMatches[0];
                 AddToCart(singleProduct);
                 SearchQuery = string.Empty;
-                StatusMessage = $"✅ '{singleProduct.Name}' savatchaga qo'shildi";
+                StatusMessage = $"✅ '{singleProduct.Name}' added to cart";
                 return;
             }
             else if (exactOrSingleMatches.Count > 1)
             {
                 ApplyFilter();
-                StatusMessage = $"🔍 {exactOrSingleMatches.Count} ta tovar topildi. Keraklisini tanlang.";
+                StatusMessage = $"🔍 {exactOrSingleMatches.Count} products found. Pick the one you need.";
                 return;
             }
 
@@ -1234,7 +1234,7 @@ namespace PosElectro.Desktop.ViewModels
             var code = looksLikeScannedCode ? qEn : q;
             UnrecognizedBarcode = code;
             IsUnrecognizedBarcodeModalOpen = true;
-            StatusMessage = $"⚠️ Shtrix-kod yoki tovar topilmadi: {code}";
+            StatusMessage = $"⚠️ Barcode or product not found: {code}";
         }
 
         public void CloseUnrecognizedBarcode()
@@ -1280,11 +1280,11 @@ namespace PosElectro.Desktop.ViewModels
 
             if (product.StockQuantity <= 0)
             {
-                StatusMessage = $"✅ '{product.Name}' savatchaga qo'shildi (Omborda qoldiq 0)";
+                StatusMessage = $"✅ '{product.Name}' added to cart (stock is 0)";
             }
             else
             {
-                StatusMessage = $"✅ '{product.Name}' savatchaga qo'shildi [{whName}]";
+                StatusMessage = $"✅ '{product.Name}' added to cart [{whName}]";
             }
 
             NotifyTotals();
@@ -1307,7 +1307,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (newQty > item.Product.StockQuantity)
                 {
-                    StatusMessage = $"⚠️ Omborda yetarli qoldiq yo'q! (Mavjud: {item.Product.StockQuantity} {item.Product.UnitDisplay})";
+                    StatusMessage = $"⚠️ Not enough stock! (Available: {item.Product.StockQuantity} {item.Product.UnitDisplay})";
                     return;
                 }
                 item.Quantity = newQty;
@@ -1319,7 +1319,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             CartItems.Clear();
             NotifyTotals();
-            StatusMessage = "Savatcha tozalandi";
+            StatusMessage = "Cart cleared";
         }
 
         // Kassir tugma bilan tozalaganda: bitta bosish bilan qaytarish imkoni (10 soniya)
@@ -1328,8 +1328,8 @@ namespace PosElectro.Desktop.ViewModels
             if (CartItems.Count == 0) return;
             var snapshot = CartItems.ToList();
             ClearCart();
-            ShowToast("Savat tozalandi", $"{snapshot.Count} xil tovar olib tashlandi", "info", 10,
-                "Qaytarish", () =>
+            ShowToast("Cart cleared", $"{snapshot.Count} items removed", "info", 10,
+                "Undo", () =>
                 {
                     foreach (var it in snapshot) CartItems.Add(it);
                     NotifyTotals();
@@ -1341,8 +1341,8 @@ namespace PosElectro.Desktop.ViewModels
             var index = CartItems.IndexOf(item);
             if (index < 0) return;
             RemoveFromCart(item);
-            ShowToast("Savatdan olib tashlandi", item.Product.Name, "info", 10,
-                "Qaytarish", () =>
+            ShowToast("Removed from cart", item.Product.Name, "info", 10,
+                "Undo", () =>
                 {
                     CartItems.Insert(Math.Min(index, CartItems.Count), item);
                     NotifyTotals();
@@ -1360,8 +1360,8 @@ namespace PosElectro.Desktop.ViewModels
         {
             item.TogglePrice();
             NotifyTotals();
-            var priceType = item.IsPrice2Active ? "2-narx (Usta narxi)" : "Asosiy narx";
-            StatusMessage = $"🔄 '{item.Product.Name}' uchun {priceType} belgilandi ({item.PriceAtSale:N0} so'm)";
+            var priceType = item.IsPrice2Active ? "Price 2 (trade price)" : "Regular price";
+            StatusMessage = $"🔄 {priceType} set for '{item.Product.Name}' ({Cur.F(item.PriceAtSale)})";
         }
 
         public void ToggleAllCartPrices()
@@ -1371,7 +1371,7 @@ namespace PosElectro.Desktop.ViewModels
             var eligibleItems = CartItems.Where(i => i.HasSellingPrice2).ToList();
             if (eligibleItems.Count == 0)
             {
-                StatusMessage = "ℹ️ Savatdagi mahsulotlarda 2-narx (ulgurji/usta narxi) belgilanmagan";
+                StatusMessage = "ℹ️ None of the items in the cart has a Price 2 (trade/wholesale price)";
                 return;
             }
 
@@ -1386,11 +1386,11 @@ namespace PosElectro.Desktop.ViewModels
 
             if (switchToPrice2)
             {
-                StatusMessage = $"🔄 Barcha mos tovarlar 2-narxga (Usta narxi) o'tkazildi ({eligibleItems.Count} ta)";
+                StatusMessage = $"🔄 All eligible items switched to Price 2 (trade price) ({eligibleItems.Count})";
             }
             else
             {
-                StatusMessage = $"🔄 Barcha tovarlar asosiy 1-narxga qaytarildi ({eligibleItems.Count} ta)";
+                StatusMessage = $"🔄 All items switched back to the regular price ({eligibleItems.Count})";
             }
         }
 
@@ -1404,7 +1404,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             if (CartItems.Count == 0) return;
 
-            HoldCartName = $"Mijoz #{HeldCarts.Count + 1}";
+            HoldCartName = $"Customer #{HeldCarts.Count + 1}";
             OnPropertyChanged(nameof(HoldCartItemCount));
             OnPropertyChanged(nameof(HoldCartTotalAmount));
             OnPropertyChanged(nameof(HoldCartSummaryText));
@@ -1428,7 +1428,7 @@ namespace PosElectro.Desktop.ViewModels
             var customName = HoldCartName?.Trim();
             if (string.IsNullOrWhiteSpace(customName))
             {
-                customName = $"Mijoz #{HeldCarts.Count + 1}";
+                customName = $"Customer #{HeldCarts.Count + 1}";
             }
 
             var held = new HeldCartModel
@@ -1464,7 +1464,7 @@ namespace PosElectro.Desktop.ViewModels
             OnPropertyChanged(nameof(HasHeldCarts));
             IsHoldModalOpen = false;
             HoldCartName = string.Empty;
-            StatusMessage = $"⏸️ '{held.Name}' savatchasi kutishga qo'yildi";
+            StatusMessage = $"⏸️ Cart '{held.Name}' put on hold";
         }
 
         public void ResumeHeldCart(HeldCartModel held)
@@ -1473,7 +1473,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var autoHeld = new HeldCartModel
                 {
-                    Name = $"Mijoz (Avto) ({DateTime.Now:HH:mm})",
+                    Name = $"Customer (auto) ({DateTime.Now:HH:mm})",
                     IsDebtSale = IsDebtSale,
                     CustomerGuid = SelectedDebtCustomer?.CustomerGuid,
                     CustomerName = SelectedDebtCustomer?.FullName,
@@ -1524,14 +1524,14 @@ namespace PosElectro.Desktop.ViewModels
 
             NotifyTotals();
             OnPropertyChanged(nameof(HasHeldCarts));
-            StatusMessage = $"▶️ '{held.Name}' savatchasi tiklandi";
+            StatusMessage = $"▶️ Cart '{held.Name}' resumed";
         }
 
         public void DeleteHeldCart(HeldCartModel held)
         {
             HeldCarts.Remove(held);
             OnPropertyChanged(nameof(HasHeldCarts));
-            StatusMessage = $"🗑️ '{held.Name}' o'chirildi";
+            StatusMessage = $"🗑️ '{held.Name}' deleted";
         }
 
         // --- SAVATDAGI NARX VA MIQDORNI TAHRIRLASH (CHEGIRMA) ---
@@ -1556,19 +1556,19 @@ namespace PosElectro.Desktop.ViewModels
 
             if (!double.TryParse(EditQuantityText, out var newQty) || newQty <= 0)
             {
-                EditErrorMessage = "Miqdor 0 dan katta son bo'lishi kerak!";
+                EditErrorMessage = "Quantity must be greater than 0!";
                 return;
             }
 
             if (!double.TryParse(EditPriceText, out var newPrice) || newPrice < 0)
             {
-                EditErrorMessage = "Narx to'g'ri kiritilmadi!";
+                EditErrorMessage = "The price is not valid!";
                 return;
             }
 
             if (newQty > _editingCartItem.Product.StockQuantity)
             {
-                EditErrorMessage = $"Omborda yetarli qoldiq yo'q! (Mavjud: {_editingCartItem.Product.StockQuantity} {_editingCartItem.Product.UnitDisplay})";
+                EditErrorMessage = $"Not enough stock! (Available: {_editingCartItem.Product.StockQuantity} {_editingCartItem.Product.UnitDisplay})";
                 return;
             }
 
@@ -1577,7 +1577,7 @@ namespace PosElectro.Desktop.ViewModels
             NotifyTotals();
 
             IsEditModalOpen = false;
-            StatusMessage = $"✅ '{_editingCartItem.Product.Name}' narxi va miqdori yangilandi";
+            StatusMessage = $"✅ Price and quantity of '{_editingCartItem.Product.Name}' updated";
         }
 
         public void CancelEditModal()
@@ -1601,13 +1601,13 @@ namespace PosElectro.Desktop.ViewModels
             var name = QuickCustomerName?.Trim();
             if (string.IsNullOrWhiteSpace(name))
             {
-                QuickCustomerErrorMessage = "Mijoz ismi kiritilishi shart!";
+                QuickCustomerErrorMessage = "Customer name is required!";
                 return;
             }
 
             if (_debtService.IsCustomerNameExists(name))
             {
-                QuickCustomerErrorMessage = "⚠️ Ushbu ismli mijoz allaqachon mavjud! Iltimos, boshqa ism kiriting.";
+                QuickCustomerErrorMessage = "⚠️ A customer with this name already exists! Please enter a different name.";
                 return;
             }
 
@@ -1617,7 +1617,7 @@ namespace PosElectro.Desktop.ViewModels
                 RefreshActiveCustomers();
                 SelectedDebtCustomer = ActiveCustomers.FirstOrDefault(c => c.CustomerGuid == newCustomerGuid);
                 IsQuickCustomerModalOpen = false;
-                ShowToast("Mijoz qo'shildi", $"'{name}' muvaffaqiyatli saqlandi");
+                ShowToast("Customer added", $"'{name}' saved");
             }
             catch (Exception ex)
             {
@@ -1734,8 +1734,8 @@ namespace PosElectro.Desktop.ViewModels
             if (IsDebtSale && SelectedDebtCustomer == null)
             {
                 MessageBox.Show(
-                    "⚠️ Nasiya savdoni amalga oshirish uchun mijoz tanlanishi shart!\n\nIltimos, ro'yxatdan mijozni tanlang yoki '+ Yangi' tugmasi orqali yangi mijoz qo'shing.",
-                    "Mijoz tanlanmagan",
+                    "⚠️ A credit sale needs a customer!\n\nPlease choose a customer from the list or add one with '+ New'.",
+                    "No customer selected",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 return;
@@ -1744,8 +1744,8 @@ namespace PosElectro.Desktop.ViewModels
             if (IsDebtSale && SelectedDebtCustomer != null && SelectedDebtCustomer.Archived)
             {
                 MessageBox.Show(
-                    "⚠️ Tanlangan qarzdor bloklangan!\n\nBloklangan mijozga yangi nasiya savdo qilib bo'lmaydi. Iltimos, boshqa mijozni tanlang yoki qarz daftaridan mijozni blokdan chiqaring.",
-                    "Mijoz bloklangan",
+                    "⚠️ The selected customer is blocked!\n\nBlocked customers can't get new credit sales. Choose another customer or unblock this one in Credit.",
+                    "Customer blocked",
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
                 return;
@@ -1758,8 +1758,8 @@ namespace PosElectro.Desktop.ViewModels
                 if (string.IsNullOrWhiteSpace(targetPrinter))
                 {
                     MessageBox.Show(
-                        "⚠️ Kassa chek printeri kompyuterga ulanmagan yoki o'chirilgan!\n\nIltimos, printerni kompyuterga ulang yoki cheksiz sotish uchun '🚫 Chek chiqarilmasin' bandini tanlang.",
-                        "Printer topilmadi",
+                        "⚠️ The receipt printer is not connected or is turned off!\n\nConnect the printer, or choose 'No receipt' to sell without printing.",
+                        "Printer not found",
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
                     return;
@@ -1771,8 +1771,8 @@ namespace PosElectro.Desktop.ViewModels
                 if (printers.Count == 0)
                 {
                     MessageBox.Show(
-                        "⚠️ Kompyuterda hech qanday A4 printer o'rnatilmagan!\n\nIltimos, printerni ulang yoki '🚫 Chek chiqarilmasin' bandini tanlang.",
-                        "Printer topilmadi",
+                        "⚠️ No A4 printer is installed on this PC!\n\nConnect a printer, or choose 'No receipt'.",
+                        "Printer not found",
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
                     return;
@@ -1873,12 +1873,12 @@ namespace PosElectro.Desktop.ViewModels
                 DebtDueDate = null;
                 DebtNote = string.Empty;
 
-                StatusMessage = $"🎉 Savdo muvaffaqiyatli yakunlandi! Jami: {totalFormatted} so'm ({sale.PaymentTypeDisplay})";
-                ShowToast("To'lov muvaffaqiyatli amalga oshirildi! 🎉", $"Jami summa: {totalFormatted} so'm • {sale.PaymentTypeDisplay}");
+                StatusMessage = $"🎉 Sale completed! Total: {totalFormatted} ({sale.PaymentTypeDisplay})";
+                ShowToast("Payment complete! 🎉", $"Total: {totalFormatted} • {sale.PaymentTypeDisplay}");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Xatolik yuz berdi: {ex.Message}", "Xatolik", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show($"Something went wrong: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -1890,7 +1890,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             if (CartItems.Count == 0)
             {
-                ShowToast("⚠️ Savatcha bo'sh", "Brak sifatida hisobdan chiqarish uchun avval tovar qo'shing!");
+                ShowToast("⚠️ Cart is empty", "Add products to the cart before writing them off!");
                 return;
             }
             IsBrakModalOpen = true;
@@ -1948,8 +1948,8 @@ namespace PosElectro.Desktop.ViewModels
             ClearCart();
             RefreshProducts();
 
-            StatusMessage = $"⚠️ {itemsCount} xil brak tovar hisobdan chiqarildi (Zarar: -{totalCost:N0} so'm)";
-            ShowToast("⚠️ Brak tovarlar chiqarildi!", $"Jami zarar: -{totalCost:N0} so'm (0 so'mga hisobdan chiqarildi)");
+            StatusMessage = $"⚠️ {itemsCount} damaged items written off (loss: -{Cur.F(totalCost)})";
+            ShowToast("⚠️ Damaged items written off!", $"Total loss: -{Cur.F(totalCost)} (written off at no charge)");
         }
 
         public void ShowToast(string title, string message) =>
@@ -2092,7 +2092,7 @@ namespace PosElectro.Desktop.ViewModels
             CategoryChips.Add(new CategoryChip
             {
                 Name = ProductService.CATEGORY_ALL,
-                Label = "Hammasi",
+                Label = "All",
                 Count = all.Count,
                 IsSelected = _selectedCategory == ProductService.CATEGORY_ALL
             });
@@ -2158,7 +2158,7 @@ namespace PosElectro.Desktop.ViewModels
                     .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
                 _currentSearchResults = inCat;
-                CatalogHeaderTitle = $"{category} ({inCat.Count} ta)";
+                CatalogHeaderTitle = $"{category} ({inCat.Count})";
                 var firstBatch = inCat.Take(PageBatchSize).ToList();
                 _loadedSearchCount = firstBatch.Count;
                 DisplayProducts = new ObservableCollection<Product>(firstBatch);
@@ -2173,7 +2173,7 @@ namespace PosElectro.Desktop.ViewModels
                 var topSellers = _cachedTopSellingProducts ?? new List<Product>();
                 _currentSearchResults = topSellers;
                 _loadedSearchCount = topSellers.Count;
-                CatalogHeaderTitle = "⭐ ENG KO'P SOTILADIGAN TOVARLAR";
+                CatalogHeaderTitle = "⭐ BEST SELLERS";
                 DisplayProducts = new ObservableCollection<Product>(topSellers);
                 OnPropertyChanged(nameof(IsShowingTopSellers));
                 OnPropertyChanged(nameof(IsShowingSearch));
@@ -2186,7 +2186,7 @@ namespace PosElectro.Desktop.ViewModels
             if (hasCategory) matches = matches.Where(InCategory).ToList();
             _currentSearchResults = matches;
 
-            CatalogHeaderTitle = $"🔍 QIDIRUV NATIJALARI ({matches.Count} ta)";
+            CatalogHeaderTitle = $"🔍 SEARCH RESULTS ({matches.Count})";
 
             var initialBatch = matches.Take(PageBatchSize).ToList();
             _loadedSearchCount = initialBatch.Count;
