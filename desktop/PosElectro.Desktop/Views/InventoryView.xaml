@@ -1308,7 +1308,7 @@
 
                             <!-- Tan narxi + so'm / USD -->
                             <DockPanel Margin="0,0,0,6" LastChildFill="True">
-                                <Border DockPanel.Dock="Right" Background="{DynamicResource Surface2}" CornerRadius="8" Padding="3" Margin="8,0,0,0" VerticalAlignment="Bottom">
+                                <Border DockPanel.Dock="Right" Background="{DynamicResource Surface2}" CornerRadius="8" Padding="3" Margin="8,0,0,0" VerticalAlignment="Bottom" Visibility="Collapsed">
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton Content="{DynamicResource CurCode}" GroupName="FormCurrencyGroup" IsChecked="{Binding FormIsUzs}" Style="{StaticResource SegRadio}"/>
                                         <RadioButton Content="USD" GroupName="FormCurrencyGroup" IsChecked="{Binding FormIsUsd}" Style="{StaticResource SegRadio}"/>

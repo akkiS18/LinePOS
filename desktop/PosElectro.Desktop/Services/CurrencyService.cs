@@ -44,6 +44,7 @@ namespace PosElectro.Desktop.Services
 
         public async Task<(bool success, double rate, string message)> FetchLatestUsdRateAsync()
         {
+            if (!Edition.ExchangeRateEnabled) return (false, _cachedRate, string.Empty);
             try
             {
                 var response = await _httpClient.GetStringAsync(CBU_API_URL);

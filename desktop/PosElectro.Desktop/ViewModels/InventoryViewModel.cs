@@ -99,7 +99,8 @@ namespace PosElectro.Desktop.ViewModels
         {
             NumberGroupSeparator = " ",
             NumberGroupSizes = new[] { 3 },
-            NumberDecimalDigits = 0
+            NumberDecimalDigits = 0,
+            NumberDecimalSeparator = "."
         };
 
         private static string CleanNumberInput(string? input)
@@ -1369,10 +1370,10 @@ namespace PosElectro.Desktop.ViewModels
             }
             FormCostPrice = p.CostCurrency == "USD" 
                 ? p.CostPrice.ToString("0.##", CultureInfo.InvariantCulture) 
-                : p.CostPrice.ToString("N0", SpaceGroupFormat);
+                : p.CostPrice.ToString("#,0.##", SpaceGroupFormat);
             FormIsUsd = p.CostCurrency == "USD";
-            FormSellingPrice = p.SellingPrice.ToString("N0", SpaceGroupFormat);
-            FormSellingPrice2 = p.SellingPrice2.HasValue && p.SellingPrice2.Value > 0 ? p.SellingPrice2.Value.ToString("N0", SpaceGroupFormat) : string.Empty;
+            FormSellingPrice = p.SellingPrice.ToString("#,0.##", SpaceGroupFormat);
+            FormSellingPrice2 = p.SellingPrice2.HasValue && p.SellingPrice2.Value > 0 ? p.SellingPrice2.Value.ToString("#,0.##", SpaceGroupFormat) : string.Empty;
             FormStockQuantity = p.StockQuantity.ToString(CultureInfo.InvariantCulture);
             FormUnitTypeIndex = p.UnitType switch
             {

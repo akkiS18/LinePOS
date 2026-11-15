@@ -280,8 +280,8 @@ namespace PosElectro.Desktop.ViewModels
                         IndexDisplay = idx++,
                         ProductName = item.Product.Name,
                         QuantityDisplay = $"{item.Quantity} {item.Product.UnitDisplay}",
-                        PriceDisplay = $"{item.PriceAtSale:N0}",
-                        TotalDisplay = $"{item.TotalPrice:N0}"
+                        PriceDisplay = Cur.N(item.PriceAtSale),
+                        TotalDisplay = Cur.N(item.TotalPrice)
                     });
                 }
                 return rows;
@@ -319,7 +319,7 @@ namespace PosElectro.Desktop.ViewModels
                     OnPropertyChanged(nameof(CashGivenAmount));
                     OnPropertyChanged(nameof(ChangeAmount));
                     foreach (var o in QuickCashOptions)
-                        o.IsSelected = CashGivenAmount > 0 && Math.Abs(o.Value - CashGivenAmount) < 0.5;
+                        o.IsSelected = CashGivenAmount > 0 && Math.Abs(o.Value - CashGivenAmount) < Cur.Eps;
                 }
             }
         }
@@ -337,7 +337,7 @@ namespace PosElectro.Desktop.ViewModels
 
         public ICommand SetCashGivenCommand => _setCashGivenCommand ??= new RelayCommand<QuickCashOption>(o =>
         {
-            if (o != null) CashGivenInput = o.Value.ToString("0", CultureInfo.InvariantCulture);
+            if (o != null) CashGivenInput = Cur.In(o.Value);
         });
         private ICommand? _setCashGivenCommand;
 
@@ -346,11 +346,12 @@ namespace PosElectro.Desktop.ViewModels
             QuickCashOptions.Clear();
             var total = TotalAmount;
             QuickCashOptions.Add(new QuickCashOption { Label = "Exact amount", Value = total });
-            foreach (var step in new[] { 100000.0, 500000.0, 1000000.0 })
+            foreach (var step in Services.StoreCurrency.Current.CashSteps)
             {
                 var v = Math.Ceiling(total / step) * step;
-                if (v > total && !QuickCashOptions.Any(o => Math.Abs(o.Value - v) < 0.5))
-                    QuickCashOptions.Add(new QuickCashOption { Label = v.ToString("N0"), Value = v });
+                if (QuickCashOptions.Count >= 4) break;
+                if (v > total + Cur.Eps && !QuickCashOptions.Any(o => Math.Abs(o.Value - v) < Cur.Eps))
+                    QuickCashOptions.Add(new QuickCashOption { Label = Cur.F(v), Value = v });
             }
             _cashGivenInput = string.Empty;
             OnPropertyChanged(nameof(CashGivenInput));
@@ -711,7 +712,7 @@ namespace PosElectro.Desktop.ViewModels
             }
         }
 
-        private static string CleanNumber(string? s) => (s ?? string.Empty).Replace(" ", "").Replace("\u00A0", "").Replace(',', '.').Trim();
+        private static string CleanNumber(string? s) => Cur.Clean(s);
 
         public double DebtRemainingAmount
         {
@@ -881,7 +882,7 @@ namespace PosElectro.Desktop.ViewModels
                 {
                     var meta = $"In stock {p.StockQuantity:0.##} {p.UnitDisplay}"
                                + (string.IsNullOrWhiteSpace(p.Barcode) ? "" : $" · {p.Barcode}");
-                    MainViewModel.ShowImage(p.ImagePath, p.Name, meta, $"{p.SellingPrice:N0}",
+                    MainViewModel.ShowImage(p.ImagePath, p.Name, meta, Cur.F(p.SellingPrice),
                                             () => AddToCartCommand.Execute(p));
                 }
             });
@@ -991,7 +992,7 @@ namespace PosElectro.Desktop.ViewModels
         public string CartItemsLine => CartItems.Count == 0
             ? "No items"
             : $"{CartItems.Count} items · {CartItems.Sum(i => i.Quantity):0.##} units";
-        public string DiscountText => DiscountTotal > 0.5 ? $"−{DiscountTotal:N0}" : "0";
+        public string DiscountText => DiscountTotal > Cur.Eps ? "−" + Cur.N(DiscountTotal) : Cur.N(0);
         public bool HasCartItems => CartItems.Count > 0;
         public bool HasHeldCarts => HeldCarts.Count > 0;
         public string CompleteSaleButtonText => CartItems.Count > 0 ? $"🛒 SELL ({Cur.F(TotalAmount)})" : "🛒 SELL";
@@ -1069,24 +1070,24 @@ namespace PosElectro.Desktop.ViewModels
             get
             {
                 var diff = EditOriginalPrice - EditPriceValue;
-                if (EditPriceValue <= 0 || Math.Abs(diff) < 0.5) return "Sold at the original price. You can lower the price as much as you like.";
+                if (EditPriceValue <= 0 || Math.Abs(diff) < Cur.Eps) return "Sold at the original price. You can lower the price as much as you like.";
                 return diff > 0
                     ? $"{Cur.F(diff)} off the original price. You can lower the price as much as you like."
                     : $"{Cur.F(Math.Abs(diff))} above the original price.";
             }
         }
 
-        /// <summary>Qaysi chegirma tugmasi hozirgi narxga mos: "none", "p3", "m5000", "p10" yoki "".</summary>
+        /// <summary>Qaysi chegirma tugmasi hozirgi narxga mos: "none", "p3", "p5", "p10" yoki "".</summary>
         public string EditActiveDiscount
         {
             get
             {
                 var o = EditOriginalPrice; var v = EditPriceValue;
-                bool eq(double a) => Math.Abs(a - v) < 0.5;
+                bool eq(double a) => Math.Abs(a - v) < Cur.Eps;
                 if (eq(o)) return "none";
-                if (eq(Math.Round(o * 0.97))) return "p3";
-                if (eq(o - 5000)) return "m5000";
-                if (eq(Math.Round(o * 0.90))) return "p10";
+                if (eq(Cur.R(o * 0.97))) return "p3";
+                if (eq(Cur.R(o * 0.95))) return "p5";
+                if (eq(Cur.R(o * 0.90))) return "p10";
                 return "";
             }
         }
@@ -1096,12 +1097,12 @@ namespace PosElectro.Desktop.ViewModels
             var o = EditOriginalPrice;
             double price = (p?.ToString()) switch
             {
-                "p3" => Math.Round(o * 0.97),
-                "m5000" => Math.Max(0, o - 5000),
-                "p10" => Math.Round(o * 0.90),
+                "p3" => Cur.R(o * 0.97),
+                "p5" => Cur.R(o * 0.95),
+                "p10" => Cur.R(o * 0.90),
                 _ => o
             };
-            EditPriceText = price.ToString("0.##");
+            EditPriceText = Cur.In(price);
         });
         private ICommand? _editApplyDiscountCommand;
 
@@ -1679,21 +1680,21 @@ namespace PosElectro.Desktop.ViewModels
             }
             else if (SelectedPaymentType == 0) // Naqd
             {
-                _cashAmountInput = TotalAmount.ToString("0");
+                _cashAmountInput = Cur.In(TotalAmount);
                 _cardAmountInput = "0";
                 PreviewCardTax = 0;
             }
             else if (SelectedPaymentType == 1) // Karta
             {
                 _cashAmountInput = "0";
-                _cardAmountInput = TotalAmount.ToString("0");
+                _cardAmountInput = Cur.In(TotalAmount);
                 PreviewCardTax = TotalAmount * (CurrentCardTaxRate / 100.0);
             }
             else if (SelectedPaymentType == 2) // Aralash
             {
-                var half = Math.Round(TotalAmount / 2.0);
-                _cashAmountInput = half.ToString("0");
-                _cardAmountInput = (TotalAmount - half).ToString("0");
+                var half = Cur.R(TotalAmount / 2.0);
+                _cashAmountInput = Cur.In(half);
+                _cardAmountInput = Cur.In(TotalAmount - half);
                 PreviewCardTax = (TotalAmount - half) * (CurrentCardTaxRate / 100.0);
             }
             OnPropertyChanged(nameof(CashAmountInput));
@@ -1704,11 +1705,11 @@ namespace PosElectro.Desktop.ViewModels
 
         private void UpdateSplitFromCash()
         {
-            var clean = (CashAmountInput ?? "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.');
+            var clean = Cur.Clean(CashAmountInput);
             if (double.TryParse(clean, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var c))
             {
                 var card = Math.Max(0, TotalAmount - c);
-                _cardAmountInput = card.ToString("0");
+                _cardAmountInput = Cur.In(card);
                 PreviewCardTax = card * (CurrentCardTaxRate / 100.0);
                 OnPropertyChanged(nameof(CardAmountInput));
             }
@@ -1716,11 +1717,11 @@ namespace PosElectro.Desktop.ViewModels
 
         private void UpdateSplitFromCard()
         {
-            var clean = (CardAmountInput ?? "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.');
+            var clean = Cur.Clean(CardAmountInput);
             if (double.TryParse(clean, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var card))
             {
                 var cash = Math.Max(0, TotalAmount - card);
-                _cashAmountInput = cash.ToString("0");
+                _cashAmountInput = Cur.In(cash);
                 PreviewCardTax = card * (CurrentCardTaxRate / 100.0);
                 OnPropertyChanged(nameof(CashAmountInput));
             }
@@ -1859,7 +1860,7 @@ namespace PosElectro.Desktop.ViewModels
                     }
                 }
 
-                var totalFormatted = sale.TotalAmount.ToString("N0");
+                var totalFormatted = Cur.F(sale.TotalAmount);
                 var itemsCount = sale.Items.Count;
                 IsPaymentModalOpen = false;
                 ClearCart();
@@ -2004,8 +2005,8 @@ namespace PosElectro.Desktop.ViewModels
             }
             else if (SelectedPaymentType == 2)
             {
-                var cleanCash = (CashAmountInput ?? "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.');
-                var cleanCard = (CardAmountInput ?? "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.');
+                var cleanCash = Cur.Clean(CashAmountInput);
+                var cleanCard = Cur.Clean(CardAmountInput);
                 double.TryParse(cleanCash, NumberStyles.Any, CultureInfo.InvariantCulture, out cash);
                 double.TryParse(cleanCard, NumberStyles.Any, CultureInfo.InvariantCulture, out card);
                 cash = SaleAccounting.Money(Math.Clamp(double.IsFinite(cash) ? cash : 0, 0, TotalAmount));

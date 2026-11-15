@@ -98,7 +98,7 @@ namespace PosElectro.Desktop.Models
         // Kassa plitkasi / ro'yxati (maket 1.1): "Kabellar · Asosiy ombor", "340 dona" yoki "Tugagan"
         public string CategoryWarehouseMeta => string.Join(" · ", new[] { Category, WarehouseName }
             .Where(x => !string.IsNullOrWhiteSpace(x) && x != "All"));
-        public string PriceText => $"{SellingPrice:N0}" + (UnitType == UnitType.METR ? " /m" : "");
+        public string PriceText => Cur.F(SellingPrice) + (UnitType == UnitType.METR ? " /m" : "");
         public string StockPillText => IsOutOfStock ? "Out of stock" : $"{StockQuantity:#,0.##} {UnitDisplay}";
         public string UnitDisplay => UnitType switch
         {

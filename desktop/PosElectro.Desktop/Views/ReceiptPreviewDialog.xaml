@@ -121,9 +121,9 @@
                                             <DropShadowEffect Color="#0F1B21" BlurRadius="10" ShadowDepth="2" Direction="270" Opacity="0.15"/>
                                         </Border.Effect>
                                         <StackPanel>
-                                            <TextBlock Text="LINEPOS — SALES RECEIPT / INVOICE" Foreground="{StaticResource PaperInk}" FontSize="15" FontWeight="Bold"
+                                            <TextBlock x:Name="TxtA4Title" Text="LinePOS — SALES RECEIPT / INVOICE" Foreground="{StaticResource PaperInk}" FontSize="15" FontWeight="Bold"
                                                        HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,2"/>
-                                            <TextBlock Text="Thank you for shopping with us" Foreground="{StaticResource PaperMuted}" FontSize="11"
+                                            <TextBlock x:Name="TxtA4Subtitle" Text="Thank you for shopping with us" Foreground="{StaticResource PaperMuted}" FontSize="11"
                                                        HorizontalAlignment="Center" Margin="0,0,0,16"/>
 
                                             <DockPanel Margin="0,0,0,14">
@@ -185,6 +185,7 @@
                                             <StackPanel HorizontalAlignment="Right" Margin="0,0,0,24">
                                                 <TextBlock Text="TOTAL:" FontWeight="Bold" FontSize="11" Foreground="{StaticResource PaperMuted}" HorizontalAlignment="Right"/>
                                                 <TextBlock x:Name="TxtA4Total" Text="0.00" FontWeight="ExtraBold" FontSize="17" Foreground="{StaticResource PaperInk}" HorizontalAlignment="Right"/>
+                                                <TextBlock x:Name="TxtA4Tax" Visibility="Collapsed" FontSize="10" Foreground="{StaticResource PaperMuted}" HorizontalAlignment="Right" Margin="0,2,0,0"/>
                                             </StackPanel>
 
                                             <TextBlock Text="Goods delivered and received complete and in good condition."

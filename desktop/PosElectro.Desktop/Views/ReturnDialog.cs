@@ -95,7 +95,7 @@ public sealed class ReturnDialog : Window
             Grid.SetColumn(h, c); cols.Children.Add(h);
         }
         Head("PRODUCT", 0, HorizontalAlignment.Left); Head("QAYTARILADI", 1, HorizontalAlignment.Center);
-        Head("RETURN TO WAREHOUSE", 2, HorizontalAlignment.Left); Head("BRAK", 3, HorizontalAlignment.Center);
+        Head("RETURN TO WAREHOUSE", 2, HorizontalAlignment.Left); Head("DAMAGED", 3, HorizontalAlignment.Center);
         panel.Children.Add(cols);
 
         var warehouses = db.GetWarehouses();

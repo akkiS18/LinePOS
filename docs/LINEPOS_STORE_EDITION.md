@@ -10,7 +10,7 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 | Code | Separate fork (not a shared i18n codebase) |
 | Language | English UI |
 | Currency | One store currency chosen on first run ($, €, £, …). No USD rate / dual currency |
-| Tax | Simple sales tax / VAT % (prices with or without tax), shown on receipts and reports |
+| Tax | Simple sales tax / VAT %. v1: prices are tax-inclusive; receipts show "Incl. <tax> N%: amount" (sale/payment math unchanged) |
 | Phone sync | Hidden in v1 (Android app is Uzbek-only, not on Google Play) |
 | Licensing | Microsoft Store license: 30-day free trial, then $99.99 one-time |
 
@@ -26,16 +26,18 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 | 1 | Fork identity: data folder `%LOCALAPPDATA%\LinePOS`, title, Windows 10 SDK target | ✅ |
 | 2 | Store licensing (`Services/StoreLicenseService.cs`): trial chip "N days left · Buy", lock screen "Your free trial has ended → Buy LinePOS"; activation PIN, Firebase kill switch, Telegram contact removed | ✅ |
 | 3 | Phone sync hidden, local server not started (`Services/Edition.cs`) | ✅ |
-| 4 | Keyboard layout no longer forced to en-US | ✅ |
-| 5 | English UI — all screens, dialogs, messages | ⏳ |
-| 6 | Receipts, Excel export, stickers in English | ⏳ |
-| 7 | Single store currency + western number/date formats | ⏳ |
-| 8 | Sales tax / VAT % | ⏳ |
+| 4 | Keyboard layout no longer forced to en-US (also removed from MainWindow constructor) | ✅ |
+| 5 | English UI — all screens, dialogs, messages (scripted maps, 1 300+ strings) | ✅ |
+| 6 | Receipts (58 mm, A4, customer statement), Excel exports, stickers in English; shop name/address on receipt header; thermal code page PC850 | ✅ |
+| 7 | Store currency (`StoreCurrency`, `Cur`), cents everywhere, en-US culture, "d MMM yyyy" dates, smart number input (`Cur.Clean`), CBU USD rate + USD cost option off | ✅ |
+| 8 | Sales tax / VAT % (`StoreProfile`), first-run **Store setup** dialog (currency, store name, address, tax), Settings → Store setup | ✅ |
 | 9 | MSIX package (AppxManifest with the identity above, logos) | ⏳ |
 | 10 | Privacy policy page, Store listing text, screenshots | ⏳ |
 
 ## Open questions for the owner
+- Thermal printers now use code page PC850 (ESC t 2) for accented letters — test on a real Xprinter/Epson before release.
+- Tax added on top of prices (US style) is not in v1; only tax-inclusive breakdown.
 - Support email shown in the app: placeholder `support@linepos.app` (`MainViewModel.SupportEmail`) — replace with the real address.
 
 ## Last step
-**2026-11-15:** steps 1–4 done (fork created, Store license service + tests, sync hidden).
+**2026-11-15:** steps 1–8 done. 82 tests pass. Offscreen render check of Register, Inventory, Credit, Reports, Store setup.

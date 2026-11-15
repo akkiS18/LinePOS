@@ -207,11 +207,11 @@
             <DockPanel Margin="0,0,0,12">
                 <!-- O'ng: kurs, Excel, yangilash -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Top">
-                    <Button Command="{Binding RefreshUsdRateCommand}" Style="{StaticResource ToolBtn}" FontSize="13" FontWeight="Normal"
+                    <Button Command="{Binding RefreshUsdRateCommand}" Style="{StaticResource ToolBtn}" FontSize="13" FontWeight="Normal" Visibility="Collapsed"
                             Foreground="{DynamicResource Ink2}" ToolTip="Refresh exchange rate">
                         <TextBlock Text="{Binding UsdRateText}"/>
                     </Button>
-                    <Button Command="{Binding ExecuteExportCommand}" Style="{StaticResource ToolBtn}" Padding="14,0" Margin="8,0,0,0"
+                    <Button Command="{Binding ExecuteExportCommand}" Style="{StaticResource ToolBtn}" Padding="14,0" Margin="0,0,0,0"
                             BorderBrush="{DynamicResource LineStrong}" ToolTip="Export this report to an Excel file">
                         <StackPanel Orientation="Horizontal">
                             <Viewbox Width="17" Height="17" Margin="0,0,8,0">

@@ -77,6 +77,21 @@ namespace PosElectro.Desktop.ViewModels
         private bool _isCardTaxModalOpen;
         private string _cardTaxRateInput = "1.8";
         private string _cardTaxErrorMessage = string.Empty;
+        public ICommand OpenStoreSetupCommand { get; }
+
+        /// <summary>Store setup (currency, receipt header, sales tax). Mandatory on first run.</summary>
+        public void OpenStoreSetup(bool firstRun)
+        {
+            var before = Services.StoreCurrency.Current.Code;
+            var dlg = new Views.StoreSetupDialog(firstRun) { Owner = System.Windows.Application.Current?.MainWindow };
+            if (dlg.ShowDialog() != true) return;
+            if (!firstRun && before != Services.StoreCurrency.Current.Code)
+            {
+                System.Windows.MessageBox.Show("The new currency is saved. Restart LinePOS to show it on every screen.",
+                    "Store setup", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+        }
+
         public ICommand OpenCardTaxModalCommand { get; }
         public ICommand CloseCardTaxModalCommand { get; }
         public ICommand SaveCardTaxCommand { get; }
@@ -98,6 +113,7 @@ namespace PosElectro.Desktop.ViewModels
             Services.ThemeManager.Initialize(Database);
             Services.AdminGate.Current.Initialize(Database);
             Services.StoreCurrency.Current.Initialize(Database);
+            Services.StoreProfile.Current.Initialize(Database);
             ProductService = new ProductService(Database);
             CurrencyService = new CurrencyService(Database);
             ScannerService = new BarcodeScannerService();
@@ -212,6 +228,7 @@ namespace PosElectro.Desktop.ViewModels
             OpenContactModalCommand = new RelayCommand(() => IsContactModalOpen = true);
             CloseContactModalCommand = new RelayCommand(() => IsContactModalOpen = false);
 
+            OpenStoreSetupCommand = new RelayCommand(() => OpenStoreSetup(firstRun: false));
             OpenCardTaxModalCommand = new RelayCommand(() =>
             {
                 if (!Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to change the card fee.")) return;
@@ -228,7 +245,7 @@ namespace PosElectro.Desktop.ViewModels
 
             SaveCardTaxCommand = new RelayCommand(() =>
             {
-                var raw = (CardTaxRateInput ?? string.Empty).Replace(" ", "").Replace("\u00A0", "").Replace(',', '.').Trim();
+                var raw = Cur.Clean(CardTaxRateInput);
                 if (double.TryParse(raw, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var rate) && rate >= 0 && rate <= 100)
                 {
                     rate = Math.Round(rate, 2);

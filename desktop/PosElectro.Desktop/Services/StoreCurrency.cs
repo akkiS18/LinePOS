@@ -116,6 +116,18 @@ namespace PosElectro.Desktop.Services
         public double Round(double amount) =>
             (double)Math.Round((decimal)amount, Decimals, MidpointRounding.AwayFromZero);
 
+        /// <summary>Text for an input box: "8.99" / "1250" (no grouping, invariant dot, currency precision).</summary>
+        public string Input(double amount) =>
+            Round(amount).ToString(Decimals == 0 ? "0" : "0.##", CultureInfo.InvariantCulture);
+
+        /// <summary>Half of the smallest unit: amounts closer than this are treated as equal.</summary>
+        public double Epsilon => Decimals == 0 ? 0.5 : 0.005;
+
+        /// <summary>Banknote steps for the "cash given" quick buttons (5, 10, 20, 50, 100 …).</summary>
+        public double[] CashSteps => Decimals == 0
+            ? new[] { 500.0, 1000.0, 5000.0, 10000.0 }
+            : new[] { 5.0, 10.0, 20.0, 50.0, 100.0 };
+
         private void Raise()
         {
             // XAML labels use {DynamicResource CurCode} / {DynamicResource CurSymbol}.

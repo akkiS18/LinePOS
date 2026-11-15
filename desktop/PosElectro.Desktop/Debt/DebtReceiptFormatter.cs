@@ -6,11 +6,19 @@ namespace PosElectro.Desktop.Debt;
 
 public static class DebtReceiptFormatter
 {
+    private static string Center(string text, int width = 32)
+    {
+        text = (text ?? string.Empty).Trim();
+        if (text.Length >= width) return text.Substring(0, width);
+        return new string(' ', (width - text.Length) / 2) + text;
+    }
+
     public static string BuildReceiptText(Sale sale)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("             LINEPOS            ");
-        sb.AppendLine("           Thank you!           ");
+        var profile = Services.StoreProfile.Current;
+        sb.AppendLine(Center(profile.HeaderName));
+        sb.AppendLine(Center(string.IsNullOrWhiteSpace(profile.Address) ? "Thank you!" : profile.Address));
         sb.AppendLine("--------------------------------");
         sb.AppendLine($"Receipt: #{sale.ReceiptNumber}");
         if (!string.IsNullOrEmpty(sale.OriginalReceiptNumber)) sb.AppendLine($"Original receipt: {sale.OriginalReceiptNumber}");
@@ -27,7 +35,7 @@ public static class DebtReceiptFormatter
             sb.AppendLine(name);
 
             string qtyStr = $"{item.Quantity:0.##}";
-            string totalStr = $"{item.TotalPrice:N0}";
+            string totalStr = Cur.N(item.TotalPrice);
             string lineLeft = $"  {Cur.N(item.PriceAtSale)} x {qtyStr}";
             string lineRight = totalStr;
 
@@ -37,7 +45,7 @@ public static class DebtReceiptFormatter
         }
 
         sb.AppendLine("--------------------------------");
-        string totalTitle = "JAMI:";
+        string totalTitle = "TOTAL:";
         string totalVal = $"{Cur.F(sale.TotalAmount)}";
         int totalSpace = 32 - totalTitle.Length - totalVal.Length;
         if (totalSpace < 1) totalSpace = 1;
@@ -65,8 +73,8 @@ public static class DebtReceiptFormatter
     public static string BuildCustomerStatementText(DebtCustomerDetailDto customer)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("             LINEPOS            ");
-        sb.AppendLine("     CUSTOMER STATEMENT         ");
+        sb.AppendLine(Center(Services.StoreProfile.Current.HeaderName));
+        sb.AppendLine(Center("CUSTOMER STATEMENT"));
         sb.AppendLine("--------------------------------");
         sb.AppendLine($"Customer: {customer.Customer.Name}");
         if (!string.IsNullOrWhiteSpace(customer.Customer.Phone)) sb.AppendLine($"Tel: {customer.Customer.Phone}");

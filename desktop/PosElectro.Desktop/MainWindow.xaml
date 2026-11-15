@@ -305,6 +305,20 @@
                                         <TextBlock Grid.Column="1" Text="Inventory report (Excel)" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
+                                <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenStoreSetupCommand}" Click="SettingsMenuItem_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                            <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M3 9l1.5-5h15L21 9 M3 9h18v2a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z M5 12v8h14v-8 M10 20v-5h4v5"/>
+                                        </Viewbox>
+                                        <TextBlock Grid.Column="1" Text="Store setup" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="2" Text="{DynamicResource CurCode}" FontSize="13" Foreground="{DynamicResource Ink2}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Button>
                                 <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenCardTaxModalCommand}" Click="SettingsMenuItem_Click">
                                     <Grid>
                                         <Grid.ColumnDefinitions>

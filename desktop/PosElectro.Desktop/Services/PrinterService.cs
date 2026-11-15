@@ -208,13 +208,16 @@ namespace PosElectro.Desktop.Services
         /// </summary>
         public static string FormatMoney(double amount)
         {
-            return amount.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
+            return Cur.N(amount);
         }
 
         public static string FormatMoney(decimal amount)
         {
-            return amount.ToString("#,##0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ');
+            return Cur.N((double)amount);
         }
+
+        private static string Fit(string text, int width) =>
+            string.IsNullOrEmpty(text) || text.Length <= width ? text ?? string.Empty : text.Substring(0, width);
 
         private static string CenterText(string text, int width)
         {
@@ -297,8 +300,9 @@ namespace PosElectro.Desktop.Services
             var lines = new List<string>();
 
             // Markazlashtirilgan sarlavha (32 belgi)
-            lines.Add(CenterText("LINEPOS", 32));
-            lines.Add(CenterText("Thank you!", 32));
+            var profile = StoreProfile.Current;
+            lines.Add(CenterText(Fit(profile.HeaderName, 32), 32));
+            lines.Add(CenterText(Fit(string.IsNullOrWhiteSpace(profile.Address) ? "Thank you!" : profile.Address, 32), 32));
             lines.Add(new string('-', 32));
 
             // Chek ma'lumotlari (Chek ID qanchalik uzun bo'lmasin, qirqilmaydi va pastki qatordan davom etadi)
@@ -368,9 +372,9 @@ namespace PosElectro.Desktop.Services
 
             lines.Add(new string('-', 32));
 
-            // Jami summa: "JAMI:" chapda, "275 000 so'm" o'ngda
-            string totalTitle = "JAMI:";
-            string totalVal = $"{FormatMoney(sale.TotalAmount)}";
+            // Total: "TOTAL:" on the left, "275.00 USD" on the right
+            string totalTitle = "TOTAL:";
+            string totalVal = $"{FormatMoney(sale.TotalAmount)} {Cur.Code}";
             int totalSpace = 32 - totalTitle.Length - totalVal.Length;
             if (totalSpace < 1)
             {
@@ -380,6 +384,14 @@ namespace PosElectro.Desktop.Services
             else
             {
                 lines.Add(totalTitle + new string(' ', totalSpace) + totalVal);
+            }
+
+            // Tax included in the prices (shown for information only)
+            if (StoreProfile.Current.HasTax && sale.PaymentType != PaymentType.BRAK)
+            {
+                string taxVal = FormatMoney(StoreProfile.Current.IncludedTax(sale.TotalAmount));
+                string taxTitle = Fit(StoreProfile.Current.TaxLabel + ":", 31 - taxVal.Length);
+                lines.Add(taxTitle + new string(' ', Math.Max(1, 32 - taxTitle.Length - taxVal.Length)) + taxVal);
             }
 
             // Agar aralash to'lov bo'lsa
@@ -432,7 +444,7 @@ namespace PosElectro.Desktop.Services
             using var ms = new MemoryStream();
             using var bw = new BinaryWriter(ms);
             bw.Write(new byte[] { 0x1B, 0x40 });
-            bw.Write(new byte[] { 0x1B, 0x74, 17 });
+            bw.Write(new byte[] { 0x1B, 0x74, 2 });
             WriteCp866(bw, text);
             bw.Write(new byte[] { 0x1D, 0x56, 0x42, 0x00 });
             byte[] bytes = ms.ToArray();
@@ -450,7 +462,7 @@ namespace PosElectro.Desktop.Services
             bw.Write(new byte[] { 0x1B, 0x40 });
 
             // Kodirovka: PC866 (Kirill/Lotin uchun)
-            bw.Write(new byte[] { 0x1B, 0x74, 17 });
+            bw.Write(new byte[] { 0x1B, 0x74, 2 });
 
             var lines = BuildReceiptLines(sale);
 
@@ -473,7 +485,7 @@ namespace PosElectro.Desktop.Services
                     WriteCp866(bw, line.Trim() + "\n");
                     bw.Write(new byte[] { 0x1B, 0x61, 0x00 }); // Chapga qaytarish
                 }
-                else if (line.StartsWith("JAMI:"))
+                else if (line.StartsWith("TOTAL:"))
                 {
                     bw.Write(new byte[] { 0x1B, 0x61, 0x00 }); // Chapga
                     bw.Write(new byte[] { 0x1B, 0x45, 0x01 }); // Qalin (Bold on)
@@ -550,7 +562,7 @@ namespace PosElectro.Desktop.Services
             lines.Add("Notes: _______________________");
             lines.Add("         _______________________");
             lines.Add(new string('-', 32));
-            lines.Add(CenterText("LINEPOS", 32));
+            lines.Add(CenterText(Fit(StoreProfile.Current.HeaderName, 32), 32));
 
             return lines;
         }
@@ -561,7 +573,7 @@ namespace PosElectro.Desktop.Services
             using var bw = new BinaryWriter(ms);
 
             bw.Write(new byte[] { 0x1B, 0x40 }); // ESC @ - Init
-            bw.Write(new byte[] { 0x1B, 0x74, 17 }); // PC866
+            bw.Write(new byte[] { 0x1B, 0x74, 2 }); // PC866
 
             var lines = BuildReorderReceiptLines(items);
 
@@ -612,13 +624,27 @@ namespace PosElectro.Desktop.Services
                 .Replace("o‘", "o'").Replace("O‘", "O'")
                 .Replace("g‘", "g'").Replace("G‘", "G'")
                 .Replace("ʻ", "'").Replace("’", "'").Replace("‘", "'").Replace("`", "'")
-                .Replace("“", "\"").Replace("”", "\"");
+                .Replace("“", "\"").Replace("”", "\"")
+                .Replace("—", "-").Replace("–", "-").Replace("−", "-").Replace("×", "x").Replace("…", "...");
+
+            // Currency symbols missing from the printer code page (e.g. €, ₹) print as the ISO code.
+            var sym = StoreCurrency.Current.Symbol;
+            if (!string.IsNullOrEmpty(sym) && normalized.Contains(sym))
+            {
+                try
+                {
+                    var enc = Encoding.GetEncoding(850);
+                    if (enc.GetString(enc.GetBytes(sym)) != sym) normalized = normalized.Replace(sym, StoreCurrency.Current.Code + " ");
+                }
+                catch { }
+            }
 
             byte[] b;
             try
             {
-                Encoding cp866 = Encoding.GetEncoding(866);
-                b = cp866.GetBytes(normalized);
+                // PC850 (Western European): accented Latin letters print correctly (ESC t 2 selects it).
+                Encoding pc850 = Encoding.GetEncoding(850);
+                b = pc850.GetBytes(normalized);
             }
             catch
             {
@@ -684,7 +710,7 @@ namespace PosElectro.Desktop.Services
             };
 
             // 1. Sarlavha
-            var titlePara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("LINEPOS — SALES RECEIPT / INVOICE"))
+            var titlePara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(StoreProfile.Current.HeaderName + " — SALES RECEIPT / INVOICE"))
             {
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
@@ -694,7 +720,7 @@ namespace PosElectro.Desktop.Services
             };
             doc.Blocks.Add(titlePara);
 
-            var subPara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Thank you for your business"))
+            var subPara = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(string.IsNullOrWhiteSpace(StoreProfile.Current.Address) ? "Thank you for your business" : StoreProfile.Current.Address))
             {
                 FontSize = 11,
                 Foreground = Brushes.Gray,
@@ -807,6 +833,19 @@ namespace PosElectro.Desktop.Services
                 Foreground = new SolidColorBrush(Color.FromRgb(16, 185, 129))
             });
             doc.Blocks.Add(summaryPara);
+
+            if (StoreProfile.Current.HasTax && sale.PaymentType != PaymentType.BRAK)
+            {
+                summaryPara.Margin = new Thickness(0, 0, 0, 4);
+                doc.Blocks.Add(new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run(
+                    $"{StoreProfile.Current.TaxLabel}: {Cur.F(StoreProfile.Current.IncludedTax(sale.TotalAmount))}"))
+                {
+                    TextAlignment = TextAlignment.Right,
+                    FontSize = 11,
+                    Foreground = Brushes.Gray,
+                    Margin = new Thickness(0, 0, 0, 30)
+                });
+            }
 
             // 5. Imzo va qabul qilish bloki
             var signPara = new System.Windows.Documents.Paragraph

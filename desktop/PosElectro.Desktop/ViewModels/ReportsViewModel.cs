@@ -461,12 +461,12 @@ namespace PosElectro.Desktop.ViewModels
         public async void RefreshUsdRate()
         {
             IsRefreshingRate = true;
-            StatusMessage = "Markaziy bankdan kurs yuklanmoqda...";
+            StatusMessage = "Loading exchange rate...";
             var (success, rate, msg) = await _currencyService.FetchLatestUsdRateAsync();
             IsRefreshingRate = false;
             StatusMessage = msg;
 
-            MessageBox.Show(msg, "Dollar Kursi (CBU)", MessageBoxButton.OK,
+            MessageBox.Show(msg, "Exchange rate", MessageBoxButton.OK,
                 success ? MessageBoxImage.Information : MessageBoxImage.Warning);
 
             RecalculateSummary();
@@ -566,7 +566,7 @@ namespace PosElectro.Desktop.ViewModels
         public double ChartPlotHeight => 108;
         public IReadOnlyList<HourBar> HourBars { get; private set; } = Array.Empty<HourBar>();
         public IReadOnlyList<string> ChartAxisLabels { get; private set; } = new[] { "3", "2", "1" };
-        public string ChartUnitText { get; private set; } = "thousands";
+        public string ChartUnitText { get; private set; } = string.Empty;
         public IReadOnlyList<TopProduct> TopProducts { get; private set; } = Array.Empty<TopProduct>();
         public bool HasTopProducts => TopProducts.Count > 0;
         public string SalesSubText { get; private set; } = string.Empty;
@@ -581,8 +581,8 @@ namespace PosElectro.Desktop.ViewModels
             int from = 9, to = 20;
             if (byHour.Count > 0) { from = Math.Min(from, byHour.Keys.Min()); to = Math.Max(to, byHour.Keys.Max()); }
             double max = byHour.Count > 0 ? byHour.Values.Max() : 0;
-            double unit = max >= 1_000_000 ? 1_000_000 : 1_000;
-            ChartUnitText = unit >= 1_000_000 ? "millions" : "thousands";
+            double unit = max >= 1_000_000 ? 1_000_000 : max >= 10_000 ? 1_000 : 1;
+            ChartUnitText = unit >= 1_000_000 ? "millions, " + Cur.Code : unit >= 1_000 ? "thousands, " + Cur.Code : Cur.Code;
             double rawStep = max / unit / 3.0;
             double step = 1;
             if (rawStep > 0)
@@ -613,7 +613,7 @@ namespace PosElectro.Desktop.ViewModels
                 .Select(g => new { Name = g.Key, Sum = g.Sum(x => x.TotalPrice) })
                 .Where(x => x.Sum > 0).OrderByDescending(x => x.Sum).Take(5).ToList();
             double topMax = tops.Count > 0 ? tops[0].Sum : 0;
-            TopProducts = tops.Select(x => new TopProduct(x.Name, $"{x.Sum:N0}", topMax > 0 ? x.Sum / topMax : 0)).ToList();
+            TopProducts = tops.Select(x => new TopProduct(x.Name, Cur.F(x.Sum), topMax > 0 ? x.Sum / topMax : 0)).ToList();
 
             // KPI kartalari ostidagi izohlar
             int returns = lines.Where(i => i.IsReturn).Select(i => i.SaleId).Distinct().Count();

@@ -263,7 +263,7 @@ public class DebtsViewModel : ViewModelBase
             {
                 if (value != null && value.BalanceMinor > 0)
                 {
-                    PaymentAmountInput = (value.BalanceMinor / 100.0).ToString("0", CultureInfo.InvariantCulture);
+                    PaymentAmountInput = Cur.In(value.BalanceMinor / 100.0);
                 }
                 UpdateAllocationPreview();
             }
@@ -635,7 +635,7 @@ public class DebtsViewModel : ViewModelBase
             }
         }
 
-        PaymentAmountInput = (SelectedCustomer.BalanceMinor / 100.0).ToString("0", CultureInfo.InvariantCulture);
+        PaymentAmountInput = Cur.In(SelectedCustomer.BalanceMinor / 100.0);
         RecalculatePaymentInputs();
         UpdateAllocationPreview();
 
@@ -649,19 +649,19 @@ public class DebtsViewModel : ViewModelBase
         {
             if (PaymentType == 0) // Naqd
             {
-                _paymentCashInput = total.ToString("0", CultureInfo.InvariantCulture);
+                _paymentCashInput = Cur.In(total);
                 _paymentCardInput = "0";
             }
             else if (PaymentType == 1) // Karta
             {
                 _paymentCashInput = "0";
-                _paymentCardInput = total.ToString("0", CultureInfo.InvariantCulture);
+                _paymentCardInput = Cur.In(total);
             }
             else // Split
             {
-                var half = Math.Round(total / 2.0);
-                _paymentCashInput = half.ToString("0", CultureInfo.InvariantCulture);
-                _paymentCardInput = (total - half).ToString("0", CultureInfo.InvariantCulture);
+                var half = Cur.R(total / 2.0);
+                _paymentCashInput = Cur.In(half);
+                _paymentCardInput = Cur.In(total - half);
             }
         }
         else
@@ -678,14 +678,14 @@ public class DebtsViewModel : ViewModelBase
         double.TryParse(CleanNumber(PaymentCashInput), NumberStyles.Any, CultureInfo.InvariantCulture, out var cash);
         double.TryParse(CleanNumber(PaymentCardInput), NumberStyles.Any, CultureInfo.InvariantCulture, out var card);
         var total = Math.Max(0, cash) + Math.Max(0, card);
-        _paymentAmountInput = total.ToString("0", CultureInfo.InvariantCulture);
+        _paymentAmountInput = Cur.In(total);
         OnPropertyChanged(nameof(PaymentAmountInput));
         UpdateAllocationPreview();
     }
 
     private static string CleanNumber(string? s)
     {
-        return (s ?? "").Replace(" ", "").Replace("\u00A0", "").Replace(',', '.').Trim();
+        return Cur.Clean(s);
     }
 
     private void UpdateAllocationPreview()
@@ -815,7 +815,7 @@ public class DebtsViewModel : ViewModelBase
 
         var maxRefund = Math.Abs(creditAccount.BalanceMinor) / 100.0;
         RefundCreditMaxAmountText = $"Maximum refund: {Cur.F(maxRefund)} ({creditAccount.ReceiptNumber})";
-        RefundCreditCashInput = maxRefund.ToString("0", CultureInfo.InvariantCulture);
+        RefundCreditCashInput = Cur.In(maxRefund);
         RefundCreditCardInput = "0";
         RefundCreditErrorMessage = string.Empty;
         IsRefundCreditModalOpen = true;

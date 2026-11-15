@@ -1347,9 +1347,9 @@
                             <Button Style="{StaticResource ChoiceChip}" Height="40" Margin="0,0,8,6" Content="−3%"
                                     Command="{Binding EditApplyDiscountCommand}" CommandParameter="p3"
                                     Tag="{Binding EditActiveDiscount, Converter={StaticResource EqualsConverter}, ConverterParameter=p3}"/>
-                            <Button Style="{StaticResource ChoiceChip}" Height="40" Margin="0,0,8,6" Content="−5 000"
-                                    Command="{Binding EditApplyDiscountCommand}" CommandParameter="m5000"
-                                    Tag="{Binding EditActiveDiscount, Converter={StaticResource EqualsConverter}, ConverterParameter=m5000}"/>
+                            <Button Style="{StaticResource ChoiceChip}" Height="40" Margin="0,0,8,6" Content="−5%"
+                                    Command="{Binding EditApplyDiscountCommand}" CommandParameter="p5"
+                                    Tag="{Binding EditActiveDiscount, Converter={StaticResource EqualsConverter}, ConverterParameter=p5}"/>
                             <Button Style="{StaticResource ChoiceChip}" Height="40" Margin="0,0,8,6" Content="−10%"
                                     Command="{Binding EditApplyDiscountCommand}" CommandParameter="p10"
                                     Tag="{Binding EditActiveDiscount, Converter={StaticResource EqualsConverter}, ConverterParameter=p10}"/>

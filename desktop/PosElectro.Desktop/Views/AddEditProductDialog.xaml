@@ -57,9 +57,9 @@
                     <StackPanel Grid.Column="0" Margin="0,0,6,0">
                         <Grid Margin="0,0,0,6">
                             <TextBlock x:Name="LblCostTitle" Text="Cost *" Foreground="{DynamicResource Ink2}" FontSize="12" VerticalAlignment="Center"/>
-                            <Border Background="{DynamicResource Bg}" CornerRadius="6" Padding="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" HorizontalAlignment="Right">
+                            <Border Visibility="Collapsed" Background="{DynamicResource Bg}" CornerRadius="6" Padding="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" HorizontalAlignment="Right">
                                 <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="RbCostUzs" Content="🇺🇿 SO'M" IsChecked="True" Style="{StaticResource CurrencySegmentRadio}" Checked="RbCostCurrency_Changed"/>
+                                    <RadioButton x:Name="RbCostUzs" Content="{DynamicResource CurCode}" IsChecked="True" Style="{StaticResource CurrencySegmentRadio}" Checked="RbCostCurrency_Changed"/>
                                     <RadioButton x:Name="RbCostUsd" Content="💵 USD ($)" Style="{StaticResource CurrencySegmentRadio}" Checked="RbCostCurrency_Changed"/>
                                 </StackPanel>
                             </Border>

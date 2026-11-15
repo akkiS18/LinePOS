@@ -53,6 +53,14 @@ namespace PosElectro.Desktop.Views
             TxtA4Date.Text = $"Date: {_sale.CreatedDateTime:d MMM yyyy HH:mm}";
             TxtA4Payment.Text = $"Payment: {_sale.PaymentTypeDisplay}";
             TxtA4Total.Text = $"{Cur.F(_sale.TotalAmount)}";
+            var profile = Services.StoreProfile.Current;
+            TxtA4Title.Text = profile.HeaderName + " — SALES RECEIPT / INVOICE";
+            if (!string.IsNullOrWhiteSpace(profile.Address)) TxtA4Subtitle.Text = profile.Address;
+            if (profile.HasTax && _sale.PaymentType != Models.PaymentType.BRAK)
+            {
+                TxtA4Tax.Text = $"{profile.TaxLabel}: {Cur.F(profile.IncludedTax(_sale.TotalAmount))}";
+                TxtA4Tax.Visibility = Visibility.Visible;
+            }
 
             int idx = 1;
             var rows = new List<A4PreviewItemRow>();
@@ -63,8 +71,8 @@ namespace PosElectro.Desktop.Views
                     IndexDisplay = idx++,
                     ProductName = item.ProductName,
                     QuantityDisplay = $"{item.Quantity:0.##}",
-                    PriceDisplay = $"{item.PriceAtSale:N0}",
-                    TotalDisplay = $"{item.TotalPrice:N0}"
+                    PriceDisplay = Cur.N(item.PriceAtSale),
+                    TotalDisplay = Cur.N(item.TotalPrice)
                 });
             }
             GridA4Items.ItemsSource = rows;

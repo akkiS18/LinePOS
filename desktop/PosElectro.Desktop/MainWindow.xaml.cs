@@ -18,7 +18,6 @@ namespace PosElectro.Desktop
         {
             InitializeComponent();
             Services.WindowStyleHelper.ApplyDarkTheme(this);
-            Services.KeyboardLayoutHelper.ForceEnglishLayout();
             _viewModel = new MainViewModel();
             if (Data.DatabaseContext.IsTestEnvironment)
             {
@@ -26,6 +25,12 @@ namespace PosElectro.Desktop
             }
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
             DataContext = _viewModel;
+            ContentRendered += (_, _) =>
+            {
+                // First run: the store currency must be chosen before the first sale.
+                if (!Services.StoreCurrency.Current.IsConfigured && !Data.DatabaseContext.IsTestEnvironment)
+                    _viewModel.OpenStoreSetup(firstRun: true);
+            };
         }
 
         // Menyuni ⚙ tugmasining o'ng chetiga tekislaydi (Windows'ning "menyu tekislash" sozlamasidan qat'i nazar)
