@@ -112,7 +112,7 @@ namespace PosElectro.Desktop.Views
 
                     var imagesDir = Path.Combine(
                         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "PosElectro",
+                        "LinePOS",
                         "ProductImages");
 
                     if (!Directory.Exists(imagesDir))

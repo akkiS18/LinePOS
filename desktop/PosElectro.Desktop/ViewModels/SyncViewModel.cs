@@ -187,7 +187,8 @@ namespace PosElectro.Desktop.ViewModels
             };
 
             RefreshStats();
-            StartServer();
+            // LinePOS: phone sync is off in v1 (no local server, no open network port).
+            if (Services.Edition.PhoneSyncEnabled) StartServer();
         }
 
         public string ServerIp

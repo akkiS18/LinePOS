@@ -44,54 +44,8 @@ namespace PosElectro.Desktop
             SettingsToggle.IsChecked = false;
         }
 
-        private bool _isUpdatingPin;
-
         private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(MainViewModel.PinInputText))
-            {
-                if (_isUpdatingPin) return;
-                _isUpdatingPin = true;
-                string newPin = _viewModel.PinInputText ?? string.Empty;
-                if (PinPasswordBox != null && PinPasswordBox.Password != newPin)
-                    PinPasswordBox.Password = newPin;
-                if (PinTextBox != null && PinTextBox.Text != newPin)
-                    PinTextBox.Text = newPin;
-                _isUpdatingPin = false;
-            }
-            else if (e.PropertyName == nameof(MainViewModel.IsPinModalOpen))
-            {
-                if (_viewModel.IsPinModalOpen)
-                {
-                    Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (_viewModel.IsPinVisible)
-                        {
-                            PinTextBox?.Focus();
-                            PinTextBox?.SelectAll();
-                        }
-                        else
-                        {
-                            PinPasswordBox?.Focus();
-                        }
-                    }));
-                }
-            }
-            else if (e.PropertyName == nameof(MainViewModel.IsPinVisible))
-            {
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (_viewModel.IsPinVisible)
-                    {
-                        PinTextBox?.Focus();
-                        if (PinTextBox != null) PinTextBox.CaretIndex = PinTextBox.Text.Length;
-                    }
-                    else
-                    {
-                        PinPasswordBox?.Focus();
-                    }
-                }));
-            }
         }
 
         /// <summary>Karta solig'i oynasidagi tayyor foiz tugmalari: maydonga qiymat yozadi (saqlash — "Saqlash" tugmasida).</summary>
@@ -100,39 +54,9 @@ namespace PosElectro.Desktop
             if (sender is Button b && b.Tag is string v) _viewModel.CardTaxRateInput = v;
         }
 
-        private void PinPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
-        {
-            if (_isUpdatingPin) return;
-            _isUpdatingPin = true;
-            if (_viewModel != null)
-            {
-                _viewModel.PinInputText = PinPasswordBox.Password;
-                if (PinTextBox != null && PinTextBox.Text != PinPasswordBox.Password)
-                {
-                    PinTextBox.Text = PinPasswordBox.Password;
-                }
-            }
-            _isUpdatingPin = false;
-        }
-
-        private void PinTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_isUpdatingPin) return;
-            _isUpdatingPin = true;
-            if (_viewModel != null)
-            {
-                _viewModel.PinInputText = PinTextBox.Text;
-                if (PinPasswordBox != null && PinPasswordBox.Password != PinTextBox.Text)
-                {
-                    PinPasswordBox.Password = PinTextBox.Text;
-                }
-            }
-            _isUpdatingPin = false;
-        }
-
         private void Window_Activated(object? sender, EventArgs e)
         {
-            Services.KeyboardLayoutHelper.ForceEnglishLayout();
+            // LinePOS: the keyboard layout is the user's own choice (QWERTZ, AZERTY, ...) — never force en-US.
         }
 
         private void Window_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -198,23 +122,6 @@ namespace PosElectro.Desktop
                 if (e.Key == Key.Escape || e.Key == Key.Enter)
                 {
                     _viewModel.CloseImagePreviewCommand.Execute(null);
-                    e.Handled = true;
-                    return;
-                }
-            }
-
-            // Global modallar (PIN aktivatsiya, Dasturchi bilan aloqa, Karta solig'i)
-            if (_viewModel.IsPinModalOpen)
-            {
-                if (e.Key == Key.Escape)
-                {
-                    _viewModel.ClosePinModalCommand.Execute(null);
-                    e.Handled = true;
-                    return;
-                }
-                else if (e.Key == Key.Enter)
-                {
-                    _viewModel.SubmitPinCommand.Execute(null);
                     e.Handled = true;
                     return;
                 }
@@ -307,7 +214,6 @@ namespace PosElectro.Desktop
         {
             base.OnClosing(e);
             _viewModel.SyncServer.Stop();
-            _viewModel.LicensingService.Dispose();
         }
     }
 }

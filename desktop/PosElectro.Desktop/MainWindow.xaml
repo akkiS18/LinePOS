@@ -7,7 +7,7 @@
         xmlns:vm="clr-namespace:PosElectro.Desktop.ViewModels"
         xmlns:services="clr-namespace:PosElectro.Desktop.Services"
         mc:Ignorable="d"
-        Title="Line kassa" 
+        Title="LinePOS" 
         Icon="Assets/app_logo.png"
         Height="750" Width="1200" MinHeight="650" MinWidth="1000"
         WindowStartupLocation="CenterScreen"
@@ -150,7 +150,7 @@
 
                 <!-- Logotip: Line kassa belgisi (yozuvsiz) -->
                 <Image Grid.Column="0" Source="Assets/app_logo.png" Width="34" Height="34" VerticalAlignment="Center" Margin="0,0,24,0"
-                       RenderOptions.BitmapScalingMode="HighQuality" ToolTip="Line kassa"/>
+                       RenderOptions.BitmapScalingMode="HighQuality" ToolTip="LinePOS"/>
 
                 <!-- Bo'limlar -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -186,8 +186,9 @@
                             <TextBlock Text="Hisobotlar" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <!-- LinePOS v1: phone sync hidden (Services/Edition.PhoneSyncEnabled) -->
                     <Button Style="{StaticResource NavTab}" Command="{Binding NavigateSyncCommand}" Tag="{Binding IsSyncSelected}"
-                            ToolTip="{Binding LiveSyncStatusText}">
+                            ToolTip="{Binding LiveSyncStatusText}" Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                 <Path Style="{StaticResource NavIc}" Data="M5 12.55a11 11 0 0 1 14 0 M8.5 16.1a6 6 0 0 1 7 0 M2 8.82a15 15 0 0 1 20 0 M12 20h.01"/>
@@ -231,6 +232,25 @@
 
                 <!-- O'ng tomon: soat va sozlamalar menyusi -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Free trial: days left + Buy (Microsoft Store) -->
+                    <Button Command="{Binding BuyCommand}" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Buy the full version in the Microsoft Store"
+                            Visibility="{Binding IsTrial, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="8" Padding="12,0" Height="36">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding TrialBannerText}" Foreground="{DynamicResource AccentInk}" FontSize="13" VerticalAlignment="Center"/>
+                                        <TextBlock Text="  ·  Buy" Foreground="{DynamicResource AccentInk}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                     <TextBlock Text="{Binding ClockText}" FontSize="13" Foreground="{DynamicResource Ink2}" Margin="8,0,16,0" VerticalAlignment="Center"/>
                 <Grid VerticalAlignment="Center">
                     <ToggleButton x:Name="SettingsToggle" Style="{StaticResource GearButton}" ToolTip="Sozlamalar" AutomationProperties.Name="Sozlamalar">
@@ -399,15 +419,11 @@
             </Grid.Resources>
 
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <!-- Brend (logoga 3 marta tez bosish — yashirin amal, o'zgarmagan) -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,18">
-                    <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Surface}" Cursor="Hand" ClipToBounds="True">
-                        <Border.InputBindings>
-                            <MouseBinding Gesture="LeftClick" Command="{Binding LogoClickCommand}"/>
-                        </Border.InputBindings>
+                    <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Surface}" ClipToBounds="True">
                         <Image Source="Assets/app_logo.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality"/>
                     </Border>
-                    <TextBlock Text="Line kassa" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    <TextBlock Text="LinePOS" FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
                 </StackPanel>
 
                 <Border Width="540" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="20" Padding="40,32,40,26">
@@ -420,152 +436,55 @@
                                 <Path Style="{StaticResource Ic}" Stroke="{DynamicResource AccentInk}" Data="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4"/>
                             </Viewbox>
                         </Border>
-                        <TextBlock Text="Dastur yopiq" FontSize="22" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-                        <TextBlock Text="Ishga tushirish uchun dasturchi bergan aktivatsiya parolini kiriting yoki dasturchi telefondan masofadan ruxsat bersin."
-                                   Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" MaxWidth="400" Margin="0,14,0,0"/>
+                        <TextBlock Text="Your free trial has ended" FontSize="22" FontWeight="ExtraBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0"/>
+                        <TextBlock Text="Thanks for trying LinePOS. Buy the full version to keep selling. Your products, sales and customers are safe on this PC and will be right where you left them."
+                                   Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" MaxWidth="420" Margin="0,14,0,0"/>
 
-                        <!-- Qurilma ma'lumotlari -->
-                        <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Margin="0,14,0,0">
+                        <Border Background="{DynamicResource Surface2}" CornerRadius="12" Padding="16,12" Margin="0,18,0,0">
                             <StackPanel>
-                                <Border Padding="14,10" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,0,1">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Left" Text="Model" Foreground="{DynamicResource Ink3}" Margin="0,0,12,0"/>
-                                        <TextBlock Text="{Binding DeviceModel}" FontWeight="SemiBold" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceModel}"/>
-                                    </DockPanel>
-                                </Border>
-                                <DockPanel Margin="14,8,8,8">
-                                    <TextBlock DockPanel.Dock="Left" Text="Qurilma ID" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <Button DockPanel.Dock="Right" Content="Nusxa" Command="{Binding CopyDeviceIdCommand}" Style="{StaticResource BtnSecondary}"
-                                            Height="36" Padding="12,0" Margin="10,0,0,0" ToolTip="Qurilma ID'ni nusxalash"/>
-                                    <TextBlock Text="{Binding DeviceId}" FontFamily="Consolas" FontSize="15" TextAlignment="Right" VerticalAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding DeviceId}"/>
+                                <DockPanel Margin="0,2">
+                                    <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0"><Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ok}" Data="M5 12l5 5l9-10"/></Viewbox>
+                                    <TextBlock Text="One-time purchase, no subscription" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0"><Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ok}" Data="M5 12l5 5l9-10"/></Viewbox>
+                                    <TextBlock Text="Works fully offline" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,2">
+                                    <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0"><Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ok}" Data="M5 12l5 5l9-10"/></Viewbox>
+                                    <TextBlock Text="All your data stays on this PC" TextWrapping="Wrap"/>
                                 </DockPanel>
                             </StackPanel>
                         </Border>
-                        <Border Background="{DynamicResource OkSoft}" CornerRadius="8" Padding="10,6" Margin="0,8,0,0"
-                                Visibility="{Binding IsCopiedNoticeVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock Text="Qurilma ID nusxalandi. Endi uni dasturchiga yuboring." Foreground="{DynamicResource Ok}" FontSize="13" FontWeight="SemiBold"
-                                       TextAlignment="Center" TextWrapping="Wrap"/>
-                        </Border>
 
-                        <!-- Masofaviy ruxsat holati -->
-                        <Border Background="{DynamicResource Surface2}" CornerRadius="10" Padding="14,10" Margin="0,14,0,0">
-                            <DockPanel>
-                                <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center">
-                                    <Ellipse Stroke="{DynamicResource LineStrong}" StrokeThickness="2"/>
-                                    <Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8 1a7 7 0 0 1 7 7"/>
-                                </Grid>
-                                <TextBlock Text="Masofaviy ruxsat kutilmoqda — dasturchi telefondan yoqsa, o'zi ochiladi" FontSize="13" Foreground="{DynamicResource Ink2}" TextWrapping="Wrap"/>
-                            </DockPanel>
-                        </Border>
-
-                        <Button Command="{Binding OpenPinModalCommand}" Style="{StaticResource BtnPrimary}" Height="52" FontSize="15" Margin="0,18,0,0">
+                        <Button Command="{Binding BuyCommand}" Style="{StaticResource BtnPrimary}" Height="52" FontSize="15" Margin="0,18,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="18" Height="18" Margin="0,0,8,0">
-                                    <Path Style="{StaticResource Ic}" Data="M8 11a4 4 0 1 0 0.01 0 M11 12l9-9 M17 6l3 3"/>
+                                    <Path Style="{StaticResource Ic}" Data="M6 7h12l-1 13H7z M9 7a3 3 0 0 1 6 0"/>
                                 </Viewbox>
-                                <TextBlock Text="Aktivatsiya paroli bilan ochish" VerticalAlignment="Center"/>
+                                <TextBlock Text="Buy LinePOS" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button Content="Dasturchi bilan bog'lanish (Telegram)" Command="{Binding OpenContactModalCommand}" Style="{StaticResource BtnBase}"
+                        <TextBlock Text="{Binding PurchaseMessage}" Foreground="{DynamicResource Bad}" FontSize="13" TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding PurchaseMessage}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Content="Contact support" Command="{Binding OpenContactModalCommand}" Style="{StaticResource BtnBase}"
                                 Height="40" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource AccentInk}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
-
-            <!-- ============ Maket 6.2: AKTIVATSIYA PAROLI ============ -->
-            <Grid Panel.ZIndex="10000" Background="{DynamicResource Scrim}"
-                  Visibility="{Binding IsPinModalOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
-                <Border Style="{StaticResource ModalCard}" Width="460" Padding="24,22,24,20" Margin="24">
-                    <StackPanel>
-                        <DockPanel>
-                            <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentSoft}" Margin="0,0,12,0">
-                                <Viewbox Width="20" Height="20">
-                                    <Path Style="{StaticResource Ic}" Stroke="{DynamicResource AccentInk}" Data="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/>
-                                </Viewbox>
-                            </Border>
-                            <Button DockPanel.Dock="Right" Command="{Binding ClosePinModalCommand}" Style="{StaticResource CloseBtn}" Background="{DynamicResource Surface2}" ToolTip="Yopish (Esc)">
-                                <Viewbox Width="18" Height="18">
-                                    <Path Style="{StaticResource Ic}" Data="M6 6l12 12 M18 6L6 18"/>
-                                </Viewbox>
-                            </Button>
-                            <TextBlock Text="Aktivatsiya paroli" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                        </DockPanel>
-                        <TextBlock Text="Dasturni shu kompyuterda ochish uchun dasturchi bergan aktivatsiya parolini kiriting."
-                                   Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" LineHeight="21" Margin="0,14,0,0"/>
-
-                        <!-- Parol maydoni: xato bo'lsa hoshiya qizil -->
-                        <Border Height="52" CornerRadius="10" BorderThickness="1.5" Padding="8,0,6,0" Margin="0,14,0,0" Background="{DynamicResource Surface}">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource Bad}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding PinErrorMessage}" Value="">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Command="{Binding TogglePinVisibilityCommand}" ToolTip="{Binding EyeButtonTooltip}"
-                                        Style="{StaticResource CloseBtn}" Focusable="False">
-                                    <Viewbox Width="20" Height="20">
-                                        <Path Style="{StaticResource Ic}" Data="M2 12s3.5-7 10-7s10 7 10 7s-3.5 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0.01 0"/>
-                                    </Viewbox>
-                                </Button>
-                                <Grid>
-                                    <PasswordBox x:Name="PinPasswordBox" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}"
-                                                 CaretBrush="{DynamicResource AccentInk}" FontSize="20" FontWeight="Bold" Padding="6,0"
-                                                 VerticalContentAlignment="Center" MaxLength="6"
-                                                 PasswordChanged="PinPasswordBox_PasswordChanged"
-                                                 Visibility="{Binding PasswordBoxVisibility}"/>
-                                    <TextBox x:Name="PinTextBox" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}"
-                                             CaretBrush="{DynamicResource AccentInk}" FontSize="20" FontWeight="Bold" Padding="6,0"
-                                             VerticalContentAlignment="Center" MaxLength="6"
-                                             TextChanged="PinTextBox_TextChanged"
-                                             Visibility="{Binding TextBoxVisibility}"/>
-                                </Grid>
-                            </DockPanel>
-                        </Border>
-
-                        <!-- Xato xabari -->
-                        <DockPanel Margin="0,10,0,0" MinHeight="20">
-                            <DockPanel.Style>
-                                <Style TargetType="DockPanel">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding PinErrorMessage}" Value="">
-                                            <Setter Property="Visibility" Value="Hidden"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DockPanel.Style>
-                            <Viewbox DockPanel.Dock="Left" Width="16" Height="16" Margin="0,2,8,0" VerticalAlignment="Top">
-                                <Path Style="{StaticResource Ic}" Stroke="{DynamicResource Bad}" Data="M12 3a9 9 0 1 0 0.01 0 M12 8v5 M12 16v0.5"/>
-                            </Viewbox>
-                            <TextBlock Text="{Binding PinErrorMessage}" Foreground="{DynamicResource Bad}" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"/>
-                        </DockPanel>
-
-                        <Grid Margin="0,14,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="2*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Content="Bekor" Command="{Binding ClosePinModalCommand}" Style="{StaticResource BtnSecondary}"/>
-                            <Button Grid.Column="2" Command="{Binding SubmitPinCommand}" Style="{StaticResource BtnPrimary}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Ochish" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Enter" FontFamily="Consolas" FontSize="11" Opacity="0.8" Margin="8,0,0,0" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-            </Grid>
         </Grid>
 
         <!-- ======================================================== -->
-        <!-- Maket 6.5: DASTURCHI BILAN BOG'LANISH -->
+        <!-- SUPPORT -->
         <!-- ======================================================== -->
         <Grid Grid.Row="0" Grid.RowSpan="2" Panel.ZIndex="100000"
               Background="{DynamicResource Scrim}" TextElement.Foreground="{DynamicResource Ink}"
@@ -580,7 +499,7 @@
             <Border Style="{StaticResource ModalCard}" Width="420" Margin="24">
                 <Grid>
                     <Button Command="{Binding CloseContactModalCommand}" Style="{StaticResource CloseBtn}" Background="{DynamicResource Surface2}"
-                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" ToolTip="Yopish (Esc)">
+                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" ToolTip="Close (Esc)">
                         <Viewbox Width="18" Height="18">
                             <Path Style="{StaticResource Ic}" Data="M6 6l12 12 M18 6L6 18"/>
                         </Viewbox>
@@ -588,41 +507,30 @@
                     <StackPanel Margin="28,28,28,22">
                         <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
                             <Viewbox Width="34" Height="34">
-                                <Path Style="{StaticResource Ic}" Stroke="{DynamicResource AccentInk}" Data="M21 4L3 11l6 2l2 6l3-4l5 4z M9 13l7-5"/>
+                                <Path Style="{StaticResource Ic}" Stroke="{DynamicResource AccentInk}" Data="M4 6h16v12H4z M4 7l8 6l8-6"/>
                             </Viewbox>
                         </Border>
-                        <TextBlock Text="Dasturchi bilan bog'lanish" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"/>
-                        <TextBlock Text="Savol, xato yoki taklif bo'lsa Telegram orqali yozing yoki qo'ng'iroq qiling."
+                        <TextBlock Text="Contact support" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0"/>
+                        <TextBlock Text="Questions, a bug or an idea? Email us and we will get back to you, usually within one business day."
                                    Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="21" Margin="0,12,0,0"/>
 
-                        <!-- Telegram -->
                         <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="16,10,10,10" Margin="0,16,0,0">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Text="Telegram" FontSize="12" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="@S18_2003" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" MinHeight="38" Padding="0,7,0,0"/>
-                            </DockPanel>
-                        </Border>
-                        <!-- Telefon -->
-                        <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="16,10,10,10" Margin="0,8,0,0">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Nusxa" Command="{Binding CopyPhoneCommand}" Style="{StaticResource BtnSecondary}" Height="38" Padding="12,0"
-                                        ToolTip="Telefon raqamini nusxalash"/>
-                                <TextBlock DockPanel.Dock="Left" Text="Telefon" FontSize="12" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                <TextBlock Text="+998 95 720 88 33" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Button DockPanel.Dock="Right" Content="Copy" Command="{Binding CopySupportEmailCommand}" Style="{StaticResource BtnSecondary}" Height="38" Padding="12,0"
+                                        ToolTip="Copy email address"/>
+                                <TextBlock DockPanel.Dock="Left" Text="Email" FontSize="12" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Text="{Binding SupportEmailText}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </DockPanel>
                         </Border>
 
-                        <Button Command="{Binding OpenTelegramCommand}" Style="{StaticResource BtnPrimary}" Height="50" Margin="0,12,0,0">
+                        <Button Command="{Binding EmailSupportCommand}" Style="{StaticResource BtnPrimary}" Height="50" Margin="0,12,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="18" Height="18" Margin="0,0,8,0">
-                                    <Path Style="{StaticResource Ic}" Data="M21 4L3 11l6 2l2 6l3-4l5 4z"/>
+                                    <Path Style="{StaticResource Ic}" Data="M4 6h16v12H4z M4 7l8 6l8-6"/>
                                 </Viewbox>
-                                <TextBlock Text="Telegramda ochish" VerticalAlignment="Center"/>
+                                <TextBlock Text="Write an email" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <TextBlock FontSize="12" Foreground="{DynamicResource Ink3}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,0">
-                            <Run Text="Line kassa · Qurilma ID"/> <Run Text="{Binding DeviceId, Mode=OneWay}"/>
-                        </TextBlock>
                     </StackPanel>
                 </Grid>
             </Border>

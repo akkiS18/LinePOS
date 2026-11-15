@@ -39,7 +39,7 @@ namespace PosElectro.Desktop.Data
             }
             else
             {
-                var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosElectro");
+                var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinePOS");
                 Directory.CreateDirectory(appDataDir);
                 DatabaseFilePath = Path.Combine(appDataDir, "pos_desktop.db");
                 IsTestEnvironment = false;
@@ -102,7 +102,7 @@ namespace PosElectro.Desktop.Data
                 }
                 else
                 {
-                    var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosElectro");
+                    var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinePOS");
                     backupDir = Path.Combine(appDataDir, "Backups");
                 }
                 Directory.CreateDirectory(backupDir);

@@ -17,7 +17,7 @@ namespace PosElectro.Desktop.ViewModels
         public CurrencyService CurrencyService { get; }
         public BarcodeScannerService ScannerService { get; }
         public LocalSyncServer SyncServer { get; }
-        public DeviceLicensingService LicensingService { get; }
+        public StoreLicenseService LicenseService { get; }
 
         public CashierViewModel CashierVM { get; }
         public InventoryViewModel InventoryVM { get; }
@@ -59,29 +59,19 @@ namespace PosElectro.Desktop.ViewModels
         public string ClockText => DateTime.Now.ToString("HH:mm");
         private System.Windows.Threading.DispatcherTimer? _clockTimer;
 
-        // Aktivatsiya holatlari va buyruqlari
+        // Microsoft Store license (free trial / full). Locked only when the trial has ended.
         private bool _isDeviceLocked;
-        private bool _isPinModalOpen;
-        private string _pinInputText = string.Empty;
-        private bool _isPinVisible;
-        private string _pinErrorMessage = string.Empty;
-        private bool _isCopiedNoticeVisible;
-        private int _logoClickCount;
-        private long _lastLogoClickTime;
+        private bool _isBuying;
+        private string _purchaseMessage = string.Empty;
+        public ICommand BuyCommand { get; }
 
-        public ICommand OpenPinModalCommand { get; }
-        public ICommand ClosePinModalCommand { get; }
-        public ICommand SubmitPinCommand { get; }
-        public ICommand TogglePinVisibilityCommand { get; }
-        public ICommand CopyDeviceIdCommand { get; }
-        public ICommand LogoClickCommand { get; }
-
-        // Ishlab chiqaruvchi bilan bog'lanish modali
+        // Support dialog
+        public const string SupportEmail = "support@linepos.app";
         private bool _isContactModalOpen;
         public ICommand OpenContactModalCommand { get; }
         public ICommand CloseContactModalCommand { get; }
-        public ICommand CopyPhoneCommand { get; }
-        public ICommand OpenTelegramCommand { get; }
+        public ICommand CopySupportEmailCommand { get; }
+        public ICommand EmailSupportCommand { get; }
 
         // Karta to'lovi soliq foizini sozlash modali
         private bool _isCardTaxModalOpen;
@@ -111,22 +101,10 @@ namespace PosElectro.Desktop.ViewModels
             CurrencyService = new CurrencyService(Database);
             ScannerService = new BarcodeScannerService();
             SyncServer = new LocalSyncServer(Database, CurrencyService);
-            LicensingService = new DeviceLicensingService(Database);
-
-            _isDeviceLocked = !LicensingService.IsActivated;
-
-            LicensingService.ActivationStateChanged += activated =>
-            {
-                App.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsDeviceLocked = !activated;
-                    if (activated)
-                    {
-                        IsPinModalOpen = false;
-                        PinErrorMessage = string.Empty;
-                    }
-                });
-            };
+            LicenseService = new StoreLicenseService(Database);
+            _isDeviceLocked = LicenseService.IsLocked;
+            LicenseService.LicenseChanged += () => App.Current?.Dispatcher.Invoke(OnLicenseChanged);
+            _ = LicenseService.RefreshAsync();
 
             CashierVM = new CashierViewModel(Database, ProductService, CurrencyService);
 
@@ -210,80 +188,24 @@ namespace PosElectro.Desktop.ViewModels
             LockAdminCommand = new RelayCommand(() => Services.AdminGate.Current.Lock());
             CloseImagePreviewCommand = new RelayCommand(CloseImage);
 
-            OpenPinModalCommand = new RelayCommand(() =>
+            BuyCommand = new RelayCommand(async () =>
             {
-                PinInputText = string.Empty;
-                PinErrorMessage = string.Empty;
-                IsPinVisible = false; // Xavfsiz: har doim yashirin holda ochiladi
-                IsPinModalOpen = true;
-            });
-
-            ClosePinModalCommand = new RelayCommand(() =>
-            {
-                IsPinModalOpen = false;
-                PinInputText = string.Empty;
-                PinErrorMessage = string.Empty;
-                IsPinVisible = false;
-            });
-
-            TogglePinVisibilityCommand = new RelayCommand(() =>
-            {
-                IsPinVisible = !IsPinVisible;
-            });
-
-            SubmitPinCommand = new RelayCommand(async () =>
-            {
-                if (string.IsNullOrWhiteSpace(PinInputText))
-                {
-                    PinErrorMessage = "Aktivatsiya parolini kiriting.";
-                    return;
-                }
-
-                if (await LicensingService.ActivateWithAdminPinAsync(PinInputText))
-                {
-                    IsPinModalOpen = false;
-                    PinInputText = string.Empty;
-                    PinErrorMessage = string.Empty;
-                }
-                else
-                {
-                    PinErrorMessage = "Parol noto'g'ri yoki internet yo'q. Qayta urinib ko'ring.";
-                }
-            });
-
-            CopyDeviceIdCommand = new RelayCommand(() =>
-            {
+                if (IsBuying) return;
+                IsBuying = true;
+                PurchaseMessage = string.Empty;
                 try
                 {
-                    Clipboard.SetText(DeviceId);
-                    IsCopiedNoticeVisible = true;
-                    System.Threading.Tasks.Task.Delay(2500).ContinueWith(_ =>
-                    {
-                        App.Current?.Dispatcher.Invoke(() => IsCopiedNoticeVisible = false);
-                    });
+                    var owner = Application.Current?.MainWindow;
+                    var ok = owner != null && await LicenseService.PurchaseAsync(owner);
+                    if (!ok && LicenseService.State != StoreLicenseState.Full)
+                        PurchaseMessage = StoreLicenseService.IsPackaged()
+                            ? "The purchase was not completed. Check your internet connection and try again."
+                            : "Purchases are available in the Microsoft Store version only.";
                 }
-                catch { }
-            });
-
-            LogoClickCommand = new RelayCommand(() =>
-            {
-                var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                if (now - _lastLogoClickTime < 600)
+                finally
                 {
-                    _logoClickCount++;
-                    if (_logoClickCount >= 3)
-                    {
-                        _logoClickCount = 0;
-                        PinInputText = string.Empty;
-                        PinErrorMessage = string.Empty;
-                        IsPinModalOpen = true;
-                    }
+                    IsBuying = false;
                 }
-                else
-                {
-                    _logoClickCount = 1;
-                }
-                _lastLogoClickTime = now;
             });
 
             OpenContactModalCommand = new RelayCommand(() => IsContactModalOpen = true);
@@ -320,30 +242,25 @@ namespace PosElectro.Desktop.ViewModels
                 }
             });
 
-            CopyPhoneCommand = new RelayCommand(() =>
+            CopySupportEmailCommand = new RelayCommand(() =>
             {
                 try
                 {
-                    Clipboard.SetText("+998957208833");
-                    MessageBox.Show("Telefon raqam nusxalandi: +998 95 720 88 33", "Nusxalandi", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Clipboard.SetText(SupportEmail);
+                    CashierVM.ShowToast("Copied", SupportEmail);
                 }
                 catch { }
             });
 
-            OpenTelegramCommand = new RelayCommand(() =>
+            EmailSupportCommand = new RelayCommand(() =>
             {
                 try
                 {
-                    Process.Start(new ProcessStartInfo
-                    {
-                        FileName = "https://t.me/S18_2003",
-                        UseShellExecute = true
-                    });
+                    Process.Start(new ProcessStartInfo { FileName = "mailto:" + SupportEmail + "?subject=LinePOS%20support", UseShellExecute = true });
                 }
                 catch
                 {
-                    Clipboard.SetText("@S18_2003");
-                    MessageBox.Show("Telegram username nusxalandi: @S18_2003", "Telegram", MessageBoxButton.OK, MessageBoxImage.Information);
+                    try { Clipboard.SetText(SupportEmail); } catch { }
                 }
             });
 
@@ -520,51 +437,35 @@ namespace PosElectro.Desktop.ViewModels
             set => SetProperty(ref _isDeviceLocked, value);
         }
 
-        public string DeviceId => LicensingService.DeviceId;
-        public string DeviceModel => LicensingService.DeviceModel;
-
-        public bool IsPinModalOpen
+        public bool IsBuying
         {
-            get => _isPinModalOpen;
-            set => SetProperty(ref _isPinModalOpen, value);
+            get => _isBuying;
+            set => SetProperty(ref _isBuying, value);
         }
 
-        public string PinInputText
+        public string PurchaseMessage
         {
-            get => _pinInputText;
-            set => SetProperty(ref _pinInputText, value);
+            get => _purchaseMessage;
+            set => SetProperty(ref _purchaseMessage, value);
         }
 
-        public bool IsPinVisible
+        public bool IsTrial => LicenseService.State == StoreLicenseState.Trial;
+        public int TrialDaysLeft => LicenseService.TrialDaysLeft;
+        public string TrialBannerText => TrialDaysLeft switch
         {
-            get => _isPinVisible;
-            set
-            {
-                if (SetProperty(ref _isPinVisible, value))
-                {
-                    OnPropertyChanged(nameof(PasswordBoxVisibility));
-                    OnPropertyChanged(nameof(TextBoxVisibility));
-                    OnPropertyChanged(nameof(EyeButtonIcon));
-                    OnPropertyChanged(nameof(EyeButtonTooltip));
-                }
-            }
-        }
+            <= 0 => "Free trial ends today",
+            1 => "Free trial: 1 day left",
+            _ => $"Free trial: {TrialDaysLeft} days left"
+        };
+        public string SupportEmailText => SupportEmail;
 
-        public Visibility PasswordBoxVisibility => IsPinVisible ? Visibility.Collapsed : Visibility.Visible;
-        public Visibility TextBoxVisibility => IsPinVisible ? Visibility.Visible : Visibility.Collapsed;
-        public string EyeButtonIcon => IsPinVisible ? "🔒" : "👁️";
-        public string EyeButtonTooltip => IsPinVisible ? "Kodni yashirish" : "Kodni ko'rsatish";
-
-        public string PinErrorMessage
+        private void OnLicenseChanged()
         {
-            get => _pinErrorMessage;
-            set => SetProperty(ref _pinErrorMessage, value);
-        }
-
-        public bool IsCopiedNoticeVisible
-        {
-            get => _isCopiedNoticeVisible;
-            set => SetProperty(ref _isCopiedNoticeVisible, value);
+            IsDeviceLocked = LicenseService.IsLocked;
+            if (!IsDeviceLocked) PurchaseMessage = string.Empty;
+            OnPropertyChanged(nameof(IsTrial));
+            OnPropertyChanged(nameof(TrialDaysLeft));
+            OnPropertyChanged(nameof(TrialBannerText));
         }
 
         public bool IsContactModalOpen

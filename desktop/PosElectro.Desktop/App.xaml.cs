@@ -10,7 +10,7 @@ namespace PosElectro.Desktop
         {
             try
             {
-                var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PosElectro", "Logs");
+                var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinePOS", "Logs");
                 Directory.CreateDirectory(directory);
                 File.AppendAllText(Path.Combine(directory, $"errors-{DateTime.Now:yyyy-MM-dd}.log"),
                     $"{DateTimeOffset.Now:O}\n{exception}\n\n");
@@ -41,7 +41,7 @@ namespace PosElectro.Desktop
             }
             catch { }
 
-            PosElectro.Desktop.Services.KeyboardLayoutHelper.ForceEnglishLayout();
+            // LinePOS: keyboard layout is left as the user set it (no forced en-US).
 
             bool isShowingError = false;
             DispatcherUnhandledException += (s, args) =>
