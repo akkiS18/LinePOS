@@ -66,7 +66,7 @@ namespace PosElectro.Desktop.ViewModels
         public ICommand BuyCommand { get; }
 
         // Support dialog
-        public const string SupportEmail = "support@linepos.app";
+        public const string SupportEmail = "sultonxojakalon@gmail.com";
         private bool _isContactModalOpen;
         public ICommand OpenContactModalCommand { get; }
         public ICommand CloseContactModalCommand { get; }
@@ -473,7 +473,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             <= 0 => "Free trial ends today",
             1 => "Free trial: 1 day left",
-            _ => $"Free trial: {TrialDaysLeft} days left"
+            _ => $"Free trial: {Cur.P(TrialDaysLeft, "day")} left"
         };
         public string SupportEmailText => SupportEmail;
 

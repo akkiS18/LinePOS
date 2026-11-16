@@ -145,7 +145,7 @@ namespace PosElectro.Desktop.ViewModels
         public double TotalAmount => Items.Sum(i => i.TotalPrice);
         public int ItemCount => Items.Count;
         public DateTime HeldAt { get; set; } = DateTime.Now;
-        public string DisplayText => $"{Name} ({ItemCount} items - {Cur.F(TotalAmount)})";
+        public string DisplayText => $"{Name} ({Cur.P(ItemCount, "item")} - {Cur.F(TotalAmount)})";
 
         // Nasiya holati
         public bool IsDebtSale { get; set; }
@@ -469,7 +469,7 @@ namespace PosElectro.Desktop.ViewModels
 
         public int HoldCartItemCount => CartItems.Count;
         public double HoldCartTotalAmount => CartItems.Sum(i => i.TotalPrice);
-        public string HoldCartSummaryText => $"{HoldCartItemCount} items • {Cur.F(HoldCartTotalAmount)}";
+        public string HoldCartSummaryText => $"{Cur.P(HoldCartItemCount, "item")} • {Cur.F(HoldCartTotalAmount)}";
 
         public ICommand HoldCurrentCartCommand { get; }
         public ICommand ResumeHeldCartCommand { get; }
@@ -991,7 +991,7 @@ namespace PosElectro.Desktop.ViewModels
         public double DiscountTotal => Math.Max(0, SubtotalAmount - TotalAmount);
         public string CartItemsLine => CartItems.Count == 0
             ? "No items"
-            : $"{CartItems.Count} items · {CartItems.Sum(i => i.Quantity):0.##} units";
+            : $"{Cur.P(CartItems.Count, "item")} · {Cur.P(CartItems.Sum(i => i.Quantity), "unit")}";
         public string DiscountText => DiscountTotal > Cur.Eps ? "−" + Cur.N(DiscountTotal) : Cur.N(0);
         public bool HasCartItems => CartItems.Count > 0;
         public bool HasHeldCarts => HeldCarts.Count > 0;
@@ -1225,7 +1225,7 @@ namespace PosElectro.Desktop.ViewModels
             else if (exactOrSingleMatches.Count > 1)
             {
                 ApplyFilter();
-                StatusMessage = $"🔍 {exactOrSingleMatches.Count} products found. Pick the one you need.";
+                StatusMessage = $"🔍 {Cur.P(exactOrSingleMatches.Count, "product")} found. Pick the one you need.";
                 return;
             }
 
@@ -1329,7 +1329,7 @@ namespace PosElectro.Desktop.ViewModels
             if (CartItems.Count == 0) return;
             var snapshot = CartItems.ToList();
             ClearCart();
-            ShowToast("Cart cleared", $"{snapshot.Count} items removed", "info", 10,
+            ShowToast("Cart cleared", $"{Cur.P(snapshot.Count, "item")} removed", "info", 10,
                 "Undo", () =>
                 {
                     foreach (var it in snapshot) CartItems.Add(it);

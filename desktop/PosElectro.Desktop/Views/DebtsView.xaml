@@ -561,7 +561,7 @@
                                 <Border CornerRadius="10" Padding="14,10" Margin="5,0" Background="{DynamicResource Surface2}">
                                     <StackPanel>
                                         <TextBlock Text="Next due date" Style="{StaticResource StatLabel}" ToolTip="Next payment due date"/>
-                                        <TextBlock Text="{Binding SelectedCustomer.EarliestDueDate, TargetNullValue=—, FallbackValue=—}">
+                                        <TextBlock Text="{Binding SelectedCustomer.EarliestDueDate, Converter={StaticResource IsoDate}, TargetNullValue=—, FallbackValue=—}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource StatValue}">
                                                     <Style.Triggers>
@@ -623,7 +623,7 @@
                                         <TextBlock Grid.Column="1" Text="DATE" Style="{StaticResource ColHead}"/>
                                         <TextBlock Grid.Column="2" Text="AMOUNT" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
                                         <TextBlock Grid.Column="3" Text="COVERED" Style="{StaticResource ColHead}" HorizontalAlignment="Right" ToolTip="Part covered by payments and returns"/>
-                                        <TextBlock Grid.Column="4" Text="IN STOCK" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
+                                        <TextBlock Grid.Column="4" Text="BALANCE" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
                                         <TextBlock Grid.Column="5" Text="DUE" Style="{StaticResource ColHead}"/>
                                         <TextBlock Grid.Column="6" Text="STATUS" Style="{StaticResource ColHead}" Margin="0"/>
                                     </Grid>

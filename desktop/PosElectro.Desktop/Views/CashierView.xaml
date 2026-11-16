@@ -1643,7 +1643,7 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Viewbox Width="16" Height="16"><Path Style="{StaticResource Ic}" Stroke="{DynamicResource Warn}" Data="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z M12 9v4M12 17h.01"/></Viewbox>
                                             <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Warn}" Margin="8,0,0,0" VerticalAlignment="Center">
-                                                <Run Text="Has an overdue balance"/><Run Text="{Binding SelectedDebtCustomer.EarliestDueDate, Mode=OneWay, StringFormat=' (due {0})'}"/>
+                                                <Run Text="Has an overdue balance"/><Run Text="{Binding SelectedDebtCustomer.EarliestDueDate, Mode=OneWay, Converter={StaticResource IsoDate}, StringFormat=' (due {0})'}"/>
                                             </TextBlock>
                                         </StackPanel>
                                     </Border>
@@ -1952,7 +1952,7 @@
                             <Border Padding="14,12" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,0,1">
                                 <Grid>
                                     <TextBlock Text="Items" Foreground="{DynamicResource Ink2}"/>
-                                    <TextBlock Text="{Binding BrakItemsCount, StringFormat='{}{0} items'}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding BrakItemsCount, Converter={StaticResource Plural}, ConverterParameter=item}" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" HorizontalAlignment="Right"/>
                                 </Grid>
                             </Border>
                             <Border Padding="14,12" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,0,1">

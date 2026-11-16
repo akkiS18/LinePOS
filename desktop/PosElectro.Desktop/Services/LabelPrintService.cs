@@ -147,7 +147,7 @@ namespace PosElectro.Desktop.Services
             get
             {
                 if (HasError) return $"Error: {ErrorMessage}";
-                if (IsCompleted) return $"✅ Done ({TotalCount} labels)";
+                if (IsCompleted) return $"✅ Done ({Cur.P(TotalCount, "label")})";
                 if (IsCancelled) return $"⚠️ Stopped ({CurrentCount}/{TotalCount})";
                 return $"Printing: {CurrentCount} / {TotalCount} labels";
             }

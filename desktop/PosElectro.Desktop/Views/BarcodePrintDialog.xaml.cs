@@ -117,7 +117,7 @@ namespace PosElectro.Desktop.Views
         {
             if (TxtSubtitle == null || TxtCalibSummary == null) return;
             int copies = GetCurrentCopies();
-            TxtSubtitle.Text = $"{_productName} · {copies} labels in total";
+            TxtSubtitle.Text = $"{_productName} · {Cur.P(copies, "label")} in total";
             var size = (CmbLabelSize.SelectedItem as LabelSizeConfig)?.DisplayName ?? "";
             TxtCalibSummary.Text = $"{size} · name {_currentNameOffsetMm:+0.0;-0.0;0.0} · all {_currentOffsetMm:+0.0;-0.0;0.0}";
         }

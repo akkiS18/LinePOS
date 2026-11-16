@@ -339,8 +339,8 @@ namespace PosElectro.Desktop.ViewModels
             : $"+{Cur.F(TotalProfit)}";
         public string TotalProfitUsdText => _profitError == null && _reportLines.All(i => i.ProfitUsd.HasValue) && PeriodDebtFeeUsd.HasValue && Math.Abs(TotalProfitUsd) > 0.001 ? $"(${TotalProfitUsd:N2})" : string.Empty;
         public bool IsProfitNegative => TotalProfit < 0;
-        public string TotalSalesCountText => $"{TotalSalesCount} receipts";
-        public string TotalItemsCountText => $"{TotalItemsCount:0.##} units";
+        public string TotalSalesCountText => $"{Cur.P(TotalSalesCount, "receipt")}";
+        public string TotalItemsCountText => $"{Cur.P(TotalItemsCount, "unit")}";
         private PosElectro.Desktop.Debt.DebtPeriodSummary? _debtSummary;
         public PosElectro.Desktop.Debt.DebtPeriodSummary? DebtSummary => _debtSummary;
 
@@ -541,10 +541,10 @@ namespace PosElectro.Desktop.ViewModels
             {
                 var hidden = matchingIds.Count - Sales.Count;
                 SearchInfoText = Sales.Count == 0
-                    ? $"{matchingIds.Count} receipts found, but hidden by the current filter (category/warehouse/type)"
+                    ? $"{Cur.P(matchingIds.Count, "receipt")} found, but hidden by the current filter (category/warehouse/type)"
                     : hidden > 0
-                        ? $"Showing {Sales.Count} receipts; {hidden} more are hidden by the filter"
-                        : $"{Sales.Count} receipts found (all history)";
+                        ? $"Showing {Cur.P(Sales.Count, "receipt")}; {hidden} more are hidden by the filter"
+                        : $"{Cur.P(Sales.Count, "receipt")} found (all history)";
             }
 
             _debtSummary = _db.GetDebtPeriodSummary(_startDate, _endDate);
@@ -620,7 +620,7 @@ namespace PosElectro.Desktop.ViewModels
             var avg = TotalSalesCount > 0 ? TotalRevenue / TotalSalesCount : 0;
             SalesSubText = $"Average sale {Cur.F(avg)}" + (returns > 0 ? $" · {returns} returns" : string.Empty);
             int kinds = lines.Where(i => !i.IsReturn && !i.IsBrak).Select(i => i.ProductId).Distinct().Count();
-            ItemsSubText = $"{kinds} products";
+            ItemsSubText = $"{Cur.P(kinds, "product")}";
 
             OnPropertyChanged(nameof(HourBars));
             OnPropertyChanged(nameof(ChartAxisLabels));

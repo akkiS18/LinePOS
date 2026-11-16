@@ -79,7 +79,7 @@ namespace PosElectro.Desktop.ViewModels
                     return $"{RangeStartDate.Value:d MMM yyyy} (1 day)";
                 }
                 int totalDays = (int)(RangeEndDate.Value.Date - RangeStartDate.Value.Date).TotalDays + 1;
-                return $"{RangeStartDate.Value:d MMM yyyy} — {RangeEndDate.Value:d MMM yyyy} ({totalDays} days)";
+                return $"{RangeStartDate.Value:d MMM yyyy} — {RangeEndDate.Value:d MMM yyyy} ({Cur.P(totalDays, "day")})";
             }
         }
 

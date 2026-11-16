@@ -15,6 +15,8 @@
         <vm:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
         <!-- LinePOS: amounts in the store currency ("$1,234.56") -->
         <svc:MoneyConverter x:Key="Money"/>
+            <svc:PluralConverter x:Key="Plural"/>
+            <svc:IsoDateConverter x:Key="IsoDate"/>
 
         <!-- Standart Tugma Stili (Line Kassa Gradientli) -->
         <Style x:Key="ModernButton" TargetType="Button">

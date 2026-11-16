@@ -94,7 +94,7 @@ public sealed record DebtAccountItemDto(
     // Maket 3.1: "To'langan" ustuni (faqat ko'rsatish)
     public double PaidUz => (OriginalDebtMinor - BalanceMinor) / 100.0;
     public string CreatedAtDisplay => DateTimeOffset.FromUnixTimeMilliseconds(CreatedAt).LocalDateTime.ToString("d MMM yyyy HH:mm");
-    public string DueDateDisplay => string.IsNullOrWhiteSpace(DueDate) ? "No due date" : DueDate;
+    public string DueDateDisplay => string.IsNullOrWhiteSpace(DueDate) ? "No due date" : Services.IsoDateConverter.Format(DueDate);
     public string StatusText => BalanceMinor <= 0
         ? "Fully paid"
         : IsOverdue
@@ -163,14 +163,14 @@ public sealed record DebtEventItemDto(
     }
     public string DetailsDisplay => Kind switch
     {
-        "return_offset" => $"Taken off {Lines.Count} receipts",
-        "return_reversal" => $"Restored on {Lines.Count} receipts",
+        "return_offset" => $"Taken off {Cur.P(Lines.Count, "receipt")}",
+        "return_reversal" => $"Restored on {Cur.P(Lines.Count, "receipt")}",
         "sale_open" => "Credit sale opened",
-        "payment" => $"Spread over {Lines.Count} receipts",
+        "payment" => $"Spread over {Cur.P(Lines.Count, "receipt")}",
         "payment_reversal" => "Payment voided",
         "credit_refund" => "Overpayment refunded",
         "credit_transfer" => "Moved between receipts",
-        _ => $"{Lines.Count} receipts"
+        _ => $"{Cur.P(Lines.Count, "receipt")}"
     };
 }
 

@@ -42,7 +42,7 @@ namespace PosElectro.Desktop.Views
         private void UpdateSummary()
         {
             // Maket 2.10: sarlavha osti va pastki yozuv (faqat ko'rsatish)
-            TxtTotalCount.Text = $"{_items.Count} products · remove any you don't need with ✕";
+            TxtTotalCount.Text = $"{Cur.P(_items.Count, "product")} · remove any you don't need with ✕";
             TxtSummary.Text = $"Products selected for reordering · {_items.Count} · {_warehouseName}";
             TxtEmpty.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }

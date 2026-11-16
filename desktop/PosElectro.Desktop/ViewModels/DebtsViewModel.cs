@@ -442,9 +442,9 @@ public class DebtsViewModel : ViewModelBase
     {
         var summary = _debtService.GetSummary();
         TotalActiveDebtText = $"{Cur.F(summary.TotalActiveDebtMinor / 100.0)}";
-        DebtorsCountText = $"{summary.DebtorsCount} customers";
+        DebtorsCountText = $"{Cur.P(summary.DebtorsCount, "customer")}";
         OverdueDebtText = $"{Cur.F(summary.OverdueDebtMinor / 100.0)}";
-        OverdueDebtorsCountText = $"{summary.OverdueDebtorsCount} customers";
+        OverdueDebtorsCountText = $"{Cur.P(summary.OverdueDebtorsCount, "customer")}";
         TotalCreditText = $"{Cur.F(summary.TotalCreditMinor / 100.0)}";
     }
 

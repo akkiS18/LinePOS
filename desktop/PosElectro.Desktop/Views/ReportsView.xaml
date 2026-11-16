@@ -751,7 +751,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </Border>
-                                    <TextBlock Grid.Column="3" Text="{Binding Items.Count, StringFormat={}{0} items}" Style="{StaticResource Cell}" HorizontalAlignment="Right"
+                                    <TextBlock Grid.Column="3" Text="{Binding Items.Count, Converter={StaticResource Plural}, ConverterParameter=item}" Style="{StaticResource Cell}" HorizontalAlignment="Right"
                                                ToolTip="{Binding ItemsSummary}"/>
                                     <TextBlock Grid.Column="4" Text="{Binding TotalAmount, Converter={StaticResource Money}, ConverterParameter=n}" HorizontalAlignment="Right">
                                         <TextBlock.Style>

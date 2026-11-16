@@ -32,13 +32,14 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 | 7 | Store currency (`StoreCurrency`, `Cur`), cents everywhere, en-US culture, "d MMM yyyy" dates, smart number input (`Cur.Clean`), CBU USD rate + USD cost option off | ✅ |
 | 8 | Sales tax / VAT % (`StoreProfile`), first-run **Store setup** dialog (currency, store name, address, tax), Settings → Store setup | ✅ |
 | 9 | MSIX package: `desktop/packaging/` (AppxManifest, logos, `build-msix.sh <version>` → `packaging/out/LinePOS_<ver>_x64.msix`, self-contained win-x64, unsigned — the Store signs it) | ✅ |
-| 10 | Privacy policy page, Store listing text, screenshots | ⏳ |
+| 10 | Store listing text `docs/store/LISTING.md`, privacy policy `docs/store/privacy-policy.html` (needs a public URL), 10 screenshots 1924×1152 light/dark `docs/store/screenshots/` | ✅ (policy not hosted yet) |
 
 ## Open questions for the owner
 - Thermal printers now use code page PC850 (ESC t 2) for accented letters — test on a real Xprinter/Epson before release.
 - Tax added on top of prices (US style) is not in v1; only tax-inclusive breakdown.
-- Support email shown in the app: placeholder `support@linepos.app` (`MainViewModel.SupportEmail`) — replace with the real address.
+- Support email: `sultonxojakalon@gmail.com` (`MainViewModel.SupportEmail`), set 2026-11-17.
 
 ## Last step
+**2026-11-17:** step 10 done (listing, policy, screenshots; plural forms "1 item", due dates "28 Nov 2026", midnight-safe report test). Local install test not done: trusting the test certificate needs admin rights.
 **2026-11-17:** step 9 done — LinePOS_1.0.0.0_x64.msix (76 MB) built; not yet installed/tested locally.
 **2026-11-15:** steps 1–8 done. 82 tests pass. Offscreen render check of Register, Inventory, Credit, Reports, Store setup.

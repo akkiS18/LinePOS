@@ -22,7 +22,7 @@ namespace PosElectro.Desktop.ViewModels
         public bool IsLowStock { get; set; }
         public bool HasLowStockWarning => IsLowStock && Count > 0;
         public string Icon { get; set; } = "📁";
-        public string CountText => $"{Count} products";
+        public string CountText => $"{Cur.P(Count, "product")}";
         public bool CanEdit => !IsAll && !IsLowStock;
 
         // ---- Maket 2.1: faqat ko'rsatish uchun ----
@@ -217,7 +217,7 @@ namespace PosElectro.Desktop.ViewModels
         }
         /// <summary>Maket 2.13: "86 ta tovar" (faqat ko'rsatish).</summary>
         public string EditCategoryCountText => string.IsNullOrWhiteSpace(EditCategoryOldName) ? string.Empty
-            : $"{_productService.GetProductsByCategory(EditCategoryOldName).Count} products";
+            : $"{Cur.P(_productService.GetProductsByCategory(EditCategoryOldName).Count, "product")}";
 
         private string _editCategoryInput = string.Empty;
         public string EditCategoryInput
@@ -1145,7 +1145,7 @@ namespace PosElectro.Desktop.ViewModels
         }
 
         public string CurrentCategoryTitle => SelectedCategory == ProductService.CATEGORY_ALL ? "All products" : SelectedCategory;
-        public string ProductsCountHeader => $"({Products.Count} products)";
+        public string ProductsCountHeader => $"({Cur.P(Products.Count, "product")})";
 
         // --- FORM PROPERTIES ---
         public string FormTitle

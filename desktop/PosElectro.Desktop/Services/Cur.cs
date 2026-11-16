@@ -39,6 +39,13 @@ namespace PosElectro.Desktop
             return commas > 1 || tail == 3 ? t.Replace(",", "") : t.Replace(',', '.');
         }
 
+        /// <summary>"1 item" / "3 items" / "2.5 units" (English singular/plural).</summary>
+        public static string P(double count, string singular, string? plural = null)
+        {
+            var n = count.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+            return n + " " + (count == 1 ? singular : plural ?? singular + "s");
+        }
+
         /// <summary>Tolerance for comparing money amounts.</summary>
         public static double Eps => Services.StoreCurrency.Current.Epsilon;
     }

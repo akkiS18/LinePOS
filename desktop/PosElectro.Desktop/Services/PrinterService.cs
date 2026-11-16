@@ -525,7 +525,7 @@ namespace PosElectro.Desktop.Services
             }
 
             byte[] bytes = BuildEscPosReorderReceipt(items);
-            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Reorder List ({items.Count} products)");
+            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Reorder List ({Cur.P(items.Count, "product")})");
         }
 
         public static List<string> BuildReorderReceiptLines(List<Product> items)

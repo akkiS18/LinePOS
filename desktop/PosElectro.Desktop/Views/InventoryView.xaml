@@ -486,7 +486,7 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Text="{Binding DisplayName}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Grid.Column="1" Text="{Binding Count, StringFormat='{}{0} products'}" FontSize="13" Foreground="{DynamicResource Ink2}" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Count, Converter={StaticResource Plural}, ConverterParameter=product}" FontSize="13" Foreground="{DynamicResource Ink2}" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
                                             </Grid>
                                         </Grid>
                                     </Button>
