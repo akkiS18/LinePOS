@@ -31,7 +31,7 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 | 6 | Receipts (58 mm, A4, customer statement), Excel exports, stickers in English; shop name/address on receipt header; thermal code page PC850 | ✅ |
 | 7 | Store currency (`StoreCurrency`, `Cur`), cents everywhere, en-US culture, "d MMM yyyy" dates, smart number input (`Cur.Clean`), CBU USD rate + USD cost option off | ✅ |
 | 8 | Sales tax / VAT % (`StoreProfile`), first-run **Store setup** dialog (currency, store name, address, tax), Settings → Store setup | ✅ |
-| 9 | MSIX package (AppxManifest with the identity above, logos) | ⏳ |
+| 9 | MSIX package: `desktop/packaging/` (AppxManifest, logos, `build-msix.sh <version>` → `packaging/out/LinePOS_<ver>_x64.msix`, self-contained win-x64, unsigned — the Store signs it) | ✅ |
 | 10 | Privacy policy page, Store listing text, screenshots | ⏳ |
 
 ## Open questions for the owner
@@ -40,4 +40,5 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 - Support email shown in the app: placeholder `support@linepos.app` (`MainViewModel.SupportEmail`) — replace with the real address.
 
 ## Last step
+**2026-11-17:** step 9 done — LinePOS_1.0.0.0_x64.msix (76 MB) built; not yet installed/tested locally.
 **2026-11-15:** steps 1–8 done. 82 tests pass. Offscreen render check of Register, Inventory, Credit, Reports, Store setup.

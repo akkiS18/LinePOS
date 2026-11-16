@@ -100,3 +100,6 @@ __pycache__/
 *.pyc
 TEST_BUILD/
 TEST_OUTPUT/
+
+# MSIX build output
+desktop/packaging/out/
