@@ -78,6 +78,12 @@ namespace PosElectro.Desktop.ViewModels
         private string _cardTaxRateInput = "1.8";
         private string _cardTaxErrorMessage = string.Empty;
         public ICommand OpenStoreSetupCommand { get; }
+        public ICommand OpenStaffSettingsCommand { get; }
+        public ICommand SwitchUserCommand { get; }
+        public ICommand OpenShiftCommand { get; }
+        public ICommand PayInOutCommand { get; }
+        public ICommand CloseShiftCommand { get; }
+        public ICommand ShiftReportCommand { get; }
 
         /// <summary>Store setup (currency, receipt header, sales tax). Mandatory on first run.</summary>
         public void OpenStoreSetup(bool firstRun)
@@ -111,6 +117,7 @@ namespace PosElectro.Desktop.ViewModels
             Instance = this;
             Database = new DatabaseContext();
             Services.ThemeManager.Initialize(Database);
+            Staff.StaffSession.Current.Initialize(Database);
             Services.AdminGate.Current.Initialize(Database);
             Services.StoreCurrency.Current.Initialize(Database);
             Services.StoreProfile.Current.Initialize(Database);
@@ -193,7 +200,7 @@ namespace PosElectro.Desktop.ViewModels
             BackupDatabaseCommand = new RelayCommand(PerformDatabaseBackup);
             RestoreDatabaseCommand = new RelayCommand(() =>
             {
-                if (Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to restore a backup.")) PerformDatabaseRestore();
+                if (Staff.StaffSession.Current.EnsureOwner("Restoring a backup replaces all data. Owner approval is required.")) PerformDatabaseRestore();
             });
             ExportWarehouseCostReportCommand = new RelayCommand(() =>
             {
@@ -228,7 +235,29 @@ namespace PosElectro.Desktop.ViewModels
             OpenContactModalCommand = new RelayCommand(() => IsContactModalOpen = true);
             CloseContactModalCommand = new RelayCommand(() => IsContactModalOpen = false);
 
-            OpenStoreSetupCommand = new RelayCommand(() => OpenStoreSetup(firstRun: false));
+            OpenStoreSetupCommand = new RelayCommand(() =>
+            {
+                if (Staff.StaffSession.Current.EnsureOwner("Store setup can only be changed by the owner.")) OpenStoreSetup(firstRun: false);
+            });
+            OpenStaffSettingsCommand = new RelayCommand(() =>
+            {
+                if (!Staff.StaffSession.Current.EnsureOwner("Staff settings can only be changed by the owner.")) return;
+                new Views.StaffSettingsDialog { Owner = Application.Current?.MainWindow }.ShowDialog();
+            });
+            SwitchUserCommand = new RelayCommand(() =>
+            {
+                var w = Application.Current?.MainWindow;
+                if (!Staff.StaffSession.Current.ShowSignIn(w)) w?.Close();
+            });
+            OpenShiftCommand = new RelayCommand(() => Views.ShiftDialogs.OpenShift(Application.Current?.MainWindow));
+            PayInOutCommand = new RelayCommand(() => Views.ShiftDialogs.CashMovement(Application.Current?.MainWindow));
+            CloseShiftCommand = new RelayCommand(() => Views.ShiftDialogs.CloseShift(Application.Current?.MainWindow));
+            ShiftReportCommand = new RelayCommand(() =>
+            {
+                var s = Staff.StaffSession.Current;
+                if (s.OpenShift == null) return;
+                Views.ShiftDialogs.ShowReport(Application.Current?.MainWindow, s.Store.BuildSummary(s.OpenShift.Guid));
+            });
             OpenCardTaxModalCommand = new RelayCommand(() =>
             {
                 if (!Services.AdminGate.Current.EnsureUnlocked("Admin PIN is required to change the card fee.")) return;
@@ -401,6 +430,7 @@ namespace PosElectro.Desktop.ViewModels
                         Database.RestoreDatabase(ofd.FileName);
                         CashierVM.ReloadDebtDatabase();
                         DebtsVM.ReloadDebtDatabase();
+                        Staff.StaffSession.Current.Reload();
                         Services.AdminGate.Current.Reload();
                     } finally { if(wasRunning)SyncServer.Start(); }
 

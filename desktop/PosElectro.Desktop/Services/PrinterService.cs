@@ -528,6 +528,38 @@ namespace PosElectro.Desktop.Services
             return RawPrinterHelper.SendBytesToPrinter(targetPrinter, bytes, $"Reorder List ({Cur.P(items.Count, "product")})");
         }
 
+        /// <summary>Prints plain 32-character lines (Z-report). The first line is printed large and bold, the second centred.</summary>
+        public bool PrintTextLines(IReadOnlyList<string> lines, string jobName, string? printerName = null)
+        {
+            if (lines == null || lines.Count == 0) return false;
+            var targetPrinter = printerName ?? FindReceiptPrinter();
+            if (string.IsNullOrWhiteSpace(targetPrinter)) return false;
+
+            using var ms = new MemoryStream();
+            using var bw = new BinaryWriter(ms);
+            bw.Write(new byte[] { 0x1B, 0x40 });    // Init
+            bw.Write(new byte[] { 0x1B, 0x74, 2 }); // PC850
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (i == 0)
+                {
+                    bw.Write(new byte[] { 0x1B, 0x61, 0x01, 0x1B, 0x45, 0x01, 0x1D, 0x21, 0x11 });
+                    WriteCp866(bw, lines[i].Trim() + "\n");
+                    bw.Write(new byte[] { 0x1D, 0x21, 0x00, 0x1B, 0x45, 0x00 });
+                }
+                else if (i == 1)
+                {
+                    bw.Write(new byte[] { 0x1B, 0x61, 0x01 });
+                    WriteCp866(bw, lines[i].Trim() + "\n");
+                    bw.Write(new byte[] { 0x1B, 0x61, 0x00 });
+                }
+                else WriteCp866(bw, lines[i] + "\n");
+            }
+            WriteCp866(bw, "\n\n\n\n");
+            bw.Write(new byte[] { 0x1D, 0x56, 0x42, 0x00 }); // Cut
+            return RawPrinterHelper.SendBytesToPrinter(targetPrinter, ms.ToArray(), jobName);
+        }
+
         public static List<string> BuildReorderReceiptLines(List<Product> items)
         {
             var lines = new List<string>();

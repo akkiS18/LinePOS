@@ -785,8 +785,8 @@ namespace PosElectro.Desktop.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             SelectCategoryCommand = new RelayCommand<CategoryCardModel>(c => { if (c != null) SelectCategory(c); });
             BackToCategoriesCommand = new RelayCommand(BackToCategories);
-            OpenAddProductCommand = new RelayCommand(() => OpenAddProduct());
-            OpenEditProductCommand = new RelayCommand<Product>(p => { if (p != null) OpenEditProduct(p); });
+            OpenAddProductCommand = new RelayCommand(() => { if (Staff.StaffSession.Current.EnsureManager("Adding products needs a manager's approval.")) OpenAddProduct(); });
+            OpenEditProductCommand = new RelayCommand<Product>(p => { if (p != null && Staff.StaffSession.Current.EnsureManager("Editing products needs a manager's approval.")) OpenEditProduct(p); });
             GenerateBarcodeCommand = new RelayCommand(() =>
             {
                 FormBarcode = _productService.GenerateUniqueBarcode();
@@ -814,7 +814,7 @@ namespace PosElectro.Desktop.ViewModels
             });
             SaveProductFormCommand = new RelayCommand(SaveProductForm);
             CancelAddEditCommand = new RelayCommand(CancelAddEdit);
-            DeleteProductCommand = new RelayCommand<Product>(p => { if (p != null) DeleteProduct(p); });
+            DeleteProductCommand = new RelayCommand<Product>(p => { if (p != null && Staff.StaffSession.Current.EnsureManager("Deleting products needs a manager's approval.")) DeleteProduct(p); });
 
             OpenAddCategoryModalCommand = new RelayCommand(() =>
             {

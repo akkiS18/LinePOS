@@ -35,17 +35,25 @@ namespace PosElectro.Desktop.Services
         /// <summary>Baza almashtirilganda (tiklash) sozlamani qayta o'qish.</summary>
         public void Reload()
         {
-            _isEnabled = !string.IsNullOrEmpty(_db?.GetSetting(PinKey, string.Empty));
+            _isEnabled = StaffMode || !string.IsNullOrEmpty(_db?.GetSetting(PinKey, string.Empty));
             _isUnlocked = false;
             Notify();
         }
 
+        /// <summary>
+        /// Staff mode replaces the single Admin PIN: owners and managers see private data while signed in,
+        /// and a cashier is approved for one action by any owner/manager PIN.
+        /// </summary>
+        private static bool StaffMode => Staff.StaffSession.Current.IsStaffMode;
+
         public bool IsEnabled => _isEnabled;
         public bool IsUnlocked => _isUnlocked;
-        public bool CanSeeSecrets => !_isEnabled || _isUnlocked;
+        public bool CanSeeSecrets => StaffMode ? (Staff.StaffSession.Current.IsManagerOrOwner || _isUnlocked) : (!_isEnabled || _isUnlocked);
+        public string PromptTitle => StaffMode ? "Manager PIN" : "Admin PIN";
+        public string? PromptNote => StaffMode ? "A manager or the owner approves with their PIN. The approval lasts until the next sign-in or Lock." : null;
         public bool IsLocked => !CanSeeSecrets;
         /// <summary>Yuqori panelda "Admin rejimi ochiq · Qulflash" belgisini ko'rsatish uchun.</summary>
-        public bool ShowUnlockedChip => _isEnabled && _isUnlocked;
+        public bool ShowUnlockedChip => _isEnabled && _isUnlocked && !(StaffMode && Staff.StaffSession.Current.IsManagerOrOwner);
 
         public bool Verify(string pin)
         {
@@ -64,6 +72,13 @@ namespace PosElectro.Desktop.Services
 
         public bool TryUnlock(string pin)
         {
+            if (StaffMode)
+            {
+                if (Staff.StaffSession.Current.FindManager(pin) == null) return false;
+                _isUnlocked = true;
+                Notify();
+                return true;
+            }
             if (!_isEnabled) return true;
             if (!Verify(pin)) return false;
             _isUnlocked = true;

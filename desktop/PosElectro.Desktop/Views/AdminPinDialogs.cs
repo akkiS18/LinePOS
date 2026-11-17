@@ -14,9 +14,13 @@ public sealed class AdminPinPromptDialog : Window
 {
     private string _pin = string.Empty;
 
-    public AdminPinPromptDialog(string reason)
+    public AdminPinPromptDialog(string reason) : this(reason, AdminGate.Current.PromptTitle, AdminGate.Current.TryUnlock, note: AdminGate.Current.PromptNote) { }
+
+    /// <param name="verify">Checks the 4 digits; true closes the dialog.</param>
+    /// <param name="lockScreen">Sign-in screen: hides the app behind it and cannot be dismissed with Esc.</param>
+    public AdminPinPromptDialog(string reason, string title, Func<string, bool> verify, bool lockScreen = false, string? note = null)
     {
-        Title = "Admin PIN";
+        Title = title;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -28,7 +32,7 @@ public sealed class AdminPinPromptDialog : Window
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/PosElectro.Desktop;component/Themes/SmartControls.xaml", UriKind.Relative) });
 
         var root = new Grid();
-        root.SetResourceReference(Panel.BackgroundProperty, "Scrim");
+        root.SetResourceReference(Panel.BackgroundProperty, lockScreen ? "Bg" : "Scrim");
         root.SetResourceReference(TextElement.ForegroundProperty, "Ink");
         Content = root;
 
@@ -49,7 +53,7 @@ public sealed class AdminPinPromptDialog : Window
         badge.SetResourceReference(Border.BackgroundProperty, "AccentSoft");
         panel.Children.Add(badge);
 
-        panel.Children.Add(new TextBlock { Text = "Admin PIN", FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) });
+        panel.Children.Add(new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) });
         var sub = new TextBlock { Text = reason, FontSize = 13, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 4, 0, 0) };
         sub.SetResourceReference(TextBlock.ForegroundProperty, "Ink2");
         panel.Children.Add(sub);
@@ -86,7 +90,7 @@ public sealed class AdminPinPromptDialog : Window
         void Submit()
         {
             if (_pin.Length != 4) return;
-            if (AdminGate.Current.TryUnlock(_pin))
+            if (verify(_pin))
             {
                 DialogResult = true;
             }
@@ -116,31 +120,32 @@ public sealed class AdminPinPromptDialog : Window
 
         // Raqamli klaviatura 3×4
         var pad = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-4, 8, -4, 0) };
-        foreach (var k in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Esc", "0", "⌫" })
+        foreach (var k in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", lockScreen ? "C" : "Esc", "0", "⌫" })
         {
-            bool special = k is "Esc" or "⌫";
+            bool special = k is "Esc" or "⌫" or "C";
             var b = new Button
             {
                 Content = k, Height = 52, Margin = new Thickness(4), Padding = new Thickness(0), FontSize = special ? 15 : 20,
                 Focusable = false, Style = (Style)FindResource("BtnBase"),
-                ToolTip = k == "Esc" ? "Void" : k == "⌫" ? "Delete last digit" : null
+                ToolTip = k == "Esc" ? "Cancel" : k == "C" ? "Clear" : k == "⌫" ? "Delete last digit" : null
             };
             b.SetResourceReference(Control.BorderBrushProperty, "Line");
             if (special) b.SetResourceReference(Control.BackgroundProperty, "Surface2");
             if (k == "Esc") b.Click += (_, _) => DialogResult = false;
+            else if (k == "C") b.Click += (_, _) => { _pin = string.Empty; Render(); };
             else if (k == "⌫") b.Click += (_, _) => Back();
             else { char c = k[0]; b.Click += (_, _) => Digit(c); }
             pad.Children.Add(b);
         }
         panel.Children.Add(pad);
 
-        var note = new TextBlock
+        var noteText = new TextBlock
         {
-            Text = "After the correct PIN, private numbers stay visible until you lock them",
+            Text = note ?? "After the correct PIN, private numbers stay visible until you lock them",
             FontSize = 12, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 14, 0, 0)
         };
-        note.SetResourceReference(TextBlock.ForegroundProperty, "Ink3");
-        panel.Children.Add(note);
+        noteText.SetResourceReference(TextBlock.ForegroundProperty, "Ink3");
+        panel.Children.Add(noteText);
 
         // Klaviaturadan kiritish
         PreviewTextInput += (_, e) =>
@@ -150,7 +155,7 @@ public sealed class AdminPinPromptDialog : Window
         };
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) { DialogResult = false; e.Handled = true; }
+            if (e.Key == Key.Escape) { if (!lockScreen) DialogResult = false; e.Handled = true; }
             else if (e.Key == Key.Back) { Back(); e.Handled = true; }
         };
         Loaded += (_, _) =>

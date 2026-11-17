@@ -30,6 +30,8 @@ namespace PosElectro.Desktop
                 // First run: the store currency must be chosen before the first sale.
                 if (!Services.StoreCurrency.Current.IsConfigured && !Data.DatabaseContext.IsTestEnvironment)
                     _viewModel.OpenStoreSetup(firstRun: true);
+                // Staff sign-in (only when the owner turned it on)
+                if (Staff.StaffSession.Current.IsStaffMode && !Staff.StaffSession.Current.ShowSignIn(this)) Close();
             };
         }
 
@@ -42,6 +44,24 @@ namespace PosElectro.Desktop
                     new Point(targetSize.Width - popupSize.Width + 24, targetSize.Height - 4),
                     System.Windows.Controls.Primitives.PopupPrimaryAxis.None)
             };
+        }
+
+        /// <summary>Shift chip menu: open, pay in/out, report so far, close.</summary>
+        private void ShiftChip_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button b) return;
+            var s = Staff.StaffSession.Current;
+            var menu = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            MenuItem Item(string text, System.Windows.Input.ICommand cmd) => new() { Header = text, Command = cmd, FontSize = 14, Padding = new Thickness(6, 6, 18, 6) };
+            if (!s.HasOpenShift) menu.Items.Add(Item("Open shift...", _viewModel.OpenShiftCommand));
+            else
+            {
+                menu.Items.Add(Item("Pay in / pay out...", _viewModel.PayInOutCommand));
+                menu.Items.Add(Item("Shift so far (X-report)", _viewModel.ShiftReportCommand));
+                menu.Items.Add(new Separator());
+                menu.Items.Add(Item("Close shift...", _viewModel.CloseShiftCommand));
+            }
+            menu.IsOpen = true;
         }
 
         private void SettingsMenuItem_Click(object sender, RoutedEventArgs e)

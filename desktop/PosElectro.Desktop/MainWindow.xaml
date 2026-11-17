@@ -6,6 +6,7 @@
         xmlns:views="clr-namespace:PosElectro.Desktop.Views"
         xmlns:vm="clr-namespace:PosElectro.Desktop.ViewModels"
         xmlns:services="clr-namespace:PosElectro.Desktop.Services"
+        xmlns:staff="clr-namespace:PosElectro.Desktop.Staff"
         mc:Ignorable="d"
         Title="LinePOS" 
         Icon="Assets/app_logo.png"
@@ -232,6 +233,51 @@
 
                 <!-- O'ng tomon: soat va sozlamalar menyusi -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Shift: open/closed; click for pay in/out, X-report, close -->
+                    <Button Click="ShiftChip_Click" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Shift: pay in / out, report, close"
+                            Visibility="{Binding ShowShiftChip, Source={x:Static staff:StaffSession.Current}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,0" Height="36">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Ellipse x:Name="dot" Width="8" Height="8" Margin="0,0,8,0" Fill="{DynamicResource Ok}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding ShiftChipText, Source={x:Static staff:StaffSession.Current}}" Foreground="{DynamicResource Ink}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="  &#x25BE;" Foreground="{DynamicResource Ink3}" FontSize="12" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding HasOpenShift, Source={x:Static staff:StaffSession.Current}}" Value="False">
+                                        <Setter TargetName="dot" Property="Fill" Value="{DynamicResource Ink3}"/>
+                                    </DataTrigger>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <!-- Signed-in person; click to switch -->
+                    <Button Command="{Binding SwitchUserCommand}" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Sign out and let someone else sign in"
+                            Visibility="{Binding ShowStaffChip, Source={x:Static staff:StaffSession.Current}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="bd" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="8" Padding="12,0" Height="36">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                                            <Path Style="{StaticResource NavIc}" Data="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0"/>
+                                        </Viewbox>
+                                        <TextBlock Text="{Binding StaffChipText, Source={x:Static staff:StaffSession.Current}}" Foreground="{DynamicResource Ink}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="  &#183;  Switch" Foreground="{DynamicResource AccentInk}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                     <!-- Free trial: days left + Buy (Microsoft Store) -->
                     <Button Command="{Binding BuyCommand}" Cursor="Hand" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Buy the full version in the Microsoft Store"
                             Visibility="{Binding IsTrial, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -369,9 +415,23 @@
                                     <Viewbox Width="12" Height="12" VerticalAlignment="Center">
                                         <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink3}" StrokeThickness="2.4" Data="M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4"/>
                                     </Viewbox>
-                                    <TextBlock Text="ADMIN · PIN" Foreground="{DynamicResource Ink3}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="ADMIN · STAFF" Foreground="{DynamicResource Ink3}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenAdminPinSettingsCommand}" Click="SettingsMenuItem_Click">
+                                <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenStaffSettingsCommand}" Click="SettingsMenuItem_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                            <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/>
+                                        </Viewbox>
+                                        <TextBlock Grid.Column="1" Text="Staff and shifts" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenAdminPinSettingsCommand}" Click="SettingsMenuItem_Click"
+                                        Visibility="{Binding IsStaffMode, Source={x:Static staff:StaffSession.Current}, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>

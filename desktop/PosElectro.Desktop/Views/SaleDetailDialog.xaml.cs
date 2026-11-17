@@ -29,7 +29,7 @@ namespace PosElectro.Desktop.Views
                 RowSplit.Visibility = Visibility.Visible;
             }
             TxtProfitLabel.Text = sale.PaymentType is PaymentType.RETURN or PaymentType.RETURN_REVERSAL ? "Effect on profit" : "Net profit";
-            TxtTotalProfit.Text = $"{(sale.Profit > 0 ? "+" : "$")}{Cur.F(sale.Profit)}";
+            TxtTotalProfit.Text = $"{(sale.Profit > 0 ? "+" : "")}{Cur.F(sale.Profit)}";
             TxtTotalProfit.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, sale.Profit < 0 ? "Bad" : "Ok");
             if (PosElectro.Desktop.Services.AdminGate.Current.IsLocked)
             {
@@ -100,6 +100,7 @@ namespace PosElectro.Desktop.Views
         private void BtnReturn_Click(object sender, RoutedEventArgs e)
         {
             if (_database == null) return;
+            if (!PosElectro.Desktop.Staff.StaffSession.Current.EnsureManager("Returns need a manager's approval.")) return;
             try {
                 bool? completed = _sale.PaymentType == PaymentType.RETURN
                     ? new ReturnReversalDialog(_database, _sale) { Owner = this }.ShowDialog()

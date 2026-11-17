@@ -33,6 +33,7 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 | 8 | Sales tax / VAT % (`StoreProfile`), first-run **Store setup** dialog (currency, store name, address, tax), Settings → Store setup | ✅ |
 | 9 | MSIX package: `desktop/packaging/` (AppxManifest, logos, `build-msix.sh <version>` → `packaging/out/LinePOS_<ver>_x64.msix`, self-contained win-x64, unsigned — the Store signs it) | ✅ |
 | 10 | Store listing text `docs/store/LISTING.md`, privacy policy `docs/store/privacy-policy.html` (needs a public URL), 10 screenshots 1924×1152 light/dark `docs/store/screenshots/` | ✅ (policy not hosted yet) |
+| 11 | **Staff and shifts** (`Staff/`, `Views/StaffDialogs.cs`): optional PIN sign-in (Owner / Manager / Cashier, unique 4-digit PINs), cashier needs a manager PIN for returns, price changes, product add/edit/delete and sees no profit/cost (AdminGate is staff-aware); optional shifts: opening cash, pay in/out, blind close, X/Z-report on screen and 58 mm printer; sales stamped with `staff_guid/staff_name/shift_guid`. Settings → Staff and shifts. Both off = old behaviour | ✅ |
 
 ## Open questions for the owner
 - Thermal printers now use code page PC850 (ESC t 2) for accented letters — test on a real Xprinter/Epson before release.
@@ -40,6 +41,7 @@ Bug fixes that matter for both can be cherry-picked between the branches.
 - Support email: `sultonxojakalon@gmail.com` (`MainViewModel.SupportEmail`), set 2026-11-17.
 
 ## Last step
+**2026-11-17:** step 11 staff and shifts (owner decisions: LinePOS first, staff mode optional with PIN, shifts optional but required for selling once on). Expected cash = opening + cash sales − cash returns + cash credit payments + pay in − pay out, counted by time window (one register). 92 tests pass; offscreen render check light/dark. Not yet ported to the Uzbek edition. Not yet tested by hand in the running app.
 **2026-11-17:** step 10 done (listing, policy, screenshots; plural forms "1 item", due dates "28 Nov 2026", midnight-safe report test). Local install test not done: trusting the test certificate needs admin rights.
 **2026-11-17:** step 9 done — LinePOS_1.0.0.0_x64.msix (76 MB) built; not yet installed/tested locally.
 **2026-11-15:** steps 1–8 done. 82 tests pass. Offscreen render check of Register, Inventory, Credit, Reports, Store setup.

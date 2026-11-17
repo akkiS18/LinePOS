@@ -1567,6 +1567,10 @@ namespace PosElectro.Desktop.ViewModels
                 return;
             }
 
+            if (Math.Abs(newPrice - _editingCartItem.PriceAtSale) > 0.001 &&
+                !Staff.StaffSession.Current.EnsureManager("Changing the price needs a manager's approval."))
+                return;
+
             if (newQty > _editingCartItem.Product.StockQuantity)
             {
                 EditErrorMessage = $"Not enough stock! (Available: {_editingCartItem.Product.StockQuantity} {_editingCartItem.Product.UnitDisplay})";
@@ -1652,6 +1656,7 @@ namespace PosElectro.Desktop.ViewModels
         public void OpenPaymentModal(int paymentType = 0)
         {
             if (CartItems.Count == 0) return;
+            if (!Staff.StaffSession.Current.EnsureShiftForSale(System.Windows.Application.Current?.MainWindow)) return;
             CurrentCardTaxRate = _db.GetCardTaxRate();
             _isDebtSale = false;
             OnPropertyChanged(nameof(IsDebtSale));
@@ -1834,6 +1839,7 @@ namespace PosElectro.Desktop.ViewModels
                     _db.InsertSale(sale);
                 }
 
+                Staff.StaffSession.Current.TagSale(sale.Guid);
                 _checkoutGuid = Guid.NewGuid().ToString("D");
 
                 if (SelectedReceiptPrintOption == 1)
@@ -1943,6 +1949,7 @@ namespace PosElectro.Desktop.ViewModels
             }
 
             _db.InsertSale(sale);
+            Staff.StaffSession.Current.TagSale(sale.Guid);
             _checkoutGuid = Guid.NewGuid().ToString("D");
 
             IsBrakModalOpen = false;
