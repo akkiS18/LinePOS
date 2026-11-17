@@ -1,9 +1,11 @@
 package uz.pos.electro.ui.debt
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,55 +16,46 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EventNote
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PointOfSale
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Unarchive
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,10 +63,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.collectLatest
@@ -84,1165 +80,710 @@ import uz.pos.electro.data.debt.DebtEventItemDto
 import uz.pos.electro.data.debt.DebtFilter
 import uz.pos.electro.data.debt.DebtPaymentAllocationPreview
 import uz.pos.electro.data.debt.DebtSummaryDto
-import uz.pos.electro.ui.theme.LinePrimary
-import uz.pos.electro.ui.theme.LineSecondary
-import java.text.NumberFormat
+import uz.pos.electro.ui.components.LkSegmented
+import uz.pos.electro.ui.theme.lk
+import uz.pos.electro.util.ThousandsSeparatorVisualTransformation
+import uz.pos.electro.util.formatSom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
+/**
+ * Maket "Qarzlar" guruhi: Qarzlar ro'yxati, Mijoz sahifasi, Mijoz formasi, To'lov qabul qilish.
+ * Mantiq DebtsViewModel / DebtService'da — bu fayl faqat ko'rinish.
+ */
 @Composable
 fun DebtsScreen(
     viewModel: DebtsViewModel,
     onOpenCustomerInCashier: (DebtCustomerItemDto) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val lk = MaterialTheme.lk
     val summary by viewModel.summary.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedFilter by viewModel.selectedFilter.collectAsState()
     val customers by viewModel.customers.collectAsState()
     val selectedCustomer by viewModel.selectedCustomer.collectAsState()
-    val selectedCustomerDetails by viewModel.selectedCustomerDetails.collectAsState()
+    val details by viewModel.selectedCustomerDetails.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
-
-    val isCustomerDialogOpen by viewModel.isCustomerDialogOpen.collectAsState()
+    val isCustomerFormOpen by viewModel.isCustomerDialogOpen.collectAsState()
     val editingCustomer by viewModel.editingCustomer.collectAsState()
+    val isPaymentOpen by viewModel.isPaymentDialogOpen.collectAsState()
+    val paymentTarget by viewModel.paymentTargetAccount.collectAsState()
+    val cash by viewModel.paymentCashAmount.collectAsState()
+    val card by viewModel.paymentCardAmount.collectAsState()
+    val preview by viewModel.paymentAllocationPreview.collectAsState()
+    val isSubmitting by viewModel.isSubmittingPayment.collectAsState()
 
-    val isPaymentDialogOpen by viewModel.isPaymentDialogOpen.collectAsState()
-    val paymentTargetAccount by viewModel.paymentTargetAccount.collectAsState()
-    val paymentCashAmount by viewModel.paymentCashAmount.collectAsState()
-    val paymentCardAmount by viewModel.paymentCardAmount.collectAsState()
-    val paymentAllocationPreview by viewModel.paymentAllocationPreview.collectAsState()
-    val isSubmittingPayment by viewModel.isSubmittingPayment.collectAsState()
-
-    // Toast signallarini tinglash
     LaunchedEffect(Unit) {
-        viewModel.toastEvent.collectLatest { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-        }
+        viewModel.toastEvent.collectLatest { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
+    BackHandler(enabled = isCustomerFormOpen) { viewModel.closeCustomerDialog() }
+    BackHandler(enabled = !isCustomerFormOpen && selectedCustomer != null) { viewModel.selectCustomer(null) }
 
-    // Agar mijoz tanlangan bo'lsa, Back bosganda mijozlar ro'yxatiga qaytish
-    BackHandler(enabled = selectedCustomer != null) {
-        viewModel.selectCustomer(null)
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        if (selectedCustomer != null) {
-            // Tanlangan mijoz tafsilotlari (Detail View)
-            CustomerDetailView(
-                customer = selectedCustomer!!,
-                details = selectedCustomerDetails,
+    Box(Modifier.fillMaxSize().background(lk.bg)) {
+        val sel = selectedCustomer
+        if (sel != null) {
+            CustomerPage(
+                customer = sel,
+                details = details,
                 onBack = { viewModel.selectCustomer(null) },
-                onOpenInCashier = { onOpenCustomerInCashier(selectedCustomer!!) },
-                onPayDebt = { targetAccount ->
-                    viewModel.openPaymentDialog(selectedCustomer!!, targetAccount)
-                },
-                onEditCustomer = { viewModel.openEditCustomerDialog(selectedCustomer!!) },
-                onToggleArchive = { viewModel.toggleArchiveCustomer(selectedCustomer!!) }
+                onEdit = { viewModel.openEditCustomerDialog(sel) },
+                onToggleArchive = { viewModel.toggleArchiveCustomer(sel) },
+                onOpenInCashier = { onOpenCustomerInCashier(sel) },
+                onPay = { acc -> viewModel.openPaymentDialog(sel, acc) }
             )
         } else {
-            // Asosiy Qarzlar ro'yxati va KPI lari
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                // 1. KPI kartalari (4 ta ko'rsatkich)
-                DebtKpiRow(summary = summary, onRefresh = { viewModel.loadData() })
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // 2. Qidiruv va Yangi mijoz tugmasi
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { viewModel.onSearchQueryChanged(it) },
-                        placeholder = { Text("Mijoz ismi yoki telefon...", fontSize = 14.sp) },
-                        leadingIcon = {
-                            Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = LinePrimary)
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotBlank()) {
-                                IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                    Icon(imageVector = Icons.Default.Close, contentDescription = "Tozalash")
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Button(
-                        onClick = { viewModel.openCreateCustomerDialog() },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = LinePrimary),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("+ Yangi", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // 3. Filtr chipslari (5 ta rejim)
-                DebtFilterChips(
-                    selectedFilter = selectedFilter,
-                    onSelectFilter = { viewModel.onFilterChanged(it) }
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // 4. Mijozlar ro'yxati
-                if (isLoading && customers.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = LinePrimary)
-                    }
-                } else if (customers.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Mijozlar topilmadi",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = if (searchQuery.isNotBlank()) "Qidiruv so'zini o'zgartirib ko'ring" else "Yangi mijoz qo'shish uchun '+ Yangi' tugmasini bosing",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 80.dp)
-                    ) {
-                        items(customers, key = { it.guid }) { customer ->
-                            CustomerListItemCard(
-                                customer = customer,
-                                onClick = { viewModel.selectCustomer(customer) },
-                                onQuickPay = { viewModel.openPaymentDialog(customer) },
-                                onOpenInCashier = { onOpenCustomerInCashier(customer) }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Mijoz qo'shish / tahrirlash dialogi
-        if (isCustomerDialogOpen) {
-            CustomerFormDialog(
-                editingCustomer = editingCustomer,
-                onDismiss = { viewModel.closeCustomerDialog() },
-                onSave = { name, phone, note ->
-                    viewModel.saveCustomer(name, phone, note)
-                }
+            DebtListPage(
+                summary = summary,
+                query = searchQuery,
+                filter = selectedFilter,
+                customers = customers,
+                isLoading = isLoading,
+                onQuery = viewModel::onSearchQueryChanged,
+                onFilter = viewModel::onFilterChanged,
+                onOpen = { viewModel.selectCustomer(it) },
+                onNew = { viewModel.openCreateCustomerDialog() }
             )
         }
 
-        // Qarz to'lovini qabul qilish dialogi
-        if (isPaymentDialogOpen && selectedCustomer != null) {
-            PaymentCollectionDialog(
-                customer = selectedCustomer!!,
-                targetAccount = paymentTargetAccount,
-                cashAmount = paymentCashAmount,
-                cardAmount = paymentCardAmount,
-                allocationPreview = paymentAllocationPreview,
-                isSubmitting = isSubmittingPayment,
-                onCashChanged = { viewModel.onPaymentCashChanged(it) },
-                onCardChanged = { viewModel.onPaymentCardChanged(it) },
-                onDismiss = { viewModel.closePaymentDialog() },
-                onConfirm = { viewModel.submitPayment() }
+        if (isCustomerFormOpen) {
+            CustomerFormPage(
+                editing = editingCustomer,
+                onBack = { viewModel.closeCustomerDialog() },
+                onSave = { n, p, note -> viewModel.saveCustomer(n, p, note) }
             )
         }
     }
-}
 
-@Composable
-private fun DebtKpiRow(
-    summary: DebtSummaryDto,
-    onRefresh: () -> Unit
-) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            KpiMiniCard(
-                title = "Jami Nasiya",
-                value = "${numberFormat.format(summary.totalActiveDebtUz)} so'm",
-                subtitle = "${summary.debtorsCount} ta mijoz",
-                accentColor = Color(0xFFDC2626),
-                modifier = Modifier.weight(1f)
-            )
-
-            KpiMiniCard(
-                title = "Muddati O'tgan",
-                value = "${numberFormat.format(summary.overdueDebtUz)} so'm",
-                subtitle = "${summary.overdueDebtorsCount} ta qarzdor",
-                accentColor = Color(0xFFEA580C),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            KpiMiniCard(
-                title = "Jami To'langan",
-                value = "${numberFormat.format(summary.totalPaidUz)} so'm",
-                subtitle = "Tarixiy yig'im",
-                accentColor = Color(0xFF16A34A),
-                modifier = Modifier.weight(1f)
-            )
-
-            KpiMiniCard(
-                title = "Haqdorlik (Kredit)",
-                value = "${numberFormat.format(summary.totalCreditUz)} so'm",
-                subtitle = "${summary.creditCustomersCount} ta mijoz",
-                accentColor = Color(0xFF0284C7),
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun KpiMiniCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                color = accentColor,
-                fontSize = 15.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                fontSize = 11.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun DebtFilterChips(
-    selectedFilter: DebtFilter,
-    onSelectFilter: (DebtFilter) -> Unit
-) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        item {
-            FilterChipItem(
-                label = "Barchasi",
-                selected = selectedFilter == DebtFilter.ALL,
-                onClick = { onSelectFilter(DebtFilter.ALL) }
-            )
-        }
-        item {
-            FilterChipItem(
-                label = "Qarzdorlar",
-                selected = selectedFilter == DebtFilter.ACTIVE_DEBT,
-                onClick = { onSelectFilter(DebtFilter.ACTIVE_DEBT) }
-            )
-        }
-        item {
-            FilterChipItem(
-                label = "Muddati o'tgan",
-                selected = selectedFilter == DebtFilter.OVERDUE,
-                onClick = { onSelectFilter(DebtFilter.OVERDUE) }
-            )
-        }
-        item {
-            FilterChipItem(
-                label = "To'langan",
-                selected = selectedFilter == DebtFilter.SETTLED,
-                onClick = { onSelectFilter(DebtFilter.SETTLED) }
-            )
-        }
-        item {
-            FilterChipItem(
-                label = "Arxiv",
-                selected = selectedFilter == DebtFilter.CREDIT,
-                onClick = { onSelectFilter(DebtFilter.CREDIT) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun FilterChipItem(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
-        shape = RoundedCornerShape(12.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = LinePrimary,
-            selectedLabelColor = Color.White
+    val payFor = selectedCustomer
+    if (isPaymentOpen && payFor != null) {
+        PaymentSheet(
+            customer = payFor,
+            target = paymentTarget,
+            cash = cash,
+            card = card,
+            preview = preview,
+            isSubmitting = isSubmitting,
+            onCash = viewModel::onPaymentCashChanged,
+            onCard = viewModel::onPaymentCardChanged,
+            onDismiss = { viewModel.closePaymentDialog() },
+            onConfirm = { viewModel.submitPayment() }
         )
-    )
+    }
+}
+
+// ───────────────────────────── Qarzlar ro'yxati ─────────────────────────────
+
+@Composable
+private fun DebtListPage(
+    summary: DebtSummaryDto,
+    query: String,
+    filter: DebtFilter,
+    customers: List<DebtCustomerItemDto>,
+    isLoading: Boolean,
+    onQuery: (String) -> Unit,
+    onFilter: (DebtFilter) -> Unit,
+    onOpen: (DebtCustomerItemDto) -> Unit,
+    onNew: () -> Unit
+) {
+    val lk = MaterialTheme.lk
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SumCard("Mijozlar qarzi", summary.totalActiveDebtUz, "so'm · ${summary.debtorsCount} mijoz", lk.ink, Modifier.weight(1f))
+            SumCard(
+                "Muddati o'tgan", summary.overdueDebtUz, "so'm · ${summary.overdueDebtorsCount} mijoz",
+                if (summary.overdueDebtMinor > 0) lk.bad else lk.ink, Modifier.weight(1f),
+                tint = if (summary.overdueDebtMinor > 0) lk.badSoft else null
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query, onValueChange = onQuery, singleLine = true,
+                placeholder = { Text("Ism yoki telefon raqam", color = lk.ink3) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = lk.ink3) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    { Box(Modifier.size(44.dp).clickable { onQuery("") }, contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Close, "Tozalash", tint = lk.ink3) } }
+                } else null,
+                shape = RoundedCornerShape(12.dp), colors = debtFieldColors(),
+                modifier = Modifier.weight(1f)
+            )
+            Button(
+                onClick = onNew, shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
+                contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(56.dp)
+            ) { Text("+ Mijoz", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+        }
+        Spacer(Modifier.height(10.dp))
+        val chips = listOf(
+            DebtFilter.ALL to "Hammasi",
+            DebtFilter.ACTIVE_DEBT to "Qarzdorlar",
+            DebtFilter.OVERDUE to "Muddati o'tgan",
+            DebtFilter.SETTLED to "To'langan",
+            DebtFilter.CREDIT to "Haqdorlar"
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(chips) { (f, label) -> Chip(label, filter == f, warn = f == DebtFilter.OVERDUE) { onFilter(f) } }
+        }
+        Spacer(Modifier.height(10.dp))
+
+        when {
+            isLoading && customers.isEmpty() -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = lk.accentInk)
+            }
+            customers.isEmpty() -> Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Text("Mijoz topilmadi", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (query.isNotBlank()) "Qidiruv so'zini o'zgartiring" else "«+ Mijoz» tugmasi bilan qo'shing",
+                    fontSize = 14.sp, color = lk.ink3
+                )
+            }
+            else -> LazyColumn(
+                Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp)),
+                contentPadding = PaddingValues(vertical = 4.dp)
+            ) {
+                items(customers, key = { it.guid }) { c ->
+                    CustomerRow(c) { onOpen(c) }
+                    if (c != customers.last()) HorizontalDivider(Modifier.padding(start = 68.dp), thickness = 1.dp, color = lk.soft)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
 }
 
 @Composable
-private fun CustomerListItemCard(
-    customer: DebtCustomerItemDto,
-    onClick: () -> Unit,
-    onQuickPay: () -> Unit,
-    onOpenInCashier: () -> Unit
-) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (customer.isOverdue) Color(0xFFEF4444).copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
+private fun SumCard(title: String, value: Double, sub: String, valueColor: Color, modifier: Modifier, tint: Color? = null) {
+    val lk = MaterialTheme.lk
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(tint ?: lk.surface)
+            .border(1.dp, if (tint != null) lk.badLine else lk.line, RoundedCornerShape(16.dp)).padding(14.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = customer.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (customer.archived) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = "Arxiv",
-                                fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2)
+        Spacer(Modifier.height(4.dp))
+        Text(formatSom(value), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = valueColor, maxLines = 1)
+        Text(sub, fontSize = 12.sp, color = lk.ink3)
+    }
+}
 
-                if (customer.phone.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = customer.phone,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+@Composable
+private fun Chip(label: String, selected: Boolean, warn: Boolean = false, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    val bg = when { selected && warn -> lk.badSoft; selected -> lk.accentSoft; else -> lk.surface }
+    val fg = when { selected && warn -> lk.bad; selected -> lk.accentInk; else -> lk.ink2 }
+    Box(
+        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(bg)
+            .border(1.dp, if (selected) Color.Transparent else lk.strong, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = fg) }
+}
 
-                if (customer.isOverdue) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = Color(0xFFDC2626),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Muddati o'tgan (${customer.earliestDueDate ?: ""})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFDC2626)
-                        )
-                    }
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "${numberFormat.format(customer.balanceUz)} so'm",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = when {
-                        customer.balanceUz > 0 -> Color(0xFFDC2626)
-                        customer.balanceUz < 0 -> Color(0xFF16A34A)
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (customer.balanceUz > 0) {
-                        Surface(
-                            onClick = onQuickPay,
-                            shape = RoundedCornerShape(8.dp),
-                            color = LineSecondary.copy(alpha = 0.15f)
-                        ) {
-                            Text(
-                                text = "To'lov",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = LineSecondary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = onOpenInCashier,
-                        shape = RoundedCornerShape(8.dp),
-                        color = LinePrimary.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = "Kassada",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LinePrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
+@Composable
+private fun CustomerRow(c: DebtCustomerItemDto, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    val (tag, tagColor) = customerTag(c)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(c.name, overdue = c.isOverdue)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                c.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (c.archived) lk.ink3 else lk.ink,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(if (c.archived) "Bloklangan · ${c.phoneDisplay}" else c.phoneDisplay, fontSize = 13.sp, color = lk.ink3, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                formatSom(kotlin.math.abs(c.balanceUz)), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                color = when { c.balanceMinor > 0 -> lk.ink; c.balanceMinor < 0 -> lk.ok; else -> lk.ink3 }
+            )
+            if (tag != null) Text(tag, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = tagColor)
         }
     }
 }
 
 @Composable
-private fun CustomerDetailView(
+private fun customerTag(c: DebtCustomerItemDto): Pair<String?, Color> {
+    val lk = MaterialTheme.lk
+    return when {
+        c.balanceMinor < 0 -> "Haqdor" to lk.ok
+        c.balanceMinor == 0L -> "To'langan" to lk.ink3
+        c.isOverdue -> {
+            val days = overdueDays(c.earliestDueDate)
+            (if (days != null && days > 0) "$days kun o'tdi" else "Muddati o'tgan") to lk.bad
+        }
+        c.earliestDueDate != null -> "Muddat ${displayDate(c.earliestDueDate)}" to lk.ink3
+        else -> null to lk.ink3
+    }
+}
+
+@Composable
+private fun Avatar(name: String, overdue: Boolean, size: Int = 44) {
+    val lk = MaterialTheme.lk
+    val ini = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().uppercase() }
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(if (overdue) lk.badSoft else lk.accentSoft),
+        contentAlignment = Alignment.Center
+    ) { Text(ini.ifEmpty { "?" }, fontSize = (size * 0.36).sp, fontWeight = FontWeight.Bold, color = if (overdue) lk.bad else lk.accentInk) }
+}
+
+// ───────────────────────────── Mijoz sahifasi ─────────────────────────────
+
+@Composable
+private fun CustomerPage(
     customer: DebtCustomerItemDto,
     details: DebtCustomerDetailDto?,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onToggleArchive: () -> Unit,
     onOpenInCashier: () -> Unit,
-    onPayDebt: (DebtAccountItemDto?) -> Unit,
-    onEditCustomer: () -> Unit,
-    onToggleArchive: () -> Unit
+    onPay: (DebtAccountItemDto?) -> Unit
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val lk = MaterialTheme.lk
+    val context = LocalContext.current
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize()) {
+        // Sarlavha
+        Row(
+            Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBox(Icons.AutoMirrored.Outlined.ArrowBack, "Orqaga", onBack)
+            Column(Modifier.weight(1f)) {
+                Text(customer.name, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (customer.phone.isNotBlank()) Text(customer.phone, fontSize = 13.sp, color = lk.ink3)
+            }
+            if (customer.phone.isNotBlank()) {
+                IconBox(Icons.Outlined.Call, "Qo'ng'iroq qilish") {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + customer.phone.filter { it.isDigit() || it == '+' }))) }
+                }
+            }
+            IconBox(Icons.Outlined.Edit, "Mijozni tahrirlash", onEdit)
+            Box {
+                IconBox(Icons.Outlined.MoreVert, "Boshqa amallar") { menuOpen = true }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(text = { Text("Kassada ochish") }, onClick = { menuOpen = false; onOpenInCashier() })
+                    DropdownMenuItem(
+                        text = { Text(if (customer.archived) "Blokdan chiqarish" else "Bloklash", color = if (customer.archived) lk.ink else lk.bad) },
+                        onClick = { menuOpen = false; onToggleArchive() }
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
+
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { BalanceHero(customer, details, onPay = { onPay(null) }) }
+
+            val openAccounts = details?.accounts?.filter { it.balanceMinor > 0 }.orEmpty()
+            if (openAccounts.size > 1) {
+                item { SectionHeader("Ochiq nasiyalar", "${openAccounts.size} ta") }
+                item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp))) {
+                        openAccounts.forEachIndexed { i, a ->
+                            AccountRow(a) { onPay(a) }
+                            if (i < openAccounts.lastIndex) HorizontalDivider(thickness = 1.dp, color = lk.soft)
+                        }
+                    }
+                }
+            }
+
+            item { SectionHeader("Harakatlar", details?.events?.size?.let { "$it ta" } ?: "") }
+            when {
+                details == null -> item {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = lk.accentInk) }
+                }
+                details.events.isEmpty() -> item { Text("Hali harakat yo'q", fontSize = 14.sp, color = lk.ink3) }
+                else -> item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp))) {
+                        details.events.forEachIndexed { i, e ->
+                            EventRow(e)
+                            if (i < details.events.lastIndex) HorizontalDivider(Modifier.padding(start = 36.dp), thickness = 1.dp, color = lk.soft)
+                        }
+                    }
+                }
+            }
+            if (customer.note.isNotBlank()) {
+                item { Text("Izoh: ${customer.note}", fontSize = 13.sp, color = lk.ink3) }
+            }
+            item { Spacer(Modifier.navigationBarsPadding()) }
+        }
+    }
+}
+
+@Composable
+private fun BalanceHero(customer: DebtCustomerItemDto, details: DebtCustomerDetailDto?, onPay: () -> Unit) {
+    val lk = MaterialTheme.lk
+    val context = LocalContext.current
+    val accounts = details?.accounts.orEmpty()
+    val totalSale = accounts.sumOf { it.originalDebtUz }
+    val totalPaid = accounts.sumOf { it.totalPaidUz }
+    val due = accounts.filter { it.balanceMinor > 0 }.mapNotNull { it.dueDate }.minOrNull()
+    val days = if (customer.isOverdue) overdueDays(customer.earliestDueDate) else null
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(14.dp)
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(lk.hero).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Yuqori orqaga qaytish paneli
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Orqaga"
-                    )
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (customer.balanceMinor < 0) "Mijoz haqi" else "Joriy qarz", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.heroSub, modifier = Modifier.weight(1f))
+            if (customer.isOverdue) {
                 Text(
-                    text = customer.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black
+                    if (days != null && days > 0) "Muddati $days kun o'tdi" else "Muddati o'tgan",
+                    fontSize = 12.sp, fontWeight = FontWeight.Bold, color = lk.bad,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(lk.badSoft).padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
-
-            Row {
-                IconButton(onClick = onEditCustomer) {
-                    Icon(imageVector = Icons.Default.Edit, contentDescription = "Tahrirlash")
-                }
-                IconButton(onClick = onToggleArchive) {
-                    Icon(
-                        imageVector = if (customer.archived) Icons.Default.Unarchive else Icons.Default.Archive,
-                        contentDescription = "Arxiv"
-                    )
-                }
-            }
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        // Mijoz Balansi va ma'lumotlari kartasi
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "Joriy qarz balansi",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${numberFormat.format(customer.balanceUz)} so'm",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Black,
-                            color = if (customer.balanceUz > 0) Color(0xFFDC2626) else Color(0xFF16A34A)
-                        )
-                    }
-
-                    if (customer.phone.isNotBlank()) {
-                        Text(
-                            text = customer.phone,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = LinePrimary
-                        )
-                    }
-                }
-
-                if (customer.note.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Izoh: ${customer.note}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Amallar tugmalari
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = { onPayDebt(null) },
-                        enabled = customer.balanceUz > 0,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = LineSecondary),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(imageVector = Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("To'lov olish", fontWeight = FontWeight.Bold)
-                    }
-
-                    OutlinedButton(
-                        onClick = onOpenInCashier,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(imageVector = Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Kassada ochish", fontWeight = FontWeight.Bold)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val context = androidx.compose.ui.platform.LocalContext.current
-                OutlinedButton(
-                    onClick = {
-                        if (details != null) {
-                            val text = uz.pos.electro.data.debt.DebtReceiptFormatter.buildCustomerStatementText(details)
-                            val sendIntent = android.content.Intent().apply {
-                                action = android.content.Intent.ACTION_SEND
-                                putExtra(android.content.Intent.EXTRA_TEXT, text)
-                                type = "text/plain"
-                            }
-                            context.startActivity(android.content.Intent.createChooser(sendIntent, "Hisob ko'chirmasini ulashish"))
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(imageVector = Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Ko'chirmani ulashish (Sverka)", fontWeight = FontWeight.Bold)
-                }
-            }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(formatSom(kotlin.math.abs(customer.balanceUz)), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            Spacer(Modifier.width(6.dp))
+            Text("so'm", fontSize = 15.sp, color = lk.heroSub, modifier = Modifier.padding(bottom = 5.dp))
         }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // Tablar: Nasiyalar (Accounts) va Tarix (Events)
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = LinePrimary
-        ) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("Nasiyalar (${details?.accounts?.size ?: 0})", fontWeight = FontWeight.Bold) }
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text("Tarix (${details?.events?.size ?: 0})", fontWeight = FontWeight.Bold) }
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeroStat("Jami savdo", formatSom(totalSale), Modifier.weight(1f))
+            HeroStat("To'langan", formatSom(totalPaid), Modifier.weight(1f))
+            HeroStat("Muddat", due?.let { displayDate(it) } ?: "—", Modifier.weight(1f))
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        if (details == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = LinePrimary)
-            }
-        } else {
-            when (selectedTab) {
-                0 -> {
-                    // Accounts ro'yxati
-                    if (details.accounts.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Nasiyalar mavjud emas", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(details.accounts, key = { it.accountGuid }) { account ->
-                                AccountItemCard(
-                                    account = account,
-                                    onPayAccount = { onPayDebt(account) }
-                                )
-                            }
-                        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onPay, enabled = customer.balanceMinor > 0,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = lk.hero, disabledContainerColor = Color.White.copy(alpha = 0.12f), disabledContentColor = lk.heroSub),
+                modifier = Modifier.weight(1f).height(52.dp)
+            ) { Text("To'lov qabul qilish", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            OutlinedButton(
+                onClick = {
+                    if (details != null) {
+                        val text = uz.pos.electro.data.debt.DebtReceiptFormatter.buildCustomerStatementText(details)
+                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                            putExtra(Intent.EXTRA_TEXT, text); type = "text/plain"
+                        }, "Ko'chirmani ulashish"))
                     }
-                }
-                1 -> {
-                    // Events tarixi
-                    if (details.events.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Tarix mavjud emas", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(details.events, key = { it.eventGuid }) { event ->
-                                EventItemCard(event = event)
-                            }
-                        }
-                    }
-                }
-            }
+                },
+                enabled = details != null,
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                modifier = Modifier.height(52.dp)
+            ) { Text("Ko'chirma", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
 
 @Composable
-private fun AccountItemCard(
-    account: DebtAccountItemDto,
-    onPayAccount: () -> Unit
-) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            1.dp,
-            if (account.isOverdue) Color(0xFFEF4444).copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ReceiptLong,
-                        contentDescription = null,
-                        tint = LinePrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = account.receiptNumber,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Text(
-                    text = "${numberFormat.format(account.balanceUz)} so'm",
-                    fontWeight = FontWeight.Black,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (account.balanceMinor > 0) Color(0xFFDC2626) else Color(0xFF16A34A),
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Asl qarz: ${numberFormat.format(account.originalDebtUz)} so'm  •  To'langan: ${numberFormat.format(account.totalPaidUz)} so'm",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Sana: ${dateFormat.format(Date(account.createdAt))}" + (account.dueDate?.let { " • Muddat: $it" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (account.isOverdue) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (account.isOverdue) FontWeight.Bold else FontWeight.Normal
-                )
-
-                if (account.balanceMinor > 0) {
-                    Surface(
-                        onClick = onPayAccount,
-                        shape = RoundedCornerShape(8.dp),
-                        color = LineSecondary.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = "To'lash",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LineSecondary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-        }
+private fun HeroStat(label: String, value: String, modifier: Modifier) {
+    val lk = MaterialTheme.lk
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+        Text(label, fontSize = 12.sp, color = lk.heroSub)
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
     }
 }
 
 @Composable
-private fun EventItemCard(event: DebtEventItemDto) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+private fun SectionHeader(title: String, sub: String) {
+    val lk = MaterialTheme.lk
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink, modifier = Modifier.weight(1f))
+        Text(sub, fontSize = 13.sp, color = lk.ink3)
+    }
+}
 
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = when (event.kind) {
-                            "sale_open" -> Icons.Default.PointOfSale
-                            "payment" -> Icons.Default.Payments
-                            else -> Icons.Default.History
-                        },
-                        contentDescription = null,
-                        tint = when (event.kind) {
-                            "sale_open" -> Color(0xFFDC2626)
-                            "payment" -> Color(0xFF16A34A)
-                            else -> LinePrimary
-                        },
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = event.kindDisplay,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Text(
-                    text = "${numberFormat.format(event.totalPaymentUz)} so'm",
-                    fontWeight = FontWeight.Black,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = when (event.kind) {
-                        "sale_open" -> Color(0xFFDC2626)
-                        "payment" -> Color(0xFF16A34A)
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
+@Composable
+private fun AccountRow(a: DebtAccountItemDto, onPay: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Chek ${a.receiptNumber}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
             Text(
-                text = dateFormat.format(Date(event.occurredAt)) + " • Naqd: ${numberFormat.format(event.cashMinor / 100.0)} so'm, Karta: ${numberFormat.format(event.cardMinor / 100.0)} so'm",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                "${dateTime(a.createdAt)}" + (a.dueDate?.let { " · muddat ${displayDate(it)}" } ?: ""),
+                fontSize = 12.sp, color = if (a.isOverdue) lk.bad else lk.ink3
             )
-
-            if (event.lines.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    event.lines.forEach { line ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Hisob: ...${line.accountGuid.takeLast(8)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                text = "${if (line.debtDeltaMinor > 0) "+" else ""}${numberFormat.format(line.deltaUz)} so'm",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (line.debtDeltaMinor < 0) Color(0xFF16A34A) else Color(0xFFDC2626),
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-                }
-            }
         }
+        Text(formatSom(a.balanceUz), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(lk.accentSoft).clickable(onClick = onPay).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) { Text("To'lash", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = lk.accentInk) }
     }
 }
 
 @Composable
-private fun CustomerFormDialog(
-    editingCustomer: DebtCustomerItemDto?,
-    onDismiss: () -> Unit,
+private fun EventRow(e: DebtEventItemDto) {
+    val lk = MaterialTheme.lk
+    val isSale = e.kind == "sale_open"
+    val isPayment = e.kind == "payment"
+    val dot = when { e.isReversed -> lk.ink3; isSale -> lk.bad; isPayment -> lk.ok; else -> lk.accentInk }
+    val amount = when {
+        isSale -> e.lines.sumOf { it.debtDeltaMinor }.takeIf { it != 0L }?.div(100.0) ?: e.totalPaymentUz
+        else -> e.totalPaymentUz
+    }
+    val sign = when { isSale -> "+"; isPayment -> "−"; else -> "" }
+    val how = buildList {
+        if (e.cashMinor > 0) add("naqd")
+        if (e.cardMinor > 0) add("karta")
+    }.joinToString(" + ")
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                e.kindDisplay + if (e.isReversed) " (bekor qilingan)" else "",
+                fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (e.isReversed) lk.ink3 else lk.ink
+            )
+            Text(dateTime(e.occurredAt) + if (isPayment && how.isNotEmpty()) " · $how" else "", fontSize = 12.sp, color = lk.ink3)
+        }
+        Text(
+            "$sign${formatSom(kotlin.math.abs(amount))}", fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            color = when { e.isReversed -> lk.ink3; isSale -> lk.bad; isPayment -> lk.ok; else -> lk.ink },
+            textDecoration = if (e.isReversed) TextDecoration.LineThrough else null
+        )
+    }
+}
+
+@Composable
+private fun IconBox(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = label, tint = MaterialTheme.lk.ink2, modifier = Modifier.size(22.dp)) }
+}
+
+// ───────────────────────────── Mijoz formasi ─────────────────────────────
+
+@Composable
+private fun CustomerFormPage(
+    editing: DebtCustomerItemDto?,
+    onBack: () -> Unit,
     onSave: (name: String, phone: String, note: String) -> Unit
 ) {
-    var name by remember { mutableStateOf(editingCustomer?.name ?: "") }
-    var phone by remember { mutableStateOf(editingCustomer?.phone ?: "") }
-    var note by remember { mutableStateOf(editingCustomer?.note ?: "") }
+    val lk = MaterialTheme.lk
+    var name by remember(editing) { mutableStateOf(editing?.name ?: "") }
+    var phone by remember(editing) { mutableStateOf(editing?.phone?.ifBlank { null } ?: "+998 ") }
+    var note by remember(editing) { mutableStateOf(editing?.note ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = if (editingCustomer != null) Icons.Default.Edit else Icons.Default.PersonAdd,
-                    contentDescription = null,
-                    tint = LinePrimary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (editingCustomer != null) "Mijozni tahrirlash" else "Yangi mijoz qo'shish",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Ism (majburiy)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text("Telefon raqami") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Izoh (ixtiyoriy)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
+    fun save() {
+        if (name.isBlank()) { error = "Ism familiyani kiriting"; return }
+        val cleanPhone = phone.trim().let { if (it == "+998") "" else it }
+        onSave(name.trim(), cleanPhone, note.trim())
+    }
+
+    Column(Modifier.fillMaxSize().background(lk.bg).imePadding()) {
+        Row(
+            Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconBox(Icons.AutoMirrored.Outlined.ArrowBack, "Orqaga", onBack)
+            Text(if (editing != null) "Mijozni tahrirlash" else "Yangi mijoz", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink, modifier = Modifier.weight(1f))
             Button(
-                enabled = name.isNotBlank(),
-                onClick = { onSave(name, phone, note) },
-                colors = ButtonDefaults.buttonColors(containerColor = LinePrimary),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("Saqlash", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("Bekor qilish")
-            }
+                onClick = ::save, shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
+                modifier = Modifier.height(44.dp)
+            ) { Text("Saqlash", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (error != null) {
+                Text(error!!, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.bad,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(lk.badSoft).padding(12.dp))
+            }
+            FormField("Ism familiya", name, { name = it; error = null }, capitalize = KeyboardCapitalization.Words)
+            FormField("Telefon raqam", phone, { v -> phone = v.filter { it.isDigit() || it == '+' || it == ' ' } }, keyboard = KeyboardType.Phone)
+            FormField("Izoh", note, { note = it }, placeholder = "Masalan: usta, manzil", singleLine = false, capitalize = KeyboardCapitalization.Sentences)
+            Text(
+                "Nasiya muddati har bir savdoda To'lov oynasida belgilanadi.",
+                fontSize = 13.sp, color = lk.ink3
+            )
+        }
+    }
+}
+
+@Composable
+private fun FormField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardType = KeyboardType.Text,
+    placeholder: String? = null,
+    singleLine: Boolean = true,
+    capitalize: KeyboardCapitalization = KeyboardCapitalization.None,
+    visual: VisualTransformation = VisualTransformation.None
+) {
+    val lk = MaterialTheme.lk
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2)
+        OutlinedTextField(
+            value = value, onValueChange = onChange, singleLine = singleLine, minLines = if (singleLine) 1 else 3,
+            placeholder = placeholder?.let { { Text(it, color = lk.ink3) } },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard, capitalization = capitalize),
+            visualTransformation = visual,
+            shape = RoundedCornerShape(12.dp), colors = debtFieldColors(), modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+@Composable
+private fun debtFieldColors() = MaterialTheme.lk.let { lk ->
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = lk.accent, unfocusedBorderColor = lk.strong,
+        focusedContainerColor = lk.surface, unfocusedContainerColor = lk.surface, cursorColor = lk.accentInk
     )
 }
 
+// ───────────────────────────── To'lov qabul qilish ─────────────────────────────
+
+private enum class PayWay(val label: String) { CASH("Naqd"), CARD("Karta"), MIXED("Aralash") }
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PaymentCollectionDialog(
+private fun PaymentSheet(
     customer: DebtCustomerItemDto,
-    targetAccount: DebtAccountItemDto?,
-    cashAmount: String,
-    cardAmount: String,
-    allocationPreview: DebtPaymentAllocationPreview?,
+    target: DebtAccountItemDto?,
+    cash: String,
+    card: String,
+    preview: DebtPaymentAllocationPreview?,
     isSubmitting: Boolean,
-    onCashChanged: (String) -> Unit,
-    onCardChanged: (String) -> Unit,
+    onCash: (String) -> Unit,
+    onCard: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val cashVal = cashAmount.toLongOrNull() ?: 0L
-    val cardVal = cardAmount.toLongOrNull() ?: 0L
-    val totalEntered = cashVal + cardVal
-    val maxAllowed = (targetAccount?.balanceMinor ?: customer.balanceMinor) / 100.0
-    val isOverpayment = totalEntered > maxAllowed
-    val isValid = totalEntered > 0 && !isOverpayment
+    val lk = MaterialTheme.lk
+    val money = remember { ThousandsSeparatorVisualTransformation(' ') }
+    var way by remember { mutableStateOf(if ((card.toLongOrNull() ?: 0) > 0 && (cash.toLongOrNull() ?: 0) == 0L) PayWay.CARD else PayWay.CASH) }
+    val cashV = cash.toLongOrNull() ?: 0L
+    val cardV = card.toLongOrNull() ?: 0L
+    val total = cashV + cardV
+    val maxMinor = target?.balanceMinor ?: customer.balanceMinor
+    val max = maxMinor / 100
+    val over = total > max
+    val after = (preview?.remainingBalanceMinor?.div(100.0)) ?: (max - total).coerceAtLeast(0).toDouble()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(imageVector = Icons.Default.Payments, contentDescription = null, tint = LineSecondary)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Qarz to'lovini qabul qilish", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("Mijoz:", style = MaterialTheme.typography.bodySmall)
-                            Text(customer.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (targetAccount != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Nasiya cheki:", style = MaterialTheme.typography.bodySmall)
-                                Text(targetAccount.receiptNumber, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text("To'lanishi kerak:", style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                "${numberFormat.format(maxAllowed)} so'm",
-                                fontWeight = FontWeight.Black,
-                                color = Color(0xFFDC2626),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = cashAmount,
-                        onValueChange = onCashChanged,
-                        label = { Text("Naqd (so'm)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    OutlinedTextField(
-                        value = cardAmount,
-                        onValueChange = onCardChanged,
-                        label = { Text("Karta (so'm)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                if (isOverpayment) {
-                    Text(
-                        text = "⚠️ Kiritilgan summa qarzdorlikdan (${numberFormat.format(maxAllowed)} so'm) ko'p!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFDC2626),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                // Taxtimot ko'rinishi (Live Preview)
-                allocationPreview?.let { prev ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFF0FDF4),
-                        border = BorderStroke(1.dp, Color(0xFF86EFAC)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Qoldiq qarz:", style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    "${numberFormat.format(prev.remainingBalanceMinor / 100.0)} so'm",
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF16A34A),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            if (prev.lines.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "Yopilayotgan cheklar soni: ${prev.lines.size} ta",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF15803D)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = isValid && !isSubmitting,
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = LineSecondary),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text(if (isSubmitting) "Saqlanmoqda…" else "To'lovni tasdiqlash", fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("Bekor qilish")
-            }
+    fun setTotal(v: Long) {
+        val s = if (v <= 0) "" else v.toString()
+        when (way) {
+            PayWay.CARD -> { onCash(""); onCard(s) }
+            else -> { onCard(""); onCash(s) }
         }
-    )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = lk.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column {
+                Text("To'lov qabul qilish", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                Text(
+                    "${customer.name} · ${if (target != null) "chek ${target.receiptNumber} · " else ""}qarzi ${formatSom(max.toDouble())} so'm",
+                    fontSize = 14.sp, color = lk.ink3
+                )
+            }
+
+            LkSegmented(
+                options = PayWay.entries.toList(), selected = way, label = { it.label },
+                onSelect = { w ->
+                    val t = total
+                    way = w
+                    when (w) {
+                        PayWay.CASH -> { onCard(""); onCash(if (t > 0) t.toString() else "") }
+                        PayWay.CARD -> { onCash(""); onCard(if (t > 0) t.toString() else "") }
+                        PayWay.MIXED -> Unit
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (way == PayWay.MIXED) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) { FormField("Naqd", cash, onCash, keyboard = KeyboardType.Number, visual = money) }
+                    Column(Modifier.weight(1f)) { FormField("Karta", card, onCard, keyboard = KeyboardType.Number, visual = money) }
+                }
+            } else {
+                FormField("Summa", total.takeIf { it > 0 }?.toString() ?: "", { v -> setTotal(v.filter { it.isDigit() }.toLongOrNull() ?: 0) }, keyboard = KeyboardType.Number, visual = money)
+                val quick = listOf(500_000L, 1_000_000L).filter { it < max }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quick.forEach { q -> QuickBtn(formatSom(q.toDouble()), Modifier.weight(1f)) { setTotal(q) } }
+                    QuickBtn("To'liq", Modifier.weight(1f)) { setTotal(max) }
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (over) lk.badSoft else lk.soft).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (over) "Summa qarzdan ko'p" else "To'lovdan keyin qarz", fontSize = 14.sp, color = if (over) lk.bad else lk.ink2, modifier = Modifier.weight(1f))
+                Text(
+                    if (over) formatSom(max.toDouble()) + " so'm" else formatSom(after) + " so'm",
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (over) lk.bad else if (after <= 0.0) lk.ok else lk.ink
+                )
+            }
+            if (!over && preview != null && preview.lines.size > 1) {
+                Text("${preview.lines.size} ta chekka taqsimlanadi (eskisidan boshlab)", fontSize = 13.sp, color = lk.ink3)
+            }
+
+            Button(
+                onClick = onConfirm,
+                enabled = total > 0 && !over && !isSubmitting,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.okSolid, contentColor = Color.White, disabledContainerColor = lk.soft, disabledContentColor = lk.ink3),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
+            ) {
+                Text(
+                    if (isSubmitting) "Saqlanmoqda…" else "Qabul qilish" + if (total > 0) " · ${formatSom(total.toDouble())}" else "",
+                    fontSize = 16.sp, fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+    }
 }
+
+@Composable
+private fun QuickBtn(text: String, modifier: Modifier, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, lk.strong, RoundedCornerShape(10.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2) }
+}
+
+// ───────────────────────────── Yordamchilar ─────────────────────────────
+
+private val dueFormats = listOf("yyyy-MM-dd", "dd.MM.yyyy")
+
+private fun parseDue(s: String?): Long? {
+    if (s.isNullOrBlank()) return null
+    for (f in dueFormats) {
+        runCatching { SimpleDateFormat(f, Locale.US).apply { isLenient = false }.parse(s.take(10)) }.getOrNull()?.let { return it.time }
+    }
+    return null
+}
+
+private fun overdueDays(due: String?): Long? =
+    parseDue(due)?.let { TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis() - it) }
+
+private fun displayDate(s: String): String =
+    parseDue(s)?.let { SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date(it)) } ?: s
+
+private fun dateTime(ms: Long): String = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.US).format(Date(ms))

@@ -32,12 +32,12 @@
 | Tovar formasi | ✅ (rasm va stiker yo'q — bazada maydon/printer yo'q) | `ui/products/AddEditProductDialog.kt` |
 | Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
 | Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
-| Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ⏳ | |
+| Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi, to'lov cheki yo'q — bazada maydon/printer yo'q) | `ui/debt/DebtsScreen.kt` |
 | Hisobot, Chek, Qaytarish, Eksport | ⏳ | |
 | Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
 
 ## Oxirgi qadam
-4-bosqich: Ombor bo'limi — ro'yxat, tovar formasi, kirim, ko'chirish, kam qolganlar.
+5-bosqich: Qarzlar bo'limi — ro'yxat, mijoz sahifasi (qo'ng'iroq, ko'chirma, harakatlar, ochiq nasiyalar), mijoz formasi, to'lov qabul (Naqd/Karta/Aralash).
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
