@@ -1,0 +1,41 @@
+# Telefon ilovasini maketga ko'chirish (Line kassa, Android)
+
+**Maket (tasdiqlangan, 2026-11-17):** https://claude.ai/artifact/UMZN55UVrU8HoScxxTdhDq
+— 30 ekran, "Yorug' mavzu" va "Qorong'i mavzu" sahifalari.
+
+**Tarmoq:** `feature/mobile-redesign` (worktree `POS_mobile`). Asosiy papkadagi tasdiqlanmagan
+"Elektromarket" / versionCode o'zgarishlari bu tarmoqqa **kiritilmagan**.
+
+## Qoidalar
+- Maketni ko'chirish = ekran tuzilishini maketga moslab qayta qurish, eski UI'ni faqat qayta bo'yash emas.
+- Ranglar faqat `MaterialTheme.lk.*` tokenlaridan (`ui/theme/Theme.kt`). Qattiq `Color(0x…)` yozmang.
+- "Bittadan tanlov" (segment) uchun `ui/components/LkSegmented` — egasi shu uslubni ma'qulladi.
+- Chegirma alohida maydon emas: `priceAtSale` asl narxdan (`CartItemModel.listPrice`) past bo'ladi —
+  desktop bilan bir xil, sinxron formati o'zgarmaydi.
+- Pul formati: `formatSom()` → `386 000`.
+- Har qadamdan keyin shu faylni **o'sha commit ichida** yangilang.
+
+## Holat
+
+| Maket ekrani | Holat | Fayl |
+|---|---|---|
+| Mavzu tokenlari, yorug'/qorong'i, Tizim/Yorug'/Qorong'i tanlovi | ✅ | `ui/theme/Theme.kt`, Sozlamalar → Ko'rinish |
+| Yangi logo (ilova ikonkasi + ichki logo) | ✅ | `res/mipmap-*`, `res/drawable/ic_line_logo.xml` |
+| Yuqori panel + pastki 5 bo'limli menyu | ✅ | `MainScreen.kt` |
+| Kassa (Main) | ✅ | `ui/cashier/CashierLayout.kt` |
+| Narx / miqdor / chegirma (Narx) | ✅ | `ui/cashier/EditCartItemDialog.kt` |
+| Savatga chegirma, mijoz tanlash | ✅ | `ui/cashier/CashierSheets.kt` |
+| To'lov (Tolov) | ⏳ | `CheckoutPaymentDialog.kt` |
+| Kutish, Topilmadi, Brak, Skaner | ⏳ | |
+| Ombor, Tovar formasi, Kirim, Ko'chirish, Kam qolgan | ⏳ | |
+| Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ⏳ | |
+| Hisobot, Chek, Qaytarish, Eksport | ⏳ | |
+| Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
+
+## Oxirgi qadam
+1-bosqich: tema, logo, navigatsiya, Kassa ekrani va chegirma.
+
+## Kamchiliklar / keyingi ishlar
+- Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
+- Admin PIN telefonda yo'q (desktopda bor).
+- Ilova nomi (launcher yorlig'i) o'zgartirilmadi: egasi "Line kassa" yoki "Elektromarket"ni tanlashi kerak.

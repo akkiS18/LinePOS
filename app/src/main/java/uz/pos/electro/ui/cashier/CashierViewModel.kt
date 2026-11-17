@@ -337,6 +337,16 @@ data class CashierSearchResult(
     /**
      * Savatdagi tovar miqdori va narxini yangilash
      */
+    fun updateCartItem(index: Int, newQuantity: Double, newPrice: Double, listPrice: Double) {
+        if (checkoutGate.get()) return
+        val currentList = _cartItems.value.toMutableList()
+        if (index in currentList.indices) {
+            currentList[index] = currentList[index].copy(listPrice = listPrice)
+            _cartItems.value = currentList
+        }
+        updateCartItem(index, newQuantity, newPrice)
+    }
+
     fun updateCartItem(index: Int, newQuantity: Double, newPrice: Double) {
         if (checkoutGate.get()) return
         val currentList = _cartItems.value.toMutableList()
@@ -378,9 +388,39 @@ data class CashierSearchResult(
             if (p2 != null && p2 > 0) {
                 val isCurrentlyP2 = kotlin.math.abs(item.priceAtSale - p2) < 0.01
                 val targetPrice = if (isCurrentlyP2) item.product.sellingPrice else p2
-                currentList[index] = item.copy(priceAtSale = targetPrice)
+                currentList[index] = item.copy(priceAtSale = targetPrice, listPrice = targetPrice)
                 _cartItems.value = currentList
             }
+        }
+    }
+
+    /** Savatdagi oraliq jami (chegirmasiz). */
+    val subtotalAmount: Double
+        get() = uz.pos.electro.data.model.SaleAccounting.money(_cartItems.value.sumOf { it.lineSubtotal })
+
+    /** Savatdagi umumiy chegirma. */
+    val discountAmount: Double
+        get() = (subtotalAmount - totalAmount).coerceAtLeast(0.0)
+
+    /**
+     * Butun savatga chegirma: [percent] (0–100) yoki [amountUz] (so'm).
+     * Har bir qatorning sotuv narxi asl narxdan kamaytiriladi — desktopdagi kabi
+     * chegirma alohida maydon emas, `priceAtSale` orqali saqlanadi.
+     * 0 berilsa chegirma olib tashlanadi.
+     */
+    fun applyCartDiscount(percent: Double? = null, amountUz: Double? = null) {
+        if (checkoutGate.get()) return
+        val items = _cartItems.value
+        if (items.isEmpty()) return
+        val subtotal = items.sumOf { it.basePrice * it.quantity }
+        if (subtotal <= 0.0) return
+        val share = when {
+            percent != null -> (percent / 100.0)
+            amountUz != null -> amountUz / subtotal
+            else -> return
+        }.coerceIn(0.0, 1.0)
+        _cartItems.value = items.map { item ->
+            item.copy(priceAtSale = uz.pos.electro.data.model.SaleAccounting.money(item.basePrice * (1.0 - share)))
         }
     }
 

@@ -3,6 +3,22 @@ package uz.pos.electro
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import uz.pos.electro.ui.theme.lk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -114,181 +130,24 @@ fun MainScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(
-                modifier = Modifier
-                    .shadow(elevation = 6.dp, shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-                    .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            // Logo
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.app_logo),
-                                    contentDescription = "Line Logo",
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            Text(
-                                text = when (selectedTab) {
-                                    0 -> "SMART — Kassa"
-                                    1 -> "SMART — Ombor"
-                                    2 -> "SMART — Qarz daftari"
-                                    3 -> "SMART — Hisobotlar"
-                                    else -> "SMART — Sozlamalar"
-                                },
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    },
-                    actions = {
-                        // Jonli Wi-Fi sinxron holati ko'rsatkichi (Pill)
-                        val liveSyncStatus by syncManager.liveSyncStatus.collectAsState()
-                        Surface(
-                            onClick = { isWifiSyncOpen = true },
-                            shape = CircleShape,
-                            color = when (liveSyncStatus) {
-                                LiveSyncStatus.CONNECTED -> Color(0xFF16A34A).copy(alpha = 0.15f)
-                                LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> Color(0xFFF59E0B).copy(alpha = 0.15f)
-                                LiveSyncStatus.OFFLINE -> MaterialTheme.colorScheme.surfaceVariant
-                            },
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when (liveSyncStatus) {
-                                                LiveSyncStatus.CONNECTED -> Color(0xFF16A34A)
-                                                LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> Color(0xFFF59E0B)
-                                                LiveSyncStatus.OFFLINE -> Color.Gray
-                                            }
-                                        )
-                                    )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = when (liveSyncStatus) {
-                                        LiveSyncStatus.CONNECTED -> "Jonli"
-                                        LiveSyncStatus.CONNECTING -> "Ulanmoqda"
-                                        LiveSyncStatus.CONFLICT -> "Tahrirni tanlang"
-                                        LiveSyncStatus.OFFLINE -> "Oflayn"
-                                    },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = when (liveSyncStatus) {
-                                        LiveSyncStatus.CONNECTED -> Color(0xFF16A34A)
-                                        LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> Color(0xFFF59E0B)
-                                        LiveSyncStatus.OFFLINE -> MaterialTheme.colorScheme.onSurfaceVariant
-                                    }
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = MaterialTheme.colorScheme.primary
-                    )
-                )
-            }
+            val liveSyncStatus by syncManager.liveSyncStatus.collectAsState()
+            LkTopBar(
+                title = TAB_TITLES[selectedTab],
+                syncStatus = liveSyncStatus,
+                onSyncClick = { isWifiSyncOpen = true }
+            )
         },
         bottomBar = {
             if (!isAddEditOpen) {
-                // Tezkor, Kechikishsiz va Hover-Free Apple Style Bottom Dock (4 ta tab)
-                Surface(
-                    modifier = Modifier
-                        .shadow(elevation = 10.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(64.dp)
-                                .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceAround,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                        AppleDockTabItem(
-                            icon = Icons.Default.PointOfSale,
-                            isSelected = selectedTab == 0,
-                            onClick = {
-                                if (selectedTab != 0) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTab = 0
-                                }
-                            }
-                        )
-
-                        AppleDockTabItem(
-                            icon = Icons.Default.Inventory,
-                            isSelected = selectedTab == 1,
-                            onClick = {
-                                if (selectedTab != 1) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTab = 1
-                                }
-                            }
-                        )
-
-                        AppleDockTabItem(
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            isSelected = selectedTab == 2,
-                            onClick = {
-                                if (selectedTab != 2) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTab = 2
-                                }
-                            }
-                        )
-
-                        AppleDockTabItem(
-                            icon = Icons.Default.Assessment,
-                            isSelected = selectedTab == 3,
-                            onClick = {
-                                if (selectedTab != 3) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTab = 3
-                                }
-                            }
-                        )
-
-                        AppleDockTabItem(
-                            icon = Icons.Default.Settings,
-                            isSelected = selectedTab == 4,
-                            onClick = {
-                                if (selectedTab != 4) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    selectedTab = 4
-                                }
-                            }
-                        )
+                LkBottomNav(
+                    selected = selectedTab,
+                    onSelect = { index ->
+                        if (selectedTab != index) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            selectedTab = index
+                        }
                     }
-                    }
-                }
+                )
             }
         }
     ) { paddingValues ->
@@ -360,31 +219,124 @@ fun MainScreen(
     }
 }
 
-@Composable
-private fun AppleDockTabItem(
-    icon: ImageVector,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
 
-    Box(
-        modifier = Modifier
-            .size(54.dp)
-            .clip(CircleShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-            modifier = Modifier.size(28.dp)
-        )
+private val TAB_TITLES = listOf("Kassa", "Ombor", "Qarz daftari", "Hisobot", "Sozlamalar")
+
+private data class NavTab(val label: String, val icon: ImageVector)
+
+private val NAV_TABS = listOf(
+    NavTab("Kassa", Icons.Outlined.ShoppingCart),
+    NavTab("Ombor", Icons.Outlined.Inventory2),
+    NavTab("Qarzlar", Icons.AutoMirrored.Outlined.MenuBook),
+    NavTab("Hisobot", Icons.Outlined.QueryStats),
+    NavTab("Sozlamalar", Icons.Outlined.Tune)
+)
+
+/** Maket: logo + sarlavha + Wi-Fi sinxron tugmasi, pastida 1dp chiziq. */
+@Composable
+private fun LkTopBar(
+    title: String,
+    syncStatus: LiveSyncStatus,
+    onSyncClick: () -> Unit
+) {
+    val lk = MaterialTheme.lk
+    Column(Modifier.background(lk.surface).statusBarsPadding()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_line_logo),
+                contentDescription = null,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                Text("Line kassa", fontSize = 12.sp, color = lk.ink3)
+            }
+            val (tint, label) = when (syncStatus) {
+                LiveSyncStatus.CONNECTED -> lk.ok to "Wi-Fi sinxron: ulangan"
+                LiveSyncStatus.CONNECTING -> lk.warn to "Wi-Fi sinxron: ulanmoqda"
+                LiveSyncStatus.CONFLICT -> lk.warn to "Wi-Fi sinxron: tahrirni tanlang"
+                LiveSyncStatus.OFFLINE -> lk.ink3 to "Wi-Fi sinxron: oflayn"
+            }
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, lk.line, RoundedCornerShape(12.dp))
+                    .clickable(onClick = onSyncClick)
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (syncStatus == LiveSyncStatus.OFFLINE) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp)
+                )
+                if (syncStatus == LiveSyncStatus.CONFLICT) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(lk.bad)
+                    )
+                }
+            }
+        }
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
+    }
+}
+
+/** Maket: 5 ta bo'lim, ikonka ustida "pill" va ostida yozuv. */
+@Composable
+private fun LkBottomNav(selected: Int, onSelect: (Int) -> Unit) {
+    val lk = MaterialTheme.lk
+    Column(Modifier.background(lk.surface).navigationBarsPadding()) {
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 8.dp)
+        ) {
+            NAV_TABS.forEachIndexed { index, tab ->
+                val on = index == selected
+                val color = if (on) lk.accentInk else lk.ink2
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 52.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .height(30.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) lk.accentSoft else Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        tab.label,
+                        fontSize = 12.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                        color = color,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
     }
 }

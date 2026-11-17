@@ -118,6 +118,8 @@ fun CashierScreen(
     var isCameraScannerOpen by remember { mutableStateOf(false) }
     var isClearCartDialogVisible by remember { mutableStateOf(false) }
     var isBrakDialogVisible by remember { mutableStateOf(false) }
+    var isCartDiscountOpen by remember { mutableStateOf(false) }
+    var isCustomerPickerOpen by remember { mutableStateOf(false) }
     val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
     val isKeyboardOpen = WindowInsets.isImeVisible
 
@@ -149,434 +151,75 @@ fun CashierScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(12.dp)
-        ) {
-            // 1. Yuqori qism: Qidiruv paneli va Pause (Hold) tugmasi
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { viewModel.onSearchQueryChanged(it) },
-                    placeholder = { Text("Qidirish...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Qidiruv",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    shape = CircleShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-                    )
+        CashierMainLayout(
+            modifier = Modifier.padding(paddingValues),
+            searchQuery = searchQuery,
+            onSearchChange = { viewModel.onSearchQueryChanged(it) },
+            searchResults = searchResults,
+            onPickResult = { r ->
+                viewModel.addProductToCart(
+                    product = r.product,
+                    quantity = 1.0,
+                    warehouseGuid = r.warehouseGuid,
+                    warehouseName = r.warehouseName
                 )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                // Muzlatilgan savatlar ro'yxati (To'liq yumaloq CircleShape)
-                Surface(
-                    onClick = { viewModel.showHoldCartsDialog() },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.size(50.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        BadgedBox(
-                            badge = {
-                                if (heldCarts.isNotEmpty()) {
-                                    Badge(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = Color.White
-                                    ) { Text(heldCarts.size.toString(), fontWeight = FontWeight.Bold) }
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PauseCircle,
-                                contentDescription = "Muzlatilganlar",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Jonli qidiruv natijalari (Popup / List)
-            if (searchResults.isNotEmpty() && searchQuery.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height((searchResults.size * 60).coerceAtMost(200).dp)
-                    ) {
-                        items(searchResults) { result ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { 
-                                        viewModel.addProductToCart(
-                                            product = result.product,
-                                            quantity = 1.0,
-                                            warehouseGuid = result.warehouseGuid,
-                                            warehouseName = result.warehouseName
-                                        ) 
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    // Joy kamligi sababli raqamlangan ombor badge'i (1, 2, ...)
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = if (result.warehouseIndex == 1) 
-                                            MaterialTheme.colorScheme.primaryContainer 
-                                        else 
-                                            MaterialTheme.colorScheme.secondaryContainer,
-                                        modifier = Modifier.padding(end = 10.dp)
-                                    ) {
-                                        Text(
-                                            text = "${result.warehouseIndex}",
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (result.warehouseIndex == 1) 
-                                                MaterialTheme.colorScheme.onPrimaryContainer 
-                                            else 
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                    }
-
-                                    Column {
-                                        Text(
-                                            text = result.product.name,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        val unitLabel = when (result.product.unitType) {
-                                            UnitType.METR -> "m"
-                                            UnitType.KG -> "kg"
-                                            UnitType.DONA -> "dona"
-                                        }
-                                        Text(
-                                            text = "Qoldiq: ${result.stockQuantity} $unitLabel",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-
-                                Text(
-                                    text = "${numberFormat.format(result.product.sellingPrice)} so'm",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 2. Savat / Chek ko'rinishi
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            ) {
+            },
+            onOpenScanner = { isCameraScannerOpen = true },
+            heldCount = heldCarts.size,
+            onOpenHeld = { viewModel.showHoldCartsDialog() },
+            customer = selectedDebtCustomer,
+            onPickCustomer = {
+                viewModel.refreshActiveDebtCustomers()
+                isCustomerPickerOpen = true
+            },
+            onClearCustomer = { viewModel.selectDebtCustomer(null) },
+            onOpenDiscount = {
                 if (cartItems.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "Savat",
-                                modifier = Modifier.size(56.dp),
-                                tint = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Savat bo'sh",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Shtrix-kodni skanerlang yoki qidiruvdan qo'shing",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Toast.makeText(context, "Savat bo'sh!", Toast.LENGTH_SHORT).show()
                 } else {
-                    Column(modifier = Modifier.fillMaxSize().padding(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "SAVAT (${cartItems.size} xil tovar)",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                // Brak sifatida hisobdan chiqarish (0 so'm) tugmasi (Ixcham Dumaloq)
-                                Surface(
-                                    onClick = {
-                                        if (cartItems.isEmpty()) {
-                                            Toast.makeText(context, "Savat bo'sh!", Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            isBrakDialogVisible = true
-                                        }
-                                    },
-                                    shape = CircleShape,
-                                    color = Color(0xFFF43F5E).copy(alpha = 0.15f),
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.Warning,
-                                            contentDescription = "Brak (0 so'm)",
-                                            tint = Color(0xFFF43F5E),
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                // Savatni bittada tozalash tugmasi (Ixcham Dumaloq)
-                                Surface(
-                                    onClick = { isClearCartDialogVisible = true },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.DeleteSweep,
-                                            contentDescription = "Tozalash",
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-
-                                // Savatni muzlatish (Hold) tugmasi (Ixcham Dumaloq)
-                                Surface(
-                                    onClick = { viewModel.holdCurrentCart() },
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.PauseCircle,
-                                            contentDescription = "Hold",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                        }
-                        selectedDebtCustomer?.let { cust ->
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFFFEF3C7),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    ) {
-                                        Text("📒 Nasiya: ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
-                                        Text(cust.name, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF92400E))
-                                        Text(" (${numberFormat.format(cust.balanceUz)} so'm)", fontSize = 11.sp, color = Color(0xFFB45309))
-                                    }
-                                    IconButton(
-                                        onClick = { viewModel.selectDebtCustomer(null) },
-                                        modifier = Modifier.size(22.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = "Bekor qilish",
-                                            tint = Color(0xFFB45309),
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            itemsIndexed(cartItems) { index, item ->
-                                CartItemRow(
-                                    item = item,
-                                    onItemClick = { viewModel.selectCartItemForEdit(index) },
-                                    onTogglePrice = { viewModel.toggleCartItemPrice(index) },
-                                    onIncrease = {
-                                        viewModel.updateCartItem(
-                                            index,
-                                            item.quantity + 1.0,
-                                            item.priceAtSale
-                                        )
-                                    },
-                                    onDecrease = {
-                                        viewModel.updateCartItem(
-                                            index,
-                                            item.quantity - 1.0,
-                                            item.priceAtSale
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
+                    isCartDiscountOpen = true
                 }
-            }
+            },
+            onClearCart = { isClearCartDialogVisible = true },
+            cartItems = cartItems,
+            onEditItem = { viewModel.selectCartItemForEdit(it) },
+            onIncrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity + 1.0, it.priceAtSale) } },
+            onDecrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity - 1.0, it.priceAtSale) } },
+            onRemove = { viewModel.removeCartItem(it) },
+            onTogglePrice = { viewModel.toggleCartItemPrice(it) },
+            subtotal = viewModel.subtotalAmount,
+            discount = viewModel.discountAmount,
+            total = viewModel.totalAmount,
+            onHold = { viewModel.holdCurrentCart() },
+            onBrak = { isBrakDialogVisible = true },
+            onPay = { viewModel.openCheckoutDialog() }
+        )
 
-            Spacer(modifier = Modifier.height(10.dp))
+        if (isCartDiscountOpen) {
+            CartDiscountSheet(
+                subtotal = viewModel.subtotalAmount,
+                currentDiscount = viewModel.discountAmount,
+                onApply = { percent, amount ->
+                    viewModel.applyCartDiscount(percent, amount)
+                    isCartDiscountOpen = false
+                },
+                onDismiss = { isCartDiscountOpen = false }
+            )
+        }
 
-            // 3. Jami to'lov, Skaner va Sotish paneli
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = LinePrimary
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    // JAMI TO'LOV va O'ng tomonda toza QR Skaner tugmasi
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "JAMI TO'LOV:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White.copy(alpha = 0.85f),
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${numberFormat.format(viewModel.totalAmount)} SO'M",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Black,
-                                color = Color.White
-                            )
-                        }
-
-                        // Skaner tugmasi (Toza bitta oq doira)
-                        Surface(
-                            onClick = { isCameraScannerOpen = true },
-                            shape = CircleShape,
-                            color = Color.White,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(50.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Skaner",
-                                    tint = LinePrimary,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Button(
-                            onClick = { viewModel.openCheckoutDialog() },
-                            enabled = cartItems.isNotEmpty(),
-                            modifier = Modifier.weight(1f),
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = LineSecondary,
-                                contentColor = Color.White,
-                                disabledContainerColor = Color.White.copy(alpha = 0.25f),
-                                disabledContentColor = Color.White.copy(alpha = 0.6f)
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PointOfSale,
-                                contentDescription = "Sotish"
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "SOTISH",
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                        }
-                    }
-                }
-            }
-
-
+        if (isCustomerPickerOpen) {
+            CustomerPickerSheet(
+                customers = activeDebtCustomers,
+                onPick = {
+                    viewModel.selectDebtCustomer(it)
+                    isCustomerPickerOpen = false
+                },
+                onNewCustomer = {
+                    isCustomerPickerOpen = false
+                    viewModel.openQuickAddCustomer()
+                },
+                onDismiss = { isCustomerPickerOpen = false }
+            )
         }
 
         // Savatni tozalash tasdiqlash modali
@@ -723,8 +366,8 @@ fun CashierScreen(
                 EditCartItemDialog(
                     item = item,
                     onDismissRequest = { viewModel.closeEditCartItemDialog() },
-                    onSave = { newQty, newPrice ->
-                        viewModel.updateCartItem(index, newQty, newPrice)
+                    onSave = { newQty, newPrice, listPrice ->
+                        viewModel.updateCartItem(index, newQty, newPrice, listPrice)
                     },
                     onDelete = {
                         viewModel.removeCartItem(index)

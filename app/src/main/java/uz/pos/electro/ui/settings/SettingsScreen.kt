@@ -199,7 +199,7 @@ fun SettingsScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "SMART Kassa",
+                            text = "Line kassa",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -222,7 +222,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     Text(
-                        text = "${Build.MANUFACTURER} ${Build.MODEL} • v1.0.0",
+                        text = "${Build.MANUFACTURER} ${Build.MODEL} • v${uz.pos.electro.BuildConfig.VERSION_NAME}",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -235,6 +235,19 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+
+        // ==================== KO'RINISH: Tizim / Yorug' / Qorong'i ====================
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            uz.pos.electro.ui.components.LkSectionTitle("Ko'rinish")
+            val themeMode by uz.pos.electro.ui.theme.ThemeModeStore.mode.collectAsState()
+            uz.pos.electro.ui.components.LkSegmented(
+                options = uz.pos.electro.ui.theme.ThemeMode.entries,
+                selected = themeMode,
+                label = { it.label },
+                onSelect = { uz.pos.electro.ui.theme.ThemeModeStore.set(it) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // ==================== 2. DO'KON GLOBAL PAROLI (AKTIVATSIYA KODI) ====================

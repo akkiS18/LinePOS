@@ -80,3 +80,10 @@ class ThousandsSeparatorVisualTransformation : VisualTransformation {
 fun String.cleanNumberString(): String {
     return this.filter { it.isDigit() || it == '.' }
 }
+
+/** Maketdagi pul formati: 386 000 (bo'shliq bilan, tiyinsiz). */
+fun formatSom(value: Double): String {
+    val n = kotlin.math.round(value).toLong()
+    val s = kotlin.math.abs(n).toString().reversed().chunked(3).joinToString(" ").reversed()
+    return if (n < 0) "−$s" else s
+}

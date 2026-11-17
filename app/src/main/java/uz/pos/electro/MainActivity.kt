@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        uz.pos.electro.ui.theme.ThemeModeStore.init(this)
         setContent {
             LinePOSTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {

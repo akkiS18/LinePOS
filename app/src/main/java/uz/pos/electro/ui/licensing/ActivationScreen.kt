@@ -124,7 +124,7 @@ fun ActivationScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.app_logo),
+                        painter = painterResource(id = R.drawable.ic_line_logo),
                         contentDescription = "Line Logo",
                         modifier = Modifier
                             .size(76.dp)

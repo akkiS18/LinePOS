@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Line kassa logotipi: yumaloq kvadrat (oq → #CDE8EE → #52A9BF gradient) va to'lqin chiziq -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <path android:pathData="M230,0H794A230,230 0,0 1,1024 230V794A230,230 0,0 1,794 1024H230A230,230 0,0 1,0 794V230A230,230 0,0 1,230 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="1024"
+                android:endY="1024">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="0.55" android:color="#FFCDE8EE" />
+                <item android:offset="1" android:color="#FF52A9BF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M264,512 C340,328 436,328 512,512 S684,696 760,512"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF0B6477"
+        android:strokeWidth="77"
+        android:strokeLineCap="round" />
+</vector>
