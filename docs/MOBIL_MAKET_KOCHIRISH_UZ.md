@@ -25,7 +25,7 @@
 | Kassa (Main) | ✅ | `ui/cashier/CashierLayout.kt` |
 | Narx / miqdor / chegirma (Narx) | ✅ | `ui/cashier/EditCartItemDialog.kt` |
 | Savatga chegirma, mijoz tanlash | ✅ | `ui/cashier/CashierSheets.kt` |
-| To'lov (Tolov) | ⏳ | `CheckoutPaymentDialog.kt` |
+| To'lov (Tolov) | ✅ (printer belgisi printer bosqichida) | `ui/cashier/CheckoutPaymentDialog.kt` |
 | Kutish, Topilmadi, Brak, Skaner | ⏳ | |
 | Ombor, Tovar formasi, Kirim, Ko'chirish, Kam qolgan | ⏳ | |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ⏳ | |
@@ -33,7 +33,7 @@
 | Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
 
 ## Oxirgi qadam
-1-bosqich: tema, logo, navigatsiya, Kassa ekrani va chegirma.
+2-bosqich: To'lov oynasi — jami (oraliq + chegirma), Naqd/Karta/Aralash/Nasiya segmenti, olingan pul va qaytim.
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.

@@ -13,7 +13,7 @@ import java.util.Locale
  * Raqamlarni (narx/summa) yozayotganda avtomatik ravishda 0 larni
  * vergul (masalan: 1,500,000) bilan chiroyli formatlab ko'rsatuvchi VisualTransformation.
  */
-class ThousandsSeparatorVisualTransformation : VisualTransformation {
+class ThousandsSeparatorVisualTransformation(private val separator: Char = ',') : VisualTransformation {
 
     override fun filter(text: AnnotatedString): TransformedText {
         val originalText = text.text
@@ -66,7 +66,7 @@ class ThousandsSeparatorVisualTransformation : VisualTransformation {
         val len = cleanDigits.length
         for (i in 0 until len) {
             if (i > 0 && (len - i) % 3 == 0) {
-                sb.append(',')
+                sb.append(separator)
             }
             sb.append(cleanDigits[i])
         }

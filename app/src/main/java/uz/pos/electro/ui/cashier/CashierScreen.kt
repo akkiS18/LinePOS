@@ -318,6 +318,9 @@ fun CashierScreen(
             CheckoutPaymentDialog(
                 isSubmitting = isCompletingSale,
                 totalAmount = viewModel.totalAmount,
+                subtotalAmount = viewModel.subtotalAmount,
+                discountAmount = viewModel.discountAmount,
+                itemKinds = cartItems.size,
                 cardTaxRate = cardTaxRate,
                 activeDebtCustomers = activeDebtCustomers,
                 selectedDebtCustomer = selectedDebtCustomer,
