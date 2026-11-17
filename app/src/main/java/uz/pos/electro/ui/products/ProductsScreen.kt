@@ -206,15 +206,16 @@ fun ProductsScreen(
             )
         }
 
-        // Omborlararo tovar ko'chirish modali
+        // Omborlararo ko'chirish (maket "Ko'chirish")
         if (isTransferOpen) {
-            TransferStockDialog(
+            val allActive by viewModel.allActiveProducts.collectAsState()
+            val allStocks by viewModel.allStocks.collectAsState()
+            TransferSheet(
                 warehouses = warehousesWithStats.map { it.warehouse },
-                products = products,
-                onDismiss = { viewModel.closeTransferDialog() },
-                onTransfer = { pGuid, fromWh, toWh, qty ->
-                    viewModel.transferStock(pGuid, fromWh, toWh, qty)
-                }
+                products = allActive,
+                stocks = allStocks,
+                onConfirm = { items, from, to -> viewModel.transferMany(items, from, to) },
+                onDismiss = { viewModel.closeTransferDialog() }
             )
         }
 
@@ -416,179 +417,3 @@ fun AddWarehouseDialog(
 /**
  * Omborlararo tovar ko'chirish (Transfer) dialogi
  */
-@Composable
-fun TransferStockDialog(
-    warehouses: List<WarehouseEntity>,
-    products: List<ProductEntity>,
-    onDismiss: () -> Unit,
-    onTransfer: (productGuid: String, fromWh: String, toWh: String, quantity: Double) -> Unit
-) {
-    if (warehouses.size < 2) {
-        Dialog(onDismissRequest = onDismiss) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.padding(16.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Ko'chirish uchun kamida 2 ta ombor kerak!", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(onClick = onDismiss, shape = CircleShape) { Text("Tushundim") }
-                }
-            }
-        }
-        return
-    }
-
-    var fromWh by remember { mutableStateOf(warehouses.first().guid) }
-    var toWh by remember { mutableStateOf(warehouses.getOrNull(1)?.guid ?: warehouses.first().guid) }
-    var selectedProductGuid by remember { mutableStateOf(products.firstOrNull()?.guid ?: "") }
-    var quantityText by remember { mutableStateOf("") }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    var fromExpanded by remember { mutableStateOf(false) }
-    var toExpanded by remember { mutableStateOf(false) }
-    var prodExpanded by remember { mutableStateOf(false) }
-
-    val fromWhName = warehouses.find { it.guid == fromWh }?.name ?: ""
-    val toWhName = warehouses.find { it.guid == toWh }?.name ?: ""
-    val selectedProd = products.find { it.guid == selectedProductGuid }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Omborlararo tovar ko'chirish",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                // Chiqish ombori
-                Column {
-                    Text("Qaysi ombordan:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box {
-                        OutlinedButton(
-                            onClick = { fromExpanded = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(fromWhName.ifBlank { "Omborni tanlang" }, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.ChevronRight, contentDescription = null)
-                        }
-                        DropdownMenu(expanded = fromExpanded, onDismissRequest = { fromExpanded = false }) {
-                            warehouses.forEach { wh ->
-                                DropdownMenuItem(
-                                    text = { Text(wh.name) },
-                                    onClick = { fromWh = wh.guid; fromExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Qabul qiluvchi ombor
-                Column {
-                    Text("Qaysi omborga:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box {
-                        OutlinedButton(
-                            onClick = { toExpanded = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(toWhName.ifBlank { "Omborni tanlang" }, modifier = Modifier.weight(1f))
-                            Icon(Icons.Default.ChevronRight, contentDescription = null)
-                        }
-                        DropdownMenu(expanded = toExpanded, onDismissRequest = { toExpanded = false }) {
-                            warehouses.forEach { wh ->
-                                DropdownMenuItem(
-                                    text = { Text(wh.name) },
-                                    onClick = { toWh = wh.guid; toExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Tovar tanlash
-                Column {
-                    Text("Ko'chiriladigan tovar:", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Box {
-                        OutlinedButton(
-                            onClick = { prodExpanded = true },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text(selectedProd?.name ?: "Tovarni tanlang", modifier = Modifier.weight(1f), maxLines = 1)
-                            Icon(Icons.Default.ChevronRight, contentDescription = null)
-                        }
-                        DropdownMenu(expanded = prodExpanded, onDismissRequest = { prodExpanded = false }) {
-                            products.forEach { prod ->
-                                val qtyStr = if (prod.stockQuantity % 1.0 == 0.0) prod.stockQuantity.toLong().toString() else prod.stockQuantity.toString()
-                                DropdownMenuItem(
-                                    text = { Text("${prod.name} ($qtyStr)") },
-                                    onClick = { selectedProductGuid = prod.guid; prodExpanded = false }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Miqdor
-                OutlinedTextField(
-                    value = quantityText,
-                    onValueChange = { quantityText = it; errorMsg = null },
-                    label = { Text("Ko'chirish miqdori *") },
-                    placeholder = { Text("Masalan: 10") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                if (errorMsg != null) {
-                    Text(errorMsg!!, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f), shape = CircleShape) {
-                        Text("Bekor qilish")
-                    }
-                    Button(
-                        onClick = {
-                            val qty = quantityText.toDoubleOrNull()
-                            if (fromWh == toWh) {
-                                errorMsg = "Chiqish va qabul qiluvchi ombor bir xil bo'lmasligi kerak!"
-                            } else if (selectedProductGuid.isBlank()) {
-                                errorMsg = "Tovarni tanlang!"
-                            } else if (qty == null || qty <= 0.0) {
-                                errorMsg = "Miqdorni to'g'ri kiriting!"
-                            } else {
-                                onTransfer(selectedProductGuid, fromWh, toWh, qty)
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape
-                    ) {
-                        Text("Ko'chirish", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-    }
-}

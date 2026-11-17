@@ -28,15 +28,19 @@
 | To'lov (Tolov) | ✅ (printer belgisi printer bosqichida) | `ui/cashier/CheckoutPaymentDialog.kt` |
 | Kutish, Topilmadi, Brak | ✅ (brak sababi maydoni yo'q — sotuv yozuvida izoh ustuni yo'q) | `ui/cashier/CashierFlowSheets.kt` |
 | Skaner (kamera) | ⏳ | `scanner/CameraScannerDialog.kt` |
-| Ombor, Tovar formasi, Kirim, Ko'chirish, Kam qolgan | ⏳ | |
+| Ombor (ombor tanlovi, KPI, chiplar, kam qolgan + buyurtma) | ✅ | `ui/products/OmborLayout.kt` |
+| Tovar formasi | ✅ (rasm va stiker yo'q — bazada maydon/printer yo'q) | `ui/products/AddEditProductDialog.kt` |
+| Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
+| Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ⏳ | |
 | Hisobot, Chek, Qaytarish, Eksport | ⏳ | |
 | Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
 
 ## Oxirgi qadam
-3-bosqich: Kutish (izoh bilan), Brak (zarar ro'yxati), Topilmadi oynalari maketga o'tkazildi.
+4-bosqich: Ombor bo'limi — ro'yxat, tovar formasi, kirim, ko'chirish, kam qolganlar.
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
 - Admin PIN telefonda yo'q (desktopda bor).
+- Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
 - Ilova nomi (launcher yorlig'i) o'zgartirilmadi: egasi "Line kassa" yoki "Elektromarket"ni tanlashi kerak.

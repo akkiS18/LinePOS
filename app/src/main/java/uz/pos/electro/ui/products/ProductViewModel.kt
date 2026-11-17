@@ -612,6 +612,26 @@ class ProductViewModel @Inject constructor(
         _isTransferOpen.value = false
     }
 
+    /** Ko'chirish ekrani uchun: barcha faol tovarlar va har bir ombordagi qoldiqlar. */
+    val allActiveProducts: StateFlow<List<ProductEntity>> = allProductsFlow
+        .map { list -> list.filter { !it.isDeleted } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allStocks: StateFlow<List<uz.pos.electro.data.local.entity.ProductStockEntity>> =
+        _refreshTrigger.flatMapLatest { warehouseRepository.getAllStocks() }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Bir nechta tovarni bitta ombordan boshqasiga ko'chirish (maket "Ko'chirish"). */
+    fun transferMany(items: List<Pair<String, Double>>, fromWh: String, toWh: String) {
+        viewModelScope.launch {
+            items.filter { it.second > 0 }.forEach { (guid, qty) ->
+                warehouseRepository.transferStock(guid, fromWh, toWh, qty)
+            }
+            _refreshTrigger.value = System.currentTimeMillis()
+            closeTransferDialog()
+        }
+    }
+
     fun transferStock(productGuid: String, fromWh: String, toWh: String, quantity: Double) {
         viewModelScope.launch {
             warehouseRepository.transferStock(productGuid, fromWh, toWh, quantity)

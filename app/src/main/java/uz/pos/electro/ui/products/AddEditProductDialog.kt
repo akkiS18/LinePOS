@@ -1,52 +1,38 @@
 package uz.pos.electro.ui.products
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -57,24 +43,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import uz.pos.electro.data.model.CurrencyType
 import uz.pos.electro.data.model.UnitType
 import uz.pos.electro.scanner.CameraScannerDialog
+import uz.pos.electro.ui.components.LkSegmented
+import uz.pos.electro.ui.theme.lk
+import uz.pos.electro.util.ThousandsSeparatorVisualTransformation
+import uz.pos.electro.util.formatSom
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Maket "Tovar formasi" (TovarForma): to'liq sahifa — nomi, kategoriya chiplari,
+ * shtrix-kod (skaner / yaratish), o'lchov birligi segmenti, tannarx (so'm ⇄ $), qoldiq,
+ * 1/2-narx, ustama, kam qolish chegarasi, izoh. Saqlash mantiqi ProductViewModel'da.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddEditProductDialog(
     viewModel: ProductViewModel,
     onDismissRequest: () -> Unit
 ) {
+    val lk = MaterialTheme.lk
     val barcode by viewModel.barcodeInput.collectAsState()
     val name by viewModel.nameInput.collectAsState()
     val category by viewModel.categoryInput.collectAsState()
@@ -88,549 +83,179 @@ fun AddEditProductDialog(
     val minStockAlert by viewModel.minStockAlertInput.collectAsState()
     val note by viewModel.noteInput.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-    val isEditing = viewModel.editingProductId.collectAsState().value != null
+    val editingId by viewModel.editingProductId.collectAsState()
+    val scoped by viewModel.scopedProducts.collectAsState()
+    val isEditing = editingId != null
 
     var isCameraScannerOpen by remember { mutableStateOf(false) }
-    var isCategoryDropdownExpanded by remember { mutableStateOf(false) }
+    var isNewCategory by remember { mutableStateOf(false) }
     var localValidationMsg by remember { mutableStateOf<String?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val money = remember { ThousandsSeparatorVisualTransformation(' ') }
 
-    val keyboardController = LocalSoftwareKeyboardController.current
+    val categoryOptions = remember(allCategories) { allCategories.filter { it.isNotBlank() && it != "Barchasi" } }
 
-    // Filtrlangan kategoriyalar taklifi
-    val filteredCategories = remember(category, allCategories) {
-        if (category.isBlank()) allCategories
-        else allCategories.filter { it.contains(category, ignoreCase = true) }
-    }
-
-    fun submitForm() {
-        val trimmedName = name.trim()
-        if (trimmedName.isBlank()) {
-            localValidationMsg = "Mahsulot nomini kiritish shart!"
-            return
-        }
-        val duplicate = viewModel.findDuplicateProduct(trimmedName, viewModel.editingProductId.value)
-        if (duplicate != null) {
-            localValidationMsg = "\"${duplicate.name}\" nomli tovar omborda allaqachon mavjud!"
-            return
-        }
-        val sellPrice = sellingPrice.trim().toDoubleOrNull()
-        if (sellPrice == null || sellPrice <= 0) {
-            localValidationMsg = "1-sotish narxini kiritish shart!"
-            return
-        }
+    fun submit() {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) { localValidationMsg = "Tovar nomini kiriting"; return }
+        val dup = viewModel.findDuplicateProduct(trimmed, editingId)
+        if (dup != null) { localValidationMsg = "\"${dup.name}\" nomli tovar omborda allaqachon bor"; return }
+        val p1 = sellingPrice.trim().toDoubleOrNull()
+        if (p1 == null || p1 <= 0) { localValidationMsg = "1-narxni kiriting"; return }
         localValidationMsg = null
-        keyboardController?.hide()
+        keyboard?.hide()
         viewModel.saveProduct()
     }
 
-    // Modal dialog o'rniga to'liq sahifa ko'rinishida render qilish
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .imePadding()
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
+    Column(Modifier.fillMaxSize().background(lk.bg).imePadding()) {
+        // ---- Sarlavha ----
+        Row(
+            Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // --- TOP APP BAR ---
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp,
-                shadowElevation = 3.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onDismissRequest) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Ortga",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Orqaga", onClick = onDismissRequest),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Orqaga", tint = lk.ink) }
+            Text(
+                if (isEditing) "Tovarni tahrirlash" else "Yangi tovar",
+                fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink, modifier = Modifier.weight(1f)
+            )
+            if (isEditing) {
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "O'chirish") { confirmDelete = true },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Outlined.Delete, contentDescription = "Tovarni o'chirish", tint = lk.bad, modifier = Modifier.size(20.dp)) }
+                Spacer(Modifier.width(4.dp))
+            }
+            Button(
+                onClick = ::submit,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
+                modifier = Modifier.height(44.dp)
+            ) { Text("Saqlash", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+        }
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
 
-                    Spacer(modifier = Modifier.width(4.dp))
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            val msg = localValidationMsg ?: errorMessage
+            if (msg != null) {
+                Text(
+                    msg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.bad,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(lk.badSoft).padding(12.dp)
+                )
+            }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isEditing) "Mahsulotni tahrirlash" else "Yangi mahsulot kiritish",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        val selectedWh by viewModel.selectedWarehouse.collectAsState()
-                        Text(
-                            text = "🏢 Ombor: ${selectedWh?.name ?: "Asosiy do'kon"}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+            Field("Nomi", name, { viewModel.onNameChanged(it); localValidationMsg = null }, capitalize = true)
 
-                    Button(
-                        onClick = { submitForm() },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0B6477)
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Saqlash",
-                            modifier = Modifier.size(16.dp),
-                            tint = Color.White
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Saqlash",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = Color.White
-                        )
+            // ---- Kategoriya ----
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("Kategoriya")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChipLk("Kategoriyasiz", !isNewCategory && (category.isBlank() || category == "Barchasi")) {
+                        isNewCategory = false; viewModel.onCategoryChanged("Barchasi")
                     }
+                    categoryOptions.forEach { c ->
+                        FilterChipLk(c, !isNewCategory && category.equals(c, ignoreCase = true)) {
+                            isNewCategory = false; viewModel.onCategoryChanged(c)
+                        }
+                    }
+                    FilterChipLk("+ Yangi", isNewCategory) {
+                        isNewCategory = true; viewModel.onCategoryChanged("")
+                    }
+                }
+                if (isNewCategory) {
+                    Field(null, category, { viewModel.onCategoryChanged(it) }, placeholder = "Yangi kategoriya nomi", capitalize = true)
                 }
             }
 
-            // --- FORMA ASOSIY QISMI (Scroll bo'ladigan bitta sahifa) ---
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // 1. ASOSIY MA'LUMOTLAR KARTASI
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Inventory,
-                                contentDescription = null,
-                                tint = Color(0xFF0B6477),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Asosiy ma'lumotlar",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF0B6477)
-                            )
-                        }
-
-                        // Shtrix-kod va skaner tugmasi
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = barcode,
-                                onValueChange = { viewModel.onBarcodeChanged(it) },
-                                label = { Text("Shtrix-kod (ixtiyoriy)") },
-                                placeholder = { Text("Skanerlang yoki kiriting") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF0B6477),
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            IconButton(
-                                onClick = { isCameraScannerOpen = true },
-                                modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF0B6477).copy(alpha = 0.1f))
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.QrCodeScanner,
-                                    contentDescription = "Skanerlash",
-                                    tint = Color(0xFF0B6477),
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
-                        }
-
-                        // Mahsulot Nomi (Majburiy)
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = {
-                                viewModel.onNameChanged(it)
-                                localValidationMsg = null
-                            },
-                            label = { Text("Mahsulot nomi * (majburiy)") },
-                            placeholder = { Text("Masalan: Kabel 2x1.5 VVG-P") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF0B6477),
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                            )
-                        )
-
-                        // Kategoriya (Searchable dropdown)
-                        ExposedDropdownMenuBox(
-                            expanded = isCategoryDropdownExpanded,
-                            onExpandedChange = { isCategoryDropdownExpanded = it }
-                        ) {
-                            OutlinedTextField(
-                                value = category,
-                                onValueChange = {
-                                    viewModel.onCategoryChanged(it)
-                                    isCategoryDropdownExpanded = true
-                                },
-                                label = { Text("Kategoriya") },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Default.Category,
-                                        contentDescription = null,
-                                        tint = Color(0xFF0B6477),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCategoryDropdownExpanded)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .menuAnchor(MenuAnchorType.PrimaryEditable),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF0B6477),
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            )
-
-                            if (filteredCategories.isNotEmpty()) {
-                                ExposedDropdownMenu(
-                                    expanded = isCategoryDropdownExpanded,
-                                    onDismissRequest = { isCategoryDropdownExpanded = false }
-                                ) {
-                                    filteredCategories.forEach { catOption ->
-                                        DropdownMenuItem(
-                                            text = { Text(catOption, fontWeight = FontWeight.SemiBold) },
-                                            onClick = {
-                                                viewModel.onCategoryChanged(catOption)
-                                                isCategoryDropdownExpanded = false
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // O'lchov birligi (Dona / Metr)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Birlik:",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            FilterChip(
-                                selected = unitType == UnitType.DONA,
-                                onClick = { viewModel.onUnitTypeChanged(UnitType.DONA) },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF0B6477),
-                                    selectedLabelColor = Color.White
-                                ),
-                                label = { Text("Dona (sht)") }
-                            )
-
-                            FilterChip(
-                                selected = unitType == UnitType.METR,
-                                onClick = { viewModel.onUnitTypeChanged(UnitType.METR) },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF0B6477),
-                                    selectedLabelColor = Color.White
-                                ),
-                                label = { Text("Metr (m)") }
-                            )
-
-                            FilterChip(
-                                selected = unitType == UnitType.KG,
-                                onClick = { viewModel.onUnitTypeChanged(UnitType.KG) },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Color(0xFF0B6477),
-                                    selectedLabelColor = Color.White
-                                ),
-                                label = { Text("Kilogram (kg)") }
-                            )
-                        }
-                    }
-                }
-
-                // 2. NARXLAR KARTASI
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Payments,
-                                contentDescription = null,
-                                tint = Color(0xFF16A34A),
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Narxlar",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF16A34A)
-                            )
-                        }
-
-                        // Tan narxi + Valyuta almashuvi
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedTextField(
-                                value = costPrice,
-                                onValueChange = { viewModel.onCostPriceChanged(it) },
-                                label = { Text(if (costCurrency == CurrencyType.USD) "Tan narxi ($)" else "Tan narxi (so'm)") },
-                                placeholder = { Text("0") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF0B6477),
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            // $ / UZS almashuv tugmasi
-                            Surface(
-                                onClick = { viewModel.onCostCurrencyToggle() },
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (costCurrency == CurrencyType.USD) Color(0xFF0B6477) else MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .height(52.dp)
-                                    .width(60.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = if (costCurrency == CurrencyType.USD) "$" else "UZS",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 13.sp,
-                                        color = if (costCurrency == CurrencyType.USD) Color.White else Color(0xFF0B6477)
-                                    )
-                                }
-                            }
-                        }
-
-                        // 1-Sotish narxi (Asosiy / Chakana narx) *
-                        OutlinedTextField(
-                            value = sellingPrice,
-                            onValueChange = {
-                                viewModel.onSellingPriceChanged(it)
-                                localValidationMsg = null
-                            },
-                            label = { Text("1-Sotish narxi (so'm) *") },
-                            placeholder = { Text("Chakana narx") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF16A34A),
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                            )
-                        )
-
-                        // 2-Sotish narxi (Usta / doimiy mijoz narxi) [Ixtiyoriy]
-                        OutlinedTextField(
-                            value = sellingPrice2,
-                            onValueChange = { viewModel.onSellingPrice2Changed(it) },
-                            label = { Text("2-Sotish narxi (usta narxi) [Ixtiyoriy]") },
-                            placeholder = { Text("Bo'sh qoldirsa ham bo'ladi") },
-                            supportingText = { Text("Ustalarga arzonlashtirilgan yoki doimiy narx") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF16A34A),
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                            )
-                        )
-                    }
-                }
-
-                // 3. OMBOR VA OGOHLANTIRISH KARTASI
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            // Ombordagi qoldiq
-                            OutlinedTextField(
-                                value = stockQuantity,
-                                onValueChange = { viewModel.onStockQuantityChanged(it) },
-                                label = {
-                                    Text(
-                                        when (unitType) {
-                                            UnitType.METR -> "Qoldiq (metr)"
-                                            UnitType.KG -> "Qoldiq (kg)"
-                                            UnitType.DONA -> "Qoldiq (dona)"
-                                        }
-                                    )
-                                },
-                                placeholder = { Text("0") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF0B6477),
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            )
-
-                            // Minimal ogohlantirish qoldig'i
-                            OutlinedTextField(
-                                value = minStockAlert,
-                                onValueChange = { viewModel.onMinStockAlertChanged(it) },
-                                label = { Text("Min. ogoh") },
-                                placeholder = { Text("3") },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(14.dp),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = Color(0xFF0B6477),
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                                )
-                            )
-                        }
-
-                        // Izoh / Eslatma
-                        OutlinedTextField(
-                            value = note,
-                            onValueChange = { viewModel.onNoteChanged(it) },
-                            label = { Text("Izoh / Eslatma (ixtiyoriy)") },
-                            placeholder = { Text("Yetkazib beruvchi yoki tovar xususiyati...") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 2,
-                            maxLines = 3,
-                            shape = RoundedCornerShape(14.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Color(0xFF0B6477),
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                            )
-                        )
-                    }
-                }
-
-                // Xatolik xabari
-                val activeError = localValidationMsg ?: errorMessage
-                if (activeError != null) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = activeError,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // --- PASTKI HARAKAT TUGMALARI ---
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Text("Bekor qilish", fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Button(
-                        onClick = { submitForm() },
-                        modifier = Modifier
-                            .weight(1.3f)
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF0B6477)
-                        )
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isEditing) "Saqlash" else "Qo'shish",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    }
+            // ---- Shtrix-kod ----
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("Shtrix-kod")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = barcode, onValueChange = { viewModel.onBarcodeChanged(it) }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = RoundedCornerShape(12.dp), colors = lkFieldColors(),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, lk.strong, RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = "Skanerlash") { isCameraScannerOpen = true },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Outlined.QrCodeScanner, contentDescription = "Skanerlash", tint = lk.ink2, modifier = Modifier.size(22.dp)) }
+                    Box(
+                        Modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).background(lk.soft)
+                            .clickable { viewModel.onBarcodeChanged(generateInternalBarcode()) }.padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) { Text("Yaratish", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2) }
                 }
             }
+
+            // ---- O'lchov birligi ----
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Label("O'lchov birligi")
+                LkSegmented(
+                    options = listOf(UnitType.DONA, UnitType.METR, UnitType.KG),
+                    selected = unitType,
+                    label = { when (it) { UnitType.DONA -> "Dona"; UnitType.METR -> "Metr"; UnitType.KG -> "Kg" } },
+                    onSelect = { viewModel.onUnitTypeChanged(it) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // ---- Tannarx + qoldiq ----
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Label("Tannarx")
+                    OutlinedTextField(
+                        value = costPrice,
+                        onValueChange = { v -> viewModel.onCostPriceChanged(v.filter { it.isDigit() || it == '.' }) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        visualTransformation = if (costCurrency == CurrencyType.UZS) money else VisualTransformation.None,
+                        trailingIcon = {
+                            Text(
+                                if (costCurrency == CurrencyType.USD) "$ ⇄" else "so'm ⇄",
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = lk.accentInk,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.onCostCurrencyToggle() }.padding(horizontal = 8.dp, vertical = 8.dp)
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp), colors = lkFieldColors(), modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Column(Modifier.weight(0.7f)) {
+                    Field("Qoldiq", stockQuantity, { v -> viewModel.onStockQuantityChanged(v.filter { it.isDigit() || it == '.' }) }, keyboard = KeyboardType.Decimal)
+                }
+            }
+
+            // ---- Narxlar ----
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Field("1-narx · chakana", sellingPrice, { v -> viewModel.onSellingPriceChanged(v.filter { it.isDigit() || it == '.' }) }, keyboard = KeyboardType.Number, visual = money)
+                }
+                Column(Modifier.weight(1f)) {
+                    Field("2-narx · ulgurji", sellingPrice2, { v -> viewModel.onSellingPrice2Changed(v.filter { it.isDigit() || it == '.' }) }, keyboard = KeyboardType.Number, visual = money, placeholder = "ixtiyoriy")
+                }
+            }
+            val cost = costPrice.toDoubleOrNull() ?: 0.0
+            val p1 = sellingPrice.toDoubleOrNull() ?: 0.0
+            if (costCurrency == CurrencyType.UZS && cost > 0 && p1 > 0) {
+                val markup = (p1 - cost) / cost * 100.0
+                Text(
+                    "Ustama: ${markup.toInt()}% · 1 ${unitShort(unitType)} foydasi ≈ ${formatSom(p1 - cost)} so'm",
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (p1 < cost) lk.bad else lk.ok
+                )
+            }
+
+            Field("Kam qolish chegarasi", minStockAlert, { v -> viewModel.onMinStockAlertChanged(v.filter { it.isDigit() || it == '.' }) }, keyboard = KeyboardType.Decimal)
+            Field("Izoh", note, { viewModel.onNoteChanged(it) }, placeholder = "Masalan: rang, model, yetkazib beruvchi", singleLine = false)
+            Spacer(Modifier.height(24.dp).navigationBarsPadding())
         }
     }
 
@@ -639,7 +264,78 @@ fun AddEditProductDialog(
             onDismissRequest = { isCameraScannerOpen = false },
             onBarcodeScanned = { code ->
                 viewModel.onBarcodeChanged(code)
+                isCameraScannerOpen = false
             }
         )
     }
+
+    if (confirmDelete) {
+        val product = scoped.firstOrNull { it.id == editingId }
+        if (product == null) {
+            confirmDelete = false
+        } else {
+            DeleteProductConfirmationDialog(
+                product = product,
+                onConfirm = {
+                    viewModel.deleteProduct(product)
+                    confirmDelete = false
+                    viewModel.closeDialog()
+                },
+                onDismiss = { confirmDelete = false }
+            )
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.lk.ink2)
+}
+
+@Composable
+private fun lkFieldColors() = MaterialTheme.lk.let { lk ->
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = lk.accent, unfocusedBorderColor = lk.strong,
+        focusedContainerColor = lk.surface, unfocusedContainerColor = lk.surface, cursorColor = lk.accentInk
+    )
+}
+
+@Composable
+private fun Field(
+    label: String?,
+    value: String,
+    onChange: (String) -> Unit,
+    keyboard: KeyboardType = KeyboardType.Text,
+    visual: VisualTransformation = VisualTransformation.None,
+    placeholder: String? = null,
+    capitalize: Boolean = false,
+    singleLine: Boolean = true
+) {
+    val lk = MaterialTheme.lk
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (label != null) Label(label)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = singleLine,
+            minLines = if (singleLine) 1 else 2,
+            placeholder = placeholder?.let { { Text(it, color = lk.ink3) } },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboard,
+                capitalization = if (capitalize) KeyboardCapitalization.Sentences else KeyboardCapitalization.None
+            ),
+            visualTransformation = visual,
+            shape = RoundedCornerShape(12.dp),
+            colors = lkFieldColors(),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** Ichki EAN-13 shtrix-kod (200… — do'kon ichki diapazoni) + nazorat raqami. */
+private fun generateInternalBarcode(): String {
+    val body = "200" + (1..9).map { (0..9).random() }.joinToString("")
+    val sum = body.mapIndexed { i, c -> (c - '0') * if (i % 2 == 0) 1 else 3 }.sum()
+    val check = (10 - sum % 10) % 10
+    return body + check
 }
