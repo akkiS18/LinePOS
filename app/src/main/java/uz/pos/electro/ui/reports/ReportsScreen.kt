@@ -1,11 +1,11 @@
 package uz.pos.electro.ui.reports
 
 import android.app.DatePickerDialog
-import android.content.Context
-import uz.pos.electro.data.model.PaymentType
+import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,1408 +15,621 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.FileDownload
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.ui.draw.rotate
 import uz.pos.electro.data.local.relation.SaleWithItems
+import uz.pos.electro.data.model.PaymentType
+import uz.pos.electro.data.model.SaleAccounting
 import uz.pos.electro.data.model.TimeRangeFilter
-import uz.pos.electro.ui.theme.LineSecondary
-import java.text.NumberFormat
+import uz.pos.electro.ui.components.LkSegmented
+import uz.pos.electro.ui.theme.lk
+import uz.pos.electro.util.formatSom
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+/**
+ * Maket "Hisobot" guruhi: davr segmenti, savdo/foyda bloki, 6 ta ko'rsatkich, cheklar ro'yxati,
+ * "Chek" sahifasi va "Sana oralig'i / Eksport" varag'i. Hisob-kitob ReportsViewModel'da.
+ */
+private enum class Period(val label: String) { TODAY("Bugun"), WEEK("Hafta"), MONTH("Oy"), RANGE("Oraliq") }
+
+private fun TimeRangeFilter.toPeriod() = when (this) {
+    TimeRangeFilter.TODAY -> Period.TODAY
+    TimeRangeFilter.LAST_7_DAYS -> Period.WEEK
+    TimeRangeFilter.THIS_MONTH -> Period.MONTH
+    else -> Period.RANGE
+}
+
 @Composable
-fun ReportsScreen(
-    viewModel: ReportsViewModel
-) {
+fun ReportsScreen(viewModel: ReportsViewModel) {
     val context = LocalContext.current
+    val lk = MaterialTheme.lk
     val filter by viewModel.selectedFilter.collectAsState()
     val categories by viewModel.categories.collectAsState()
     val warehouses by viewModel.warehouses.collectAsState()
     val selectedCategory by viewModel.selectedCategory.collectAsState()
-    val selectedWarehouseGuid by viewModel.selectedWarehouseGuid.collectAsState()
+    val selectedWarehouse by viewModel.selectedWarehouseGuid.collectAsState()
     val summary by viewModel.summary.collectAsState()
-    val salesList by viewModel.salesList.collectAsState()
+    val sales by viewModel.salesList.collectAsState()
     val receiptProfits by viewModel.receiptProfits.collectAsState()
     val profitError by viewModel.profitError.collectAsState()
-    LaunchedEffect(Unit) { viewModel.onReportsOpened() }
     val selectedSale by viewModel.selectedSaleForDetail.collectAsState()
+    val customStart by viewModel.customStartDate.collectAsState()
+    val customEnd by viewModel.customEndDate.collectAsState()
+    val usdRate by viewModel.usdRate.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val searchMatchedCount by viewModel.searchMatchedCount.collectAsState()
+    val recordKind by viewModel.recordKind.collectAsState()
+
+    LaunchedEffect(Unit) { viewModel.onReportsOpened() }
     var returning by remember { mutableStateOf(false) }
     var returnHistory by remember { mutableStateOf("") }
     LaunchedEffect(selectedSale?.sale?.guid) {
         returnHistory = selectedSale?.let { viewModel.returnSync.returnHistory(it.sale.guid) } ?: ""
     }
-    val customStart by viewModel.customStartDate.collectAsState()
-    val customEnd by viewModel.customEndDate.collectAsState()
-    val usdRate by viewModel.usdRate.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
-
-    val isExportModalOpen by viewModel.isExportModalOpen.collectAsState()
-
-    // Chek raqami bo'yicha qidiruv
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val searchMatchedCount by viewModel.searchMatchedCount.collectAsState()
-    val recordKind by viewModel.recordKind.collectAsState()
-    val filteredSales = salesList
-
-    val infiniteTransition = rememberInfiniteTransition(label = "refreshRotation")
-    val refreshRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "rotation"
-    )
-
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val dayFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
-
-    // Alohida Cheklar Tarixi oynasi (Sub-view) holati
-    var isReceiptsViewOpen by remember { mutableStateOf(false) }
-    var isDateSelectionDialogOpen by remember { mutableStateOf(false) }
-
-    val selectedDateText = when (filter) {
-        TimeRangeFilter.TODAY -> "Bugun"
-        TimeRangeFilter.YESTERDAY -> "Kecha"
-        TimeRangeFilter.LAST_7_DAYS -> "Oxirgi 7 kun"
-        TimeRangeFilter.THIS_MONTH -> "Shu oy"
-        TimeRangeFilter.LAST_MONTH -> "O'tgan oy"
-        TimeRangeFilter.CUSTOM -> "${dayFormat.format(Date(customStart))} - ${dayFormat.format(Date(customEnd))}"
+    var rangeSheetOpen by remember { mutableStateOf(false) }
+    var filtersOpen by remember { mutableStateOf(false) }
+    val dayFmt = remember { SimpleDateFormat("dd.MM.yyyy", Locale.US) }
+    val periodText = when (filter) {
+        TimeRangeFilter.CUSTOM -> "${dayFmt.format(Date(customStart))} – ${dayFmt.format(Date(customEnd))}"
+        else -> filter.displayName
     }
+    val filtersActive = selectedCategory != "Barchasi" || selectedWarehouse != "Barchasi"
 
-    BackHandler(enabled = isReceiptsViewOpen) {
-        isReceiptsViewOpen = false
-    }
+    BackHandler(enabled = selectedSale != null && !returning) { viewModel.closeSaleDetail() }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = MaterialTheme.colorScheme.background
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            if (isReceiptsViewOpen) {
-                // ==========================================
-                // 1. ALOHIDA CHEKLAR TARIXI OYNASI
-                // ==========================================
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(14.dp)
-                ) {
-                    // Top Bar: Orqaga qaytish + Sarlavha + Cheklar soni + Yangilash
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { isReceiptsViewOpen = false }) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Orqaga",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Cheklar tarixi",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.padding(end = 4.dp)
-                        ) {
-                            Text(
-                                text = "${filteredSales.size} ta chek",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
-                        IconButton(onClick = { viewModel.refreshReportData(context) }) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Yangilash",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .rotate(if (isRefreshing) refreshRotation else 0f)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // 1. Sana Tanlash (Desktop uslubida) + Excel Eksport Tugmasi (1-bosishda)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DateRangeDropdownTrigger(
-                            selectedDateText = selectedDateText,
-                            onClick = { isDateSelectionDialogOpen = true },
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        Button(
-                            onClick = { viewModel.exportToExcel(context) },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF10B981),
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                            modifier = Modifier.height(44.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.FileDownload,
-                                contentDescription = "Excel",
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Excel",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // 2. Kategoriya va Ombor filtrlari (Ichkarida)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            ReportChoice("Kategoriya", selectedCategory, categories.map { it to it }, viewModel::setCategoryFilter)
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            ReportChoice("Ombor", selectedWarehouseGuid, listOf("Barchasi" to "Barchasi") + warehouses.map { it.guid to it.name }, viewModel::setWarehouseFilter)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Chek № bo'yicha qidiruv maydoni
-                    androidx.compose.material3.OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { viewModel.setSearchQuery(it) },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Chek №, tovar yoki shtrix-kod...", fontSize = 14.sp) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.ReceiptLong,
-                                contentDescription = "Chek qidirish",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+    Box(Modifier.fillMaxSize().background(lk.bg)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LkSegmented(
+                        options = Period.entries.toList(), selected = filter.toPeriod(), label = { it.label },
+                        onSelect = { p ->
+                            when (p) {
+                                Period.TODAY -> viewModel.setFilter(TimeRangeFilter.TODAY)
+                                Period.WEEK -> viewModel.setFilter(TimeRangeFilter.LAST_7_DAYS)
+                                Period.MONTH -> viewModel.setFilter(TimeRangeFilter.THIS_MONTH)
+                                Period.RANGE -> rangeSheetOpen = true
+                            }
                         },
-                        trailingIcon = if (searchQuery.isNotEmpty()) {
-                            {
-                                IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Tozalash")
-                                }
-                            }
-                        } else null,
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Text
-                        )
+                        modifier = Modifier.weight(1f)
                     )
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, lk.strong, RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = "Eksport") { rangeSheetOpen = true },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Outlined.FileDownload, contentDescription = "Eksport", tint = lk.ink2, modifier = Modifier.size(20.dp)) }
+                }
+                if (filter.toPeriod() == Period.RANGE) {
+                    Text(periodText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.accentInk, modifier = Modifier.padding(top = 6.dp).clickable { rangeSheetOpen = true })
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+            item { ReportHero(summary.salesCount, summary.totalRevenue, summary.netProfit, profitError) }
 
-                    // Turlar filtri (Barchasi, Savdo, Qaytarish, Brak)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("Barchasi", "Savdo", "Qaytarish", "Brak").forEach { kind ->
-                            FilterChip(
-                                selected = recordKind == kind,
-                                onClick = { viewModel.setRecordKind(kind) },
-                                shape = CircleShape,
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = Color.White
-                                ),
-                                label = { Text(kind, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                            )
+            item {
+                val cells = listOf(
+                    Triple("Naqd", formatSom(summary.totalCashAmount), lk.ink),
+                    Triple("Karta", formatSom(summary.totalCardAmount), lk.ink),
+                    Triple("Nasiyaga", formatSom(summary.totalDebtAmount), if (summary.totalDebtAmount > 0) lk.bad else lk.ink),
+                    Triple("Qarzdan tushdi", formatSom(summary.debtCollected), if (summary.debtCollected > 0) lk.ok else lk.ink),
+                    Triple("Qaytarish", (if (summary.refundedAmount > 0) "−" else "") + formatSom(summary.refundedAmount), if (summary.refundedAmount > 0) lk.warn else lk.ink),
+                    Triple("Brak", (if (summary.brakCost > 0) "−" else "") + formatSom(summary.brakCost), if (summary.brakCost > 0) lk.warn else lk.ink)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cells.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (l, v, c) -> MiniKpi(l, v, c, Modifier.weight(1f)) }
                         }
                     }
+                }
+                Row(
+                    Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Kursni yangilash") { viewModel.refreshReportData(context) }.padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = null, tint = lk.ink3, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        (if (isRefreshing) "Yangilanmoqda… " else "") + "1$ = ${formatSom(usdRate)} so'm" +
+                            if (summary.totalTaxAmount > 0) " · karta solig'i −${formatSom(summary.totalTaxAmount)}" else "",
+                        fontSize = 12.sp, color = lk.ink3
+                    )
+                }
+            }
 
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Cheklar ro'yxati (To'liq bo'yiga cho'zilgan)
-                    if (filteredSales.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (searchQuery.isNotBlank() && searchMatchedCount > 0)
-                                    "$searchMatchedCount ta chek topildi, lekin tanlangan filtr (kategoriya/ombor/tur) tufayli yashirilgan"
-                                else if (searchQuery.isNotBlank()) "Chek yoki tovar \"${searchQuery.trim()}\" topilmadi"
-                                else "Ushbu davrda cheklar mavjud emas",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(filteredSales, key = { it.sale.id }) { saleWithItems ->
-                                SaleHistoryCard(
-                                    saleWithItems = saleWithItems,
-                                    recognisedProfit = receiptProfits[saleWithItems.sale.id],
-                                    onClick = { viewModel.selectSaleForDetail(saleWithItems) }
-                                )
-                            }
-                        }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = searchQuery, onValueChange = viewModel::setSearchQuery, singleLine = true,
+                        placeholder = { Text("Chek, tovar yoki shtrix-kod", color = lk.ink3) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = lk.ink3) },
+                        trailingIcon = if (searchQuery.isNotEmpty()) {
+                            { Box(Modifier.size(44.dp).clickable { viewModel.setSearchQuery("") }, contentAlignment = Alignment.Center) { Icon(Icons.Outlined.Close, "Tozalash", tint = lk.ink3) } }
+                        } else null,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = lk.accent, unfocusedBorderColor = lk.strong, focusedContainerColor = lk.surface, unfocusedContainerColor = lk.surface, cursorColor = lk.accentInk),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(if (filtersActive) lk.accentSoft else lk.surface)
+                            .border(1.dp, if (filtersActive) lk.accent else lk.strong, RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = "Filtr") { filtersOpen = !filtersOpen },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Outlined.Tune, contentDescription = "Ombor va kategoriya filtri", tint = if (filtersActive) lk.accentInk else lk.ink2) }
+                }
+                if (filtersOpen || filtersActive) {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { ReportChoice("Ombor", selectedWarehouse, listOf("Barchasi" to "Barcha omborlar") + warehouses.map { it.guid to it.name }, viewModel::setWarehouseFilter) }
+                        Box(Modifier.weight(1f)) { ReportChoice("Kategoriya", selectedCategory, categories.map { it to it }, viewModel::setCategoryFilter) }
                     }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("Barchasi", "Savdo", "Qaytarish", "Brak")) { k -> KindChip(if (k == "Barchasi") "Hammasi" else k, recordKind == k) { viewModel.setRecordKind(k) } }
+                }
+            }
+
+            if (sales.isEmpty()) {
+                item {
+                    Text(
+                        when {
+                            searchQuery.isNotBlank() && searchMatchedCount > 0 -> "$searchMatchedCount ta chek topildi, lekin filtr tufayli yashirilgan"
+                            searchQuery.isNotBlank() -> "«${searchQuery.trim()}» topilmadi"
+                            else -> "Bu davrda chek yo'q"
+                        },
+                        fontSize = 14.sp, color = lk.ink3, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                    )
                 }
             } else {
-                // ==========================================
-                // 2. ASOSIY HISOBOTLAR DASHBOARDI
-                // ==========================================
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // Sarlavha va Dollar kursi (Ixcham pill)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Hisobotlar",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-
-                        // Ixcham Dollar kursi pill tugmasi
-                        Surface(
-                            onClick = { viewModel.refreshReportData(context) },
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 2.dp,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Yangilash",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .rotate(if (isRefreshing) refreshRotation else 0f)
-                                )
-                                val rateFormatted = if (usdRate % 1.0 == 0.0) {
-                                    String.format(Locale.US, "%,.0f", usdRate)
-                                } else {
-                                    String.format(Locale.US, "%,.2f", usdRate)
-                                }
-                                Text(
-                                    text = "1$ = $rateFormatted so'm",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                item {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp))) {
+                        sales.forEachIndexed { i, s ->
+                            SaleRow(s, showDate = filter != TimeRangeFilter.TODAY && filter != TimeRangeFilter.YESTERDAY || searchQuery.isNotBlank()) { viewModel.selectSaleForDetail(s) }
+                            if (i < sales.lastIndex) HorizontalDivider(thickness = 1.dp, color = lk.soft)
                         }
                     }
-
-                    // Desktop uslubidagi Sana Oralig'i Dropdown Trigger
-                    DateRangeDropdownTrigger(
-                        selectedDateText = selectedDateText,
-                        onClick = { isDateSelectionDialogOpen = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // 2. Moliyaviy KPI Ko'rsatkichlari (Apple Rounded Cards - 4 ta teng o'lchamli karta)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            KpiCard(
-                                title = "JAMI TUSHUM",
-                                value = "${numberFormat.format(summary.totalRevenue)} so'm",
-                                subtitle = "Naqd: ${numberFormat.format(summary.totalCashAmount)} • Karta: ${numberFormat.format(summary.totalCardAmount)}",
-                                icon = Icons.Default.Payments,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(115.dp)
-                            )
-
-                            // SOF FOYDA (So'mda va Dollarda)
-                            val formattedUsdProfit = if (summary.usdComplete) String.format(Locale.US, "%.2f", summary.netProfitUsd) else "— (eski kurs yo‘q)"
-                            val taxSubtitle = if (summary.totalTaxAmount > 0) "Karta solig'i: -${numberFormat.format(summary.totalTaxAmount)}" else null
-                            val fullSubtitle = profitError ?: if (taxSubtitle != null) "($${formattedUsdProfit}) • $taxSubtitle" else "($${formattedUsdProfit})"
-                            val profitIsNegative = summary.netProfit < 0
-                            val profitValueText = if (profitError != null) "Hisob mavjud emas" else if (profitIsNegative)
-                                "${numberFormat.format(summary.netProfit)} so'm"
-                            else
-                                "+${numberFormat.format(summary.netProfit)} so'm"
-                            KpiCard(
-                                title = "SOF FOYDA",
-                                value = profitValueText,
-                                subtitle = fullSubtitle,
-                                icon = Icons.Default.TrendingUp,
-                                containerColor = if (profitIsNegative) Color(0xFF7F1D1D) else LineSecondary,
-                                contentColor = Color.White,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(115.dp)
-                                    .clickable { viewModel.refreshUsdRate(context) }
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            KpiCard(
-                                title = "SAVDOLAR SONI",
-                                value = "${summary.salesCount} ta chek",
-                                subtitle = "Ko'rish uchun bosing ➔",
-                                icon = Icons.Default.ReceiptLong,
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(115.dp)
-                                    .clickable { isReceiptsViewOpen = true }
-                            )
-
-                            KpiCard(
-                                title = "SOTILGAN TOVARLAR",
-                                value = "${if (summary.totalItemsCount % 1.0 == 0.0) summary.totalItemsCount.toLong() else summary.totalItemsCount} ta/m",
-                                subtitle = "Sotuv va xizmatlar",
-                                icon = Icons.Default.Description,
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(115.dp)
-                            )
-                        }
-                    }
-
-                    // 3. Alohida Cheklar Tarixi Oynasiga O'tish Kartasi
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { isReceiptsViewOpen = true },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(42.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Default.ReceiptLong,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = "Cheklar tarixi",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "${salesList.size} ta chek mavjud • Ro'yxatni ochish",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = "Ochish",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+            item { Spacer(Modifier.height(8.dp)) }
         }
 
-        // Chek tafsilotlari dialogi
-        selectedSale?.let { saleWithItems ->
-            if (returning) ReturnDialog(saleWithItems, viewModel) { returning = false; viewModel.closeSaleDetail() }
-            else SaleDetailDialog(
-                saleWithItems = saleWithItems,
-                recognisedProfit = receiptProfits[saleWithItems.sale.id],
-                onReturn = { returning = true },
+        val sel = selectedSale
+        if (sel != null && !returning) {
+            ReceiptPage(
+                s = sel,
+                recognisedProfit = receiptProfits[sel.sale.id],
                 returnHistory = returnHistory,
-                onDismissRequest = { viewModel.closeSaleDetail() }
-            )
-        }
-
-        // Excel Eksport Konfiguratsiyasi Dialogi
-        if (isExportModalOpen) {
-            ExportReportDialog(
-                viewModel = viewModel,
-                onDismissRequest = { viewModel.closeExportModal() },
-                onExport = { viewModel.exportToExcel(context) }
-            )
-        }
-
-        // Sana oralig'ini tanlash dialogi (Desktop presetlari)
-        if (isDateSelectionDialogOpen) {
-            DateRangeSelectionDialog(
-                currentFilter = filter,
-                onSelectFilter = { selected ->
-                    viewModel.setFilter(selected)
-                },
-                onCustomRangeClick = {
-                    showSequentialDateRangePicker(context) { start, end ->
-                        viewModel.setCustomRange(start, end)
-                    }
-                },
-                onDismissRequest = { isDateSelectionDialogOpen = false }
+                onBack = { viewModel.closeSaleDetail() },
+                onReturn = { returning = true }
             )
         }
     }
-}
 
-@Composable
-private fun DateRangeDropdownTrigger(
-    selectedDateText: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-        modifier = modifier
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f, fill = false)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = "Sana",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = selectedDateText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Tanlash",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(18.dp)
-                    .rotate(90f)
-            )
-        }
+    selectedSale?.let { s ->
+        if (returning) ReturnDialog(s, viewModel) { returning = false; viewModel.closeSaleDetail() }
     }
-}
 
-@Composable
-private fun DateRangeSelectionDialog(
-    currentFilter: TimeRangeFilter,
-    onSelectFilter: (TimeRangeFilter) -> Unit,
-    onCustomRangeClick: () -> Unit,
-    onDismissRequest: () -> Unit
-) {
-    Dialog(onDismissRequest = onDismissRequest) {
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Text(
-                            text = "Sana oralig'i",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    IconButton(onClick = onDismissRequest, modifier = Modifier.size(28.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Yopish",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-
-                val presetOptions = listOf(
-                    TimeRangeFilter.TODAY to "Bugun",
-                    TimeRangeFilter.YESTERDAY to "Kecha",
-                    TimeRangeFilter.LAST_7_DAYS to "Oxirgi 7 kun",
-                    TimeRangeFilter.THIS_MONTH to "Shu oy",
-                    TimeRangeFilter.LAST_MONTH to "O'tgan oy",
-                    TimeRangeFilter.CUSTOM to "Oraliq tanlash (Kalendar)"
-                )
-
-                presetOptions.forEach { (optionFilter, title) ->
-                    val isSelected = currentFilter == optionFilter
-                    Surface(
-                        onClick = {
-                            if (optionFilter == TimeRangeFilter.CUSTOM) {
-                                onCustomRangeClick()
-                            } else {
-                                onSelectFilter(optionFilter)
-                            }
-                            onDismissRequest()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (isSelected) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(8.dp)
-                                ) {}
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun KpiCard(
-    title: String,
-    value: String,
-    subtitle: String? = null,
-    icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor
+    if (rangeSheetOpen) {
+        RangeExportSheet(
+            filter = filter,
+            start = customStart,
+            end = customEnd,
+            onPreset = { viewModel.setFilter(it) },
+            onCustom = { a, b -> viewModel.setCustomRange(a, b) },
+            onExport = { viewModel.exportToExcel(context) },
+            onDismiss = { rangeSheetOpen = false }
         )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = contentColor.copy(alpha = 0.85f),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = contentColor.copy(alpha = 0.9f)
-                )
-            }
-            Column {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-                if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = contentColor.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-            }
+    }
+}
+
+// ───────────────────────────── Bo'laklar ─────────────────────────────
+
+@Composable
+private fun ReportHero(count: Int, revenue: Double, profit: Double, profitError: String?) {
+    val lk = MaterialTheme.lk
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(lk.hero).padding(16.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text("Savdo · $count chek", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.heroSub)
+            Text(formatSom(revenue), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("Sof foyda", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.heroSub)
+            Text(
+                if (profitError != null) "—" else (if (profit < 0) "−" else "") + formatSom(kotlin.math.abs(profit)),
+                fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1
+            )
+            if (profitError != null) Text(profitError, fontSize = 11.sp, color = lk.heroSub, maxLines = 2)
         }
     }
 }
 
 @Composable
-private fun SaleHistoryCard(
-    saleWithItems: SaleWithItems,
-    recognisedProfit: Double?,
-    onClick: () -> Unit
-) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-    val profit = recognisedProfit ?: uz.pos.electro.data.model.SaleAccounting.lines(saleWithItems).sumOf { it.profit }
-    val paymentTypeText = when (saleWithItems.sale.paymentType) {
-        uz.pos.electro.data.model.PaymentType.DEBT -> "Nasiya"
-        uz.pos.electro.data.model.PaymentType.CASH -> "Naqd"
-        uz.pos.electro.data.model.PaymentType.CARD -> "Karta"
-        uz.pos.electro.data.model.PaymentType.SPLIT -> "Aralash"
-        uz.pos.electro.data.model.PaymentType.RETURN_REVERSAL -> "Bekor"
-        uz.pos.electro.data.model.PaymentType.RETURN -> "Qaytarish"
-        uz.pos.electro.data.model.PaymentType.BRAK -> "⚠️ Brak"
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Chek #${saleWithItems.sale.id}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = when (saleWithItems.sale.paymentType) {
-                            uz.pos.electro.data.model.PaymentType.CARD -> Color(0xFF0284C7).copy(alpha = 0.15f)
-                            uz.pos.electro.data.model.PaymentType.SPLIT -> Color(0xFF8B5CF6).copy(alpha = 0.15f)
-                            uz.pos.electro.data.model.PaymentType.BRAK -> Color(0xFFE11D48).copy(alpha = 0.15f)
-                            uz.pos.electro.data.model.PaymentType.RETURN, uz.pos.electro.data.model.PaymentType.RETURN_REVERSAL -> Color(0xFFEA580C).copy(alpha = 0.15f)
-                            else -> LineSecondary.copy(alpha = 0.15f)
-                        }
-                    ) {
-                        Text(
-                            text = paymentTypeText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = when (saleWithItems.sale.paymentType) {
-                                uz.pos.electro.data.model.PaymentType.CARD -> Color(0xFF0284C7)
-                                uz.pos.electro.data.model.PaymentType.SPLIT -> Color(0xFF8B5CF6)
-                                uz.pos.electro.data.model.PaymentType.BRAK -> Color(0xFFE11D48)
-                                uz.pos.electro.data.model.PaymentType.RETURN, uz.pos.electro.data.model.PaymentType.RETURN_REVERSAL -> Color(0xFFEA580C)
-                                else -> LineSecondary
-                            },
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${dateFormat.format(Date(saleWithItems.sale.createdAt))}  •  ${saleWithItems.items.size} xil tovar",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (saleWithItems.items.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = saleWithItems.items.joinToString(", ") { it.productName },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "${numberFormat.format(saleWithItems.sale.totalAmount)} so'm",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                val profitText = if (profit < 0)
-                    "${if (saleWithItems.sale.paymentType in listOf(PaymentType.RETURN, PaymentType.RETURN_REVERSAL)) "Foydaga ta’siri:" else "Foyda:"}\n${numberFormat.format(profit)} so'm"
-                else
-                    "${if (saleWithItems.sale.paymentType in listOf(PaymentType.RETURN, PaymentType.RETURN_REVERSAL)) "Foydaga ta’siri:" else "Foyda:"}\n+${numberFormat.format(profit)} so'm"
-                val profitColor = if (profit < 0) Color(0xFFEF4444) else LineSecondary
-                Text(
-                    text = profitText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = profitColor
-                )
-            }
-        }
+private fun MiniKpi(label: String, value: String, color: Color, modifier: Modifier) {
+    val lk = MaterialTheme.lk
+    Column(modifier.clip(RoundedCornerShape(14.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 10.dp)) {
+        Text(label, fontSize = 12.sp, color = lk.ink3, maxLines = 1)
+        Text(value, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun SaleDetailDialog(
-    saleWithItems: SaleWithItems,
+private fun KindChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Box(
+        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (selected) lk.accentSoft else lk.surface)
+            .border(1.dp, if (selected) Color.Transparent else lk.strong, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(label, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) lk.accentInk else lk.ink2) }
+}
+
+private enum class SaleKind { SALE, DEBT, RETURN, BRAK }
+
+private fun SaleWithItems.kind() = when (sale.paymentType) {
+    PaymentType.RETURN, PaymentType.RETURN_REVERSAL -> SaleKind.RETURN
+    PaymentType.BRAK -> SaleKind.BRAK
+    PaymentType.DEBT -> SaleKind.DEBT
+    else -> SaleKind.SALE
+}
+
+private fun SaleWithItems.title() = when (sale.paymentType) {
+    PaymentType.RETURN -> "Qaytarish #${sale.id}"
+    PaymentType.RETURN_REVERSAL -> "Qaytarish bekor #${sale.id}"
+    PaymentType.BRAK -> "Brak #${sale.id}"
+    else -> "Chek #${sale.id}"
+}
+
+private fun payLabel(t: PaymentType) = when (t) {
+    PaymentType.CASH -> "Naqd"
+    PaymentType.CARD -> "Karta"
+    PaymentType.SPLIT -> "Aralash"
+    PaymentType.DEBT -> "Nasiya"
+    PaymentType.RETURN -> "Qaytarish"
+    PaymentType.RETURN_REVERSAL -> "Bekor"
+    PaymentType.BRAK -> "Brak"
+}
+
+@Composable
+private fun SaleRow(s: SaleWithItems, showDate: Boolean, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    val kind = s.kind()
+    val fmt = remember(showDate) { SimpleDateFormat(if (showDate) "dd.MM HH:mm" else "HH:mm", Locale.US) }
+    val meta = buildList {
+        add(fmt.format(Date(s.sale.createdAt)))
+        if (kind == SaleKind.BRAK && s.items.size == 1) add(s.items.first().productName) else add("${s.items.size} xil")
+        if (kind == SaleKind.SALE) add(payLabel(s.sale.paymentType))
+    }.joinToString(" · ")
+    val (tag, tagBg, tagFg) = when (kind) {
+        SaleKind.SALE -> Triple("Savdo", lk.accentSoft, lk.accentInk)
+        SaleKind.DEBT -> Triple("Nasiya", lk.badSoft, lk.bad)
+        SaleKind.RETURN -> Triple("Qaytarish", lk.warnSoft, lk.warn)
+        SaleKind.BRAK -> Triple("Brak", lk.soft, lk.ink2)
+    }
+    val negative = kind == SaleKind.RETURN || kind == SaleKind.BRAK
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(s.title(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
+            Text(meta, fontSize = 13.sp, color = lk.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                (if (negative) "−" else "") + formatSom(kotlin.math.abs(s.sale.totalAmount)),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (negative) lk.warn else lk.ink
+            )
+            Text(tag, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = tagFg,
+                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50)).background(tagBg).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+    }
+}
+
+private fun qty(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(Locale.US, "%.2f", v).trimEnd('0').trimEnd('.')
+
+// ───────────────────────────── Chek sahifasi ─────────────────────────────
+
+@Composable
+private fun ReceiptPage(
+    s: SaleWithItems,
     recognisedProfit: Double?,
-    onReturn: () -> Unit,
     returnHistory: String,
-    onDismissRequest: () -> Unit
+    onBack: () -> Unit,
+    onReturn: () -> Unit
 ) {
-    val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
-    val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
-    // Tax ajratilgan holda hisoblash (SaleHistoryCard bilan bir xil)
-    val profit = recognisedProfit ?: uz.pos.electro.data.model.SaleAccounting.lines(saleWithItems).sumOf { it.profit }
-
-    Dialog(onDismissRequest = onDismissRequest) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(26.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-            ) {
-                Text(
-                    text = "Chek #${saleWithItems.sale.id} Tafsilotlari",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Text(
-                    text = "Hujjat: ${saleWithItems.sale.receiptNumber} • ${dateFormat.format(Date(saleWithItems.sale.createdAt))}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(10.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(saleWithItems.items) { item ->
-                        val costLabel = if (item.costCurrency == "USD") "$${item.costAtSale}" else "${numberFormat.format(item.costAtSale)} so'm"
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.productName.ifBlank { "Mahsulot #${item.productId}" },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "${item.quantity} x ${numberFormat.format(item.priceAtSale)} so'm (Tan: $costLabel)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                text = "${numberFormat.format(item.priceAtSale * item.quantity)} so'm",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("JAMI SUMMA:", fontWeight = FontWeight.Bold)
-                    Text(
-                        "${numberFormat.format(saleWithItems.sale.totalAmount)} SO'M",
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    val profitLabelColor = if (profit < 0) Color(0xFFEF4444) else LineSecondary
-                    val profitValueText = if (profit < 0)
-                        "${numberFormat.format(profit)} SO'M"
-                    else
-                        "+${numberFormat.format(profit)} SO'M"
-                    Text(if (saleWithItems.sale.paymentType in listOf(PaymentType.RETURN, PaymentType.RETURN_REVERSAL)) "FOYDAGA\nTA’SIRI:" else "SOF FOYDA:", fontWeight = FontWeight.Bold, color = profitLabelColor)
-                    Text(
-                        profitValueText,
-                        fontWeight = FontWeight.Bold,
-                        color = profitLabelColor
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                if (returnHistory.isNotBlank()) Text(returnHistory, style = MaterialTheme.typography.bodySmall)
-                if (saleWithItems.sale.paymentType != uz.pos.electro.data.model.PaymentType.BRAK &&
-                    saleWithItems.sale.paymentType != uz.pos.electro.data.model.PaymentType.RETURN_REVERSAL) {
-                    Button(onClick = onReturn, modifier = Modifier.fillMaxWidth()) { Text(if (saleWithItems.sale.paymentType == uz.pos.electro.data.model.PaymentType.RETURN) "Qaytarishni bekor qilish" else "Qaytarish") }
-                }
-                Button(
-                    onClick = onDismissRequest,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape
-                ) {
-                    Text("Yopish", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-private fun showSequentialDateRangePicker(
-    context: Context,
-    onRangeSelected: (Long, Long) -> Unit
-) {
-    val cal = Calendar.getInstance()
-
-    val startDatePicker = DatePickerDialog(
-        context,
-        { _, startYear, startMonth, startDay ->
-            val startCal = Calendar.getInstance().apply {
-                set(startYear, startMonth, startDay, 0, 0, 0)
-                set(Calendar.MILLISECOND, 0)
-            }
-
-            val endDatePicker = DatePickerDialog(
-                context,
-                { _, endYear, endMonth, endDay ->
-                    val endCal = Calendar.getInstance().apply {
-                        set(endYear, endMonth, endDay, 23, 59, 59)
-                        set(Calendar.MILLISECOND, 999)
-                    }
-                    onRangeSelected(startCal.timeInMillis, endCal.timeInMillis)
-                },
-                startYear,
-                startMonth,
-                startDay
-            )
-            endDatePicker.setTitle("Tugash sanasini tanlang")
-            endDatePicker.show()
-        },
-        cal.get(Calendar.YEAR),
-        cal.get(Calendar.MONTH),
-        cal.get(Calendar.DAY_OF_MONTH)
-    )
-    startDatePicker.setTitle("Boshlang'ich sanani tanlang")
-    startDatePicker.show()
-}
-
-@Composable
-fun ExportReportDialog(
-    viewModel: ReportsViewModel,
-    onDismissRequest: () -> Unit,
-    onExport: () -> Unit
-) {
+    val lk = MaterialTheme.lk
     val context = LocalContext.current
-    val exportFilter by viewModel.exportFilter.collectAsState()
-    val exportStartDate by viewModel.exportStartDate.collectAsState()
-    val exportEndDate by viewModel.exportEndDate.collectAsState()
-    val exportCategory by viewModel.exportSelectedCategory.collectAsState()
-    val exportWarehouseGuid by viewModel.exportSelectedWarehouseGuid.collectAsState()
-    val categories by viewModel.categories.collectAsState()
-    val warehouses by viewModel.warehouses.collectAsState()
+    val sale = s.sale
+    val profit = recognisedProfit ?: SaleAccounting.lines(s).sumOf { it.profit }
+    val isReturn = sale.paymentType == PaymentType.RETURN || sale.paymentType == PaymentType.RETURN_REVERSAL
+    val dt = remember { SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.US) }
+    val subtotal = s.items.sumOf { it.priceAtSale * it.quantity }
 
-    val dayFormat = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
+    fun shareText(): String = buildString {
+        appendLine(s.title())
+        appendLine(dt.format(Date(sale.createdAt)))
+        appendLine("--------------------------")
+        s.items.forEach { appendLine("${it.productName}\n  ${qty(it.quantity)} × ${formatSom(it.priceAtSale)} = ${formatSom(it.priceAtSale * it.quantity)}") }
+        appendLine("--------------------------")
+        appendLine("Jami: ${formatSom(sale.totalAmount)} so'm (${payLabel(sale.paymentType)})")
+        append("Hujjat: ${sale.receiptNumber}")
+    }
 
-    Dialog(onDismissRequest = onDismissRequest) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp)
+    Column(Modifier.fillMaxSize().background(lk.bg)) {
+        Row(
+            Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState())
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Orqaga", onClick = onBack), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Orqaga", tint = lk.ink)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(s.title(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                Text(dt.format(Date(sale.createdAt)), fontSize = 13.sp, color = lk.ink3)
+            }
+            Text(payLabel(sale.paymentType), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = lk.accentInk,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(lk.accentSoft).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+        HorizontalDivider(thickness = 1.dp, color = lk.line)
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp))) {
+                s.items.forEachIndexed { i, it ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(it.productName.ifBlank { "Tovar #${it.productId}" }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
+                            Text("${qty(it.quantity)} × ${formatSom(it.priceAtSale)}", fontSize = 13.sp, color = lk.ink3)
+                        }
+                        Text(formatSom(it.priceAtSale * it.quantity), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                    }
+                    if (i < s.items.lastIndex) HorizontalDivider(thickness = 1.dp, color = lk.soft)
+                }
+                HorizontalDivider(thickness = 1.dp, color = lk.line)
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (kotlin.math.abs(subtotal - sale.totalAmount) >= 1.0 && !isReturn) {
+                        TotalLine("Oraliq jami", formatSom(subtotal))
+                        TotalLine("Chegirma", "−" + formatSom(subtotal - sale.totalAmount), lk.ok)
+                    }
+                    if (sale.paymentType == PaymentType.SPLIT) {
+                        TotalLine("Naqd · karta", "${formatSom(sale.cashAmount)} · ${formatSom(sale.cardAmount)}")
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Jami", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink, modifier = Modifier.weight(1f))
+                        Text("${formatSom(sale.totalAmount)} so'm", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = lk.ink)
+                    }
+                }
+            }
+
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TotalLine(if (isReturn) "Foydaga ta'siri" else "Foyda", (if (profit < 0) "−" else "") + formatSom(kotlin.math.abs(profit)), if (profit < 0) lk.bad else lk.ok)
+                if (sale.taxAmount > 0) TotalLine("Karta solig'i", "−" + formatSom(sale.taxAmount))
+                TotalLine("Hujjat", sale.receiptNumber.take(14))
+            }
+
+            if (returnHistory.isNotBlank()) {
+                Text(returnHistory, fontSize = 13.sp, color = lk.ink2,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(lk.warnSoft).padding(12.dp))
+            }
+            val canReturn = sale.paymentType != PaymentType.BRAK && sale.paymentType != PaymentType.RETURN_REVERSAL
+            if (canReturn && sale.paymentType != PaymentType.RETURN) {
+                Text("Qaytarish so'rovi kompyuterdagi kassaga yuboriladi va o'sha yerda tasdiqlanadi.", fontSize = 13.sp, color = lk.ink3)
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().background(lk.surface).padding(16.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val canReturn = sale.paymentType != PaymentType.BRAK && sale.paymentType != PaymentType.RETURN_REVERSAL
+            if (canReturn) {
+                Button(
+                    onClick = onReturn, shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = lk.warnSoft, contentColor = lk.warn),
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) { Text(if (sale.paymentType == PaymentType.RETURN) "Qaytarishni bekor qilish" else "Qaytarish", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+            }
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        putExtra(Intent.EXTRA_TEXT, shareText()); type = "text/plain"
+                    }, "Chekni ulashish"))
+                },
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lk.strong),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = lk.ink),
+                modifier = Modifier.height(52.dp).then(if (canReturn) Modifier else Modifier.weight(1f))
             ) {
-                // Sarlavha
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = LineSecondary.copy(alpha = 0.15f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.FileDownload,
-                                    contentDescription = "Excel",
-                                    tint = LineSecondary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-                        Column {
-                            Text(
-                                text = "Excel hisoboti",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Eksport parametrlarini sozlang",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Yopish",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // 1. Vaqt oralig'i
-                Text(
-                    text = "Vaqt oralig'i:",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TimeRangeFilter.values().forEach { timeFilter ->
-                        val isSelected = exportFilter == timeFilter
-                        val labelText = if (timeFilter == TimeRangeFilter.CUSTOM && isSelected) {
-                            "${dayFormat.format(Date(exportStartDate))} - ${dayFormat.format(Date(exportEndDate))}"
-                        } else {
-                            timeFilter.displayName
-                        }
-
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                if (timeFilter == TimeRangeFilter.CUSTOM) {
-                                    showSequentialDateRangePicker(context) { start, end ->
-                                        viewModel.setExportCustomRange(start, end)
-                                    }
-                                } else {
-                                    viewModel.setExportFilter(timeFilter)
-                                }
-                            },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = LineSecondary,
-                                selectedLabelColor = Color.White
-                            ),
-                            label = { Text(labelText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
-                            leadingIcon = if (timeFilter == TimeRangeFilter.CUSTOM) {
-                                {
-                                    Icon(
-                                        imageVector = Icons.Default.CalendarMonth,
-                                        contentDescription = "Kalendar",
-                                        modifier = Modifier.size(14.dp),
-                                        tint = if (isSelected) Color.White else MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            } else null
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 2. Ombor filtri
-                Text(
-                    text = "🏢 Ombor:",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    FilterChip(
-                        selected = exportWarehouseGuid == "Barchasi",
-                        onClick = { viewModel.setExportWarehouse("Barchasi") },
-                        shape = CircleShape,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = Color.White
-                        ),
-                        label = { Text("Barcha omborlar", fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-                    )
-                    warehouses.forEach { wh ->
-                        FilterChip(
-                            selected = exportWarehouseGuid == wh.guid,
-                            onClick = { viewModel.setExportWarehouse(wh.guid) },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = Color.White
-                            ),
-                            label = { Text(wh.name, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 3. Kategoriya filtri
-                Text(
-                    text = "🏷️ Kategoriya:",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    categories.forEach { cat ->
-                        FilterChip(
-                            selected = exportCategory == cat,
-                            onClick = { viewModel.setExportCategory(cat) },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.secondary,
-                                selectedLabelColor = Color.White
-                            ),
-                            label = { Text(cat, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Tugmalar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Bekor qilish", fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Button(
-                        onClick = onExport,
-                        modifier = Modifier.weight(1.5f),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = LineSecondary,
-                            contentColor = Color.White
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FileDownload,
-                            contentDescription = "Yuklab olish",
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Yuklab olish (.xls)", fontWeight = FontWeight.Bold)
-                    }
-                }
+                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Ulashish", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
 }
 
 @Composable
-private fun ReportChoice(
-    label: String,
-    selected: String,
-    choices: List<Pair<String, String>>,
-    onSelect: (String) -> Unit
+private fun TotalLine(label: String, value: String, color: Color = MaterialTheme.lk.ink) {
+    val lk = MaterialTheme.lk
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 14.sp, color = lk.ink2, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = color)
+    }
+}
+
+// ───────────────────────────── Sana oralig'i / Eksport ─────────────────────────────
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RangeExportSheet(
+    filter: TimeRangeFilter,
+    start: Long,
+    end: Long,
+    onPreset: (TimeRangeFilter) -> Unit,
+    onCustom: (Long, Long) -> Unit,
+    onExport: () -> Unit,
+    onDismiss: () -> Unit
 ) {
-    var expanded by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val selectedText = choices.firstOrNull { it.first == selected }?.second ?: selected
+    val lk = MaterialTheme.lk
+    val context = LocalContext.current
+    val fmt = remember { SimpleDateFormat("dd.MM.yyyy", Locale.US) }
+    var a by remember { mutableStateOf(if (filter == TimeRangeFilter.CUSTOM) start else dayStart(System.currentTimeMillis())) }
+    var b by remember { mutableStateOf(if (filter == TimeRangeFilter.CUSTOM) end else dayEnd(System.currentTimeMillis())) }
 
-    Surface(
-        onClick = { expanded = true },
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-        modifier = Modifier.fillMaxWidth()
+    fun pick(initial: Long, onPicked: (Long) -> Unit) {
+        val c = Calendar.getInstance().apply { timeInMillis = initial }
+        DatePickerDialog(context, { _, y, m, d ->
+            onPicked(Calendar.getInstance().apply { set(y, m, d, 0, 0, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis)
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = lk.surface,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = selectedText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Sana oralig'i", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateBox("Boshlanish", fmt.format(Date(a)), Modifier.weight(1f)) { pick(a) { v -> a = v; if (b < v) b = dayEnd(v) } }
+                DateBox("Tugash", fmt.format(Date(b)), Modifier.weight(1f)) { pick(b) { v -> b = dayEnd(v); if (a > v) a = v } }
             }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(16.dp)
-                    .rotate(90f)
-            )
+            Button(
+                onClick = { onCustom(a, b); onDismiss() }, shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.accentSoft, contentColor = lk.accentInk),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) { Text("Shu oraliqni ko'rsatish", fontWeight = FontWeight.Bold) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PresetBtn("Kecha", filter == TimeRangeFilter.YESTERDAY, Modifier.weight(1f)) { onPreset(TimeRangeFilter.YESTERDAY); onDismiss() }
+                PresetBtn("O'tgan hafta", false, Modifier.weight(1f)) {
+                    val (s0, e0) = lastWeek(); onCustom(s0, e0); onDismiss()
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PresetBtn("Shu oy", filter == TimeRangeFilter.THIS_MONTH, Modifier.weight(1f)) { onPreset(TimeRangeFilter.THIS_MONTH); onDismiss() }
+                PresetBtn("O'tgan oy", filter == TimeRangeFilter.LAST_MONTH, Modifier.weight(1f)) { onPreset(TimeRangeFilter.LAST_MONTH); onDismiss() }
+            }
+            HorizontalDivider(thickness = 1.dp, color = lk.line)
+            Text("Eksport", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+            Text("Hozirgi davr, ombor/kategoriya va qidiruv bo'yicha cheklar Excel faylga yoziladi.", fontSize = 13.sp, color = lk.ink3)
+            Button(
+                onClick = { onExport(); onDismiss() }, shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
+                modifier = Modifier.fillMaxWidth().height(52.dp)
+            ) { Text("Excel faylni saqlash", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.height(8.dp))
         }
+    }
+}
 
-        androidx.compose.material3.DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
+@Composable
+private fun DateBox(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Column(modifier.clip(RoundedCornerShape(12.dp)).border(1.dp, lk.strong, RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(12.dp)) {
+        Text(label, fontSize = 12.sp, color = lk.ink3)
+        Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+    }
+}
+
+@Composable
+private fun PresetBtn(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(if (selected) lk.accentSoft else lk.surface)
+            .border(1.dp, if (selected) lk.accent else lk.strong, RoundedCornerShape(10.dp)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (selected) lk.accentInk else lk.ink2) }
+}
+
+@Composable
+private fun ReportChoice(label: String, selected: String, choices: List<Pair<String, String>>, onSelect: (String) -> Unit) {
+    val lk = MaterialTheme.lk
+    var expanded by remember { mutableStateOf(false) }
+    val text = choices.firstOrNull { it.first == selected }?.second ?: selected
+    Box {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(lk.surface).border(1.dp, lk.strong, RoundedCornerShape(12.dp))
+                .clickable { expanded = true }.padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            choices.forEach { (value, title) ->
-                androidx.compose.material3.DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = title,
-                            fontWeight = if (value == selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (value == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(value)
-                    }
+            Text(label, fontSize = 11.sp, color = lk.ink3)
+            Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            choices.forEach { (v, t) ->
+                DropdownMenuItem(
+                    text = { Text(t, fontWeight = if (v == selected) FontWeight.Bold else FontWeight.Normal, color = if (v == selected) lk.accentInk else lk.ink) },
+                    onClick = { expanded = false; onSelect(v) }
                 )
             }
         }
     }
+}
+
+private fun dayStart(ms: Long) = Calendar.getInstance().apply {
+    timeInMillis = ms; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+}.timeInMillis
+
+private fun dayEnd(ms: Long) = Calendar.getInstance().apply {
+    timeInMillis = ms; set(Calendar.HOUR_OF_DAY, 23); set(Calendar.MINUTE, 59); set(Calendar.SECOND, 59); set(Calendar.MILLISECOND, 999)
+}.timeInMillis
+
+/** O'tgan hafta: dushanbadan yakshanbagacha. */
+private fun lastWeek(): Pair<Long, Long> {
+    val c = Calendar.getInstance().apply { firstDayOfWeek = Calendar.MONDAY; timeInMillis = dayStart(System.currentTimeMillis()) }
+    val dow = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7 // dushanba = 0
+    c.add(Calendar.DAY_OF_MONTH, -dow - 7)
+    val s = c.timeInMillis
+    c.add(Calendar.DAY_OF_MONTH, 6)
+    return s to dayEnd(c.timeInMillis)
 }

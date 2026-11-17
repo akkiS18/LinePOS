@@ -33,11 +33,14 @@
 | Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
 | Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi, to'lov cheki yo'q — bazada maydon/printer yo'q) | `ui/debt/DebtsScreen.kt` |
-| Hisobot, Chek, Qaytarish, Eksport | ⏳ | |
+| Hisobot (davr segmenti, savdo/foyda, 6 ko'rsatkich, cheklar) | ✅ | `ui/reports/ReportsScreen.kt` |
+| Chek sahifasi | ✅ (chop etish printer bosqichida) | `ReportsScreen.kt` → `ReceiptPage` |
+| Qaytarish so'rovi | ✅ (faqat ko'rinish; hisob va sinxron mantig'i o'zgarmagan) | `ui/reports/ReturnDialog.kt` |
+| Sana oralig'i / Eksport | ✅ (Telegramga yuborish yo'q) | `ReportsScreen.kt` → `RangeExportSheet` |
 | Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
 
 ## Oxirgi qadam
-5-bosqich: Qarzlar bo'limi — ro'yxat, mijoz sahifasi (qo'ng'iroq, ko'chirma, harakatlar, ochiq nasiyalar), mijoz formasi, to'lov qabul (Naqd/Karta/Aralash).
+6-bosqich: Hisobot bo'limi — dashboard va cheklar bitta sahifada, chek sahifasi, qaytarish so'rovi, sana oralig'i + Excel eksport (eksport endi ekrandagi davr va filtrlarni oladi).
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
