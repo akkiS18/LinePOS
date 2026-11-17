@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -97,6 +98,12 @@ import uz.pos.electro.data.sync.LocalSyncManager
 import uz.pos.electro.ui.licensing.ContactDeveloperDialog
 import uz.pos.electro.ui.sync.WifiSyncDialog
 import uz.pos.electro.ui.theme.LinePrimary
+import uz.pos.electro.ui.theme.lk
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.material.icons.automirrored.outlined.Send
 import uz.pos.electro.ui.theme.LineSecondary
 import uz.pos.electro.util.DatabaseBackupExporter
 import java.text.SimpleDateFormat
@@ -118,6 +125,7 @@ fun SettingsScreen(
     var isTaxDialogOpen by remember { mutableStateOf(false) }
     var isContactDialogOpen by remember { mutableStateOf(false) }
     var isWifiSyncOpen by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(SettingsPage.HOME) }
 
     // Do'kon global paroli va Firebase holati
     val globalCode by licensingManager.getGlobalCodeFlow().collectAsState(initial = licensingManager.getCachedGlobalCode())
@@ -159,9 +167,13 @@ fun SettingsScreen(
     val liveSyncStatus by syncManager.liveSyncStatus.collectAsState()
     val isConnected = telegramChatId.isNotBlank()
 
-    Column(
+    BackHandler(enabled = page != SettingsPage.HOME) { page = SettingsPage.HOME }
+
+    when (page) {
+    SettingsPage.HOME -> Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.lk.bg)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -237,6 +249,44 @@ fun SettingsScreen(
             }
         }
 
+        val tgSub = when {
+            !isConnected -> "Ulanmagan"
+            isAutoBackupEnabled -> "Har kuni " + String.format(java.util.Locale.US, "%02d:%02d", backupHour, backupMinute)
+            else -> "Ulangan · avtomatik o'chiq"
+        }
+        SettingsGroup("Do'kon") {
+            SettingsRow(
+                Icons.Outlined.CreditCard, "Karta xizmat haqi",
+                (if (currentTaxRate % 1.0 == 0.0) currentTaxRate.toLong().toString() else currentTaxRate.toString()) + "%"
+            ) { isTaxDialogOpen = true }
+        }
+        SettingsGroup("Ma'lumotlar") {
+            SettingsRow(
+                Icons.Outlined.Wifi, "Wi‑Fi sinxron",
+                when (liveSyncStatus) {
+                    LiveSyncStatus.CONNECTED -> "Ulangan · jonli"
+                    LiveSyncStatus.CONNECTING -> "Ulanmoqda…"
+                    LiveSyncStatus.CONFLICT -> "Tahrirni tanlang"
+                    LiveSyncStatus.OFFLINE -> "Oflayn"
+                },
+                subColor = when (liveSyncStatus) {
+                    LiveSyncStatus.CONNECTED -> MaterialTheme.lk.ok
+                    LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> MaterialTheme.lk.warn
+                    LiveSyncStatus.OFFLINE -> MaterialTheme.lk.ink3
+                }
+            ) { page = SettingsPage.SYNC }
+            SettingsRow(
+                Icons.AutoMirrored.Outlined.Send, "Telegram zaxira", tgSub,
+                subColor = if (isConnected) MaterialTheme.lk.ink3 else MaterialTheme.lk.warn
+            ) { page = SettingsPage.TELEGRAM }
+        }
+        SettingsGroup("Xavfsizlik") {
+            SettingsRow(Icons.Outlined.Key, "Do'kon paroli", "Boshqa telefonlarni ulash kodi") { page = SettingsPage.PASSWORD }
+        }
+        SettingsGroup("Yordam") {
+            SettingsRow(Icons.Outlined.SupportAgent, "Bog'lanish va texnik yordam", "Savol, taklif, litsenziya") { page = SettingsPage.HELP }
+        }
+
         // ==================== KO'RINISH: Tizim / Yorug' / Qorong'i ====================
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             uz.pos.electro.ui.components.LkSectionTitle("Ko'rinish")
@@ -250,6 +300,9 @@ fun SettingsScreen(
             )
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+    }
+    SettingsPage.PASSWORD -> SettingsSubPage("Do'kon paroli", onBack = { page = SettingsPage.HOME }) {
         // ==================== 2. DO'KON GLOBAL PAROLI (AKTIVATSIYA KODI) ====================
         Card(
             shape = RoundedCornerShape(20.dp),
@@ -450,7 +503,8 @@ fun SettingsScreen(
                 }
             }
         }
-
+    }
+    SettingsPage.TELEGRAM -> SettingsSubPage("Telegram zaxira", onBack = { page = SettingsPage.HOME }) {
         // ==================== 3. TELEGRAM ZAXIRA (AVTOMATLASHTIRILGAN 1-VARIANT) ====================
         Card(
             shape = RoundedCornerShape(20.dp),
@@ -991,80 +1045,8 @@ fun SettingsScreen(
                 }
             }
         }
-
-        // ==================== 3. KARTA SOLIG'I VA FOIZ SOZLAMALARI ====================
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = LineSecondary.copy(alpha = 0.12f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Percent,
-                                    contentDescription = null,
-                                    tint = LineSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Karta Solig'i Foizi",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Karta savdosidan ushlanadigan xarajat foizi",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    // Foiz ko'rsatkichi
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = LineSecondary.copy(alpha = 0.15f)
-                    ) {
-                        Text(
-                            text = "${currentTaxRate}%",
-                            color = LineSecondary,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 15.sp,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = { isTaxDialogOpen = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Foizni O'zgartirish", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
-        }
-
+    }
+    SettingsPage.SYNC -> SettingsSubPage("Wi‑Fi sinxron", onBack = { page = SettingsPage.HOME }) {
         // ==================== 4. LOKAL WI-FI SINXRONIZATSIYA ====================
         Card(
             shape = RoundedCornerShape(20.dp),
@@ -1150,7 +1132,8 @@ fun SettingsScreen(
                 }
             }
         }
-
+    }
+    SettingsPage.HELP -> SettingsSubPage("Yordam", onBack = { page = SettingsPage.HOME }) {
         // ==================== 5. BOG'LANISH VA TEXNIK YORDAM ====================
         Card(
             shape = RoundedCornerShape(20.dp),
@@ -1295,8 +1278,7 @@ fun SettingsScreen(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(20.dp))
+    }
     }
 
     // Karta solig'i foizini tahrirlash dialogi

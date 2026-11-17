@@ -37,10 +37,13 @@
 | Chek sahifasi | ✅ (chop etish printer bosqichida) | `ReportsScreen.kt` → `ReceiptPage` |
 | Qaytarish so'rovi | ✅ (faqat ko'rinish; hisob va sinxron mantig'i o'zgarmagan) | `ui/reports/ReturnDialog.kt` |
 | Sana oralig'i / Eksport | ✅ (Telegramga yuborish yo'q) | `ReportsScreen.kt` → `RangeExportSheet` |
-| Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
+| Sozlamalar ro'yxati (guruhlar, holat matnlari, Ko'rinish) | ✅ | `ui/settings/SettingsScreen.kt`, `SettingsParts.kt` |
+| Sinxron, Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
+| Chek printeri, Admin PIN | ⏳ (kodda yo'q — yangi funksiya) | |
+| Faollashtirish | ⏳ | `ui/licensing/ActivationScreen.kt` |
 
 ## Oxirgi qadam
-6-bosqich: Hisobot bo'limi — dashboard va cheklar bitta sahifada, chek sahifasi, qaytarish so'rovi, sana oralig'i + Excel eksport (eksport endi ekrandagi davr va filtrlarni oladi).
+7-bosqich: Sozlamalar — maketdagi ro'yxat; Telegram/parol/sinxron/yordam alohida ichki sahifalarga o'tkazildi (mantiq o'zgarmagan).
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
