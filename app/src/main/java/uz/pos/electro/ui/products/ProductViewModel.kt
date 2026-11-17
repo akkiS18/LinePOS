@@ -159,6 +159,13 @@ class ProductViewModel @Inject constructor(
         }
     }
 
+    /** Tanlangan ombordagi barcha faol tovarlar (filtrsiz) — Ombor KPI kartalari uchun. */
+    val scopedProducts: StateFlow<List<ProductEntity>> = scopedProductsFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
     // Tanlangan kam qolgan mahsulotlar ro'yxati (Buyurtma/Reorder uchun)
     val selectedLowStockProducts: StateFlow<List<ProductEntity>> = combine(
         scopedProductsFlow,
