@@ -190,7 +190,7 @@ fun CashierScreen(
             subtotal = viewModel.subtotalAmount,
             discount = viewModel.discountAmount,
             total = viewModel.totalAmount,
-            onHold = { viewModel.holdCurrentCart() },
+            onHold = { viewModel.showHoldCartsDialog() },
             onBrak = { isBrakDialogVisible = true },
             onPay = { viewModel.openCheckoutDialog() }
         )
@@ -233,83 +233,16 @@ fun CashierScreen(
             )
         }
 
-        // Brak tovarlarni hisobdan chiqarish tasdiqlash dialogi
+        // Brak (maket): 0 so'mga hisobdan chiqarish
         if (isBrakDialogVisible) {
-            val totalCost = cartItems.sumOf { it.product.costPrice * it.quantity }
-            AlertDialog(
-                onDismissRequest = { isBrakDialogVisible = false },
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = Color(0xFFF43F5E)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Brak Tovarlarni Chiqarish", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
+            BrakSheet(
+                items = cartItems,
+                isSubmitting = isCompletingSale,
+                onConfirm = {
+                    viewModel.writeOffCartAsBrak()
+                    isBrakDialogVisible = false
                 },
-                text = {
-                    Column {
-                        Text(
-                            text = "Savatdagi barcha tovarlarni 0 so'm narx bilan brak (spisanie) sifatida hisobdan chiqarishni tasdiqlaysizmi?",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Card(
-                            shape = RoundedCornerShape(10.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Chiqarilayotgan:", style = MaterialTheme.typography.bodySmall)
-                                    Text("${cartItems.size} xil tovar", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Sotish narxi:", style = MaterialTheme.typography.bodySmall)
-                                    Text("0 so'm (Bepul)", fontWeight = FontWeight.Bold, color = LineSecondary, style = MaterialTheme.typography.bodySmall)
-                                }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Zarar (tannarx):", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = Color(0xFFF43F5E))
-                                    Text("-${numberFormat.format(totalCost)} so'm", fontWeight = FontWeight.Black, color = Color(0xFFF43F5E), style = MaterialTheme.typography.bodyMedium)
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "ℹ️ Ushbu tovarlar ombor qoldig'idan to'liq ayiriladi, chek chiqarilmaydi va hisobotlarda sof zarar sifatida qayd etiladi.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.writeOffCartAsBrak()
-                            isBrakDialogVisible = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D48))
-                    ) {
-                        Text("Ha, chiqarilsin", fontWeight = FontWeight.Bold)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { isBrakDialogVisible = false }) {
-                        Text("Yo'q, bekor qilish")
-                    }
-                }
+                onDismiss = { isBrakDialogVisible = false }
             )
         }
 
@@ -352,13 +285,19 @@ fun CashierScreen(
             )
         }
 
-        // Muzlatilgan savatlar oynasi (Hold Carts)
+        // Kutish (maket): hozirgi savatni izoh bilan qo'yish + kutishdagilar
         if (isHoldCartsVisible) {
-            HoldCartsDialog(
+            HoldCartsSheet(
+                currentItems = cartItems,
+                currentTotal = viewModel.totalAmount,
                 heldCarts = heldCarts,
-                onDismissRequest = { viewModel.dismissHoldCartsDialog() },
-                onResumeCart = { cart -> viewModel.resumeHeldCart(cart) },
-                onDeleteCart = { id -> viewModel.deleteHeldCart(id) }
+                onHoldCurrent = { note ->
+                    viewModel.holdCurrentCart(note)
+                    viewModel.dismissHoldCartsDialog()
+                },
+                onResume = { cart -> viewModel.resumeHeldCart(cart) },
+                onDelete = { id -> viewModel.deleteHeldCart(id) },
+                onDismiss = { viewModel.dismissHoldCartsDialog() }
             )
         }
 

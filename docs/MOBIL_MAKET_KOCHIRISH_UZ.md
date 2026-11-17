@@ -26,14 +26,15 @@
 | Narx / miqdor / chegirma (Narx) | ✅ | `ui/cashier/EditCartItemDialog.kt` |
 | Savatga chegirma, mijoz tanlash | ✅ | `ui/cashier/CashierSheets.kt` |
 | To'lov (Tolov) | ✅ (printer belgisi printer bosqichida) | `ui/cashier/CheckoutPaymentDialog.kt` |
-| Kutish, Topilmadi, Brak, Skaner | ⏳ | |
+| Kutish, Topilmadi, Brak | ✅ (brak sababi maydoni yo'q — sotuv yozuvida izoh ustuni yo'q) | `ui/cashier/CashierFlowSheets.kt` |
+| Skaner (kamera) | ⏳ | `scanner/CameraScannerDialog.kt` |
 | Ombor, Tovar formasi, Kirim, Ko'chirish, Kam qolgan | ⏳ | |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ⏳ | |
 | Hisobot, Chek, Qaytarish, Eksport | ⏳ | |
 | Sozlamalar ro'yxati, Chek printeri, Sinxron, Telegram, Admin PIN, Faollashtirish | ⏳ | |
 
 ## Oxirgi qadam
-2-bosqich: To'lov oynasi — jami (oraliq + chegirma), Naqd/Karta/Aralash/Nasiya segmenti, olingan pul va qaytim.
+3-bosqich: Kutish (izoh bilan), Brak (zarar ro'yxati), Topilmadi oynalari maketga o'tkazildi.
 
 ## Kamchiliklar / keyingi ishlar
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
