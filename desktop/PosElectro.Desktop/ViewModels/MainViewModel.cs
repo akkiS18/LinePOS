@@ -142,6 +142,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 App.Current?.Dispatcher.Invoke(() =>
                 {
+                    if (!Staff.StaffSession.Current.EnsureManager("Adding products needs a manager's approval.")) return;
                     InventoryVM.Refresh();
                     InventoryVM.OpenAddProduct(barcode);
                     CurrentView = InventoryVM;
