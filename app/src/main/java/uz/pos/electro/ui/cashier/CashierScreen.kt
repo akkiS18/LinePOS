@@ -1,5 +1,6 @@
 package uz.pos.electro.ui.cashier
 
+import uz.pos.electro.scanner.ScannerCartFooter
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -116,6 +117,14 @@ fun CashierScreen(
     val isQuickAddCustomerOpen by viewModel.isQuickAddCustomerOpen.collectAsState()
 
     var isCameraScannerOpen by remember { mutableStateOf(false) }
+    var lastScannedBarcode by remember { mutableStateOf<String?>(null) }
+    // Ketma-ket skanerda kod topilmasa — skaner yopiladi, "Topilmadi" oynasi ko'rinadi.
+    androidx.compose.runtime.LaunchedEffect(unrecognizedBarcode) {
+        if (unrecognizedBarcode != null) isCameraScannerOpen = false
+    }
+    androidx.compose.runtime.LaunchedEffect(isCameraScannerOpen) {
+        if (isCameraScannerOpen) lastScannedBarcode = null
+    }
     var isClearCartDialogVisible by remember { mutableStateOf(false) }
     var isBrakDialogVisible by remember { mutableStateOf(false) }
     var isCartDiscountOpen by remember { mutableStateOf(false) }
@@ -344,7 +353,18 @@ fun CashierScreen(
             CameraScannerDialog(
                 onDismissRequest = { isCameraScannerOpen = false },
                 onBarcodeScanned = { barcode ->
+                    lastScannedBarcode = barcode.trim()
                     viewModel.onBarcodeScanned(barcode)
+                },
+                continuousFooter = {
+                    val last = cartItems.lastOrNull { it.product.barcode?.trim() == lastScannedBarcode }
+                    ScannerCartFooter(
+                        lastName = last?.product?.name,
+                        lastSub = last?.let { "Savatga qo'shildi · ${uz.pos.electro.util.formatSom(it.priceAtSale)} so'm" },
+                        lastQty = last?.let { "×" + formatQty(it.quantity) },
+                        kinds = cartItems.size,
+                        onBack = { isCameraScannerOpen = false }
+                    )
                 }
             )
         }

@@ -34,6 +34,9 @@ class DeviceLicensingManager @Inject constructor(
         private const val KEY_ACTIVATION_DATE = "activation_date"
         private const val KEY_CUSTOM_DEVICE_NAME = "custom_device_name"
         private const val KEY_CACHED_GLOBAL_CODE = "cached_global_code"
+        private const val KEY_REQ_STORE = "activation_request_store"
+        private const val KEY_REQ_PHONE = "activation_request_phone"
+        private const val KEY_REQ_AT = "activation_request_at"
     }
 
     private val _isActivated = MutableStateFlow(prefs.getBoolean(KEY_IS_ACTIVATED, false))
@@ -261,6 +264,55 @@ class DeviceLicensingManager @Inject constructor(
                     onResult(false)
                 }
             }
+        }
+    }
+
+    /** Oxirgi faollashtirish so'rovi: do'kon nomi, telefon, yuborilgan vaqt (0 — yuborilmagan). */
+    fun getActivationRequest(): Triple<String, String, Long> = Triple(
+        prefs.getString(KEY_REQ_STORE, "") ?: "",
+        prefs.getString(KEY_REQ_PHONE, "") ?: "",
+        prefs.getLong(KEY_REQ_AT, 0L)
+    )
+
+    /**
+     * Faollashtirish so'rovi (yangi). /devices/{id}/request ga do'kon nomi va telefon yoziladi;
+     * admin ilovasida ko'rinishi uchun customName bo'sh bo'lsa "Do'kon · telefon" qo'yiladi.
+     * Admin isActivated = true qilsa, mavjud tinglovchi ilovani o'zi ochadi.
+     */
+    fun sendActivationRequest(storeName: String, phone: String, onResult: (Boolean, String?) -> Unit) {
+        val now = System.currentTimeMillis()
+        prefs.edit().putString(KEY_REQ_STORE, storeName).putString(KEY_REQ_PHONE, phone).apply()
+        val database = dbInstance
+        if (database == null) {
+            onResult(false, "Bulutga ulanib bo'lmadi. Internetni tekshiring.")
+            return
+        }
+        try {
+            val deviceRef = database.getReference("devices").child(getDeviceId())
+            val label = "$storeName · $phone"
+            deviceRef.child("customName").get().addOnCompleteListener { t ->
+                val current = if (t.isSuccessful) t.result?.getValue(String::class.java).orEmpty() else ""
+                val update = mutableMapOf<String, Any>(
+                    "request" to mapOf(
+                        "storeName" to storeName,
+                        "phone" to phone,
+                        "deviceModel" to getDeviceModel(),
+                        "requestedAt" to now
+                    ),
+                    "lastActive" to now
+                )
+                if (current.isBlank()) update["customName"] = label
+                deviceRef.updateChildren(update).addOnCompleteListener { w ->
+                    if (w.isSuccessful) {
+                        prefs.edit().putLong(KEY_REQ_AT, now).apply()
+                        onResult(true, null)
+                    } else {
+                        onResult(false, w.exception?.localizedMessage ?: "So'rovni yuborib bo'lmadi")
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            onResult(false, e.localizedMessage ?: "So'rovni yuborib bo'lmadi")
         }
     }
 

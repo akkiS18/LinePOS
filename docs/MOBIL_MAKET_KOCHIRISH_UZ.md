@@ -27,7 +27,7 @@
 | Savatga chegirma, mijoz tanlash | ✅ | `ui/cashier/CashierSheets.kt` |
 | To'lov (Tolov) | ✅ ("Chek chop etish" belgisi = avtomatik chop etish sozlamasi) | `ui/cashier/CheckoutPaymentDialog.kt` |
 | Kutish, Topilmadi, Brak | ✅ (brak sababi maydoni yo'q — sotuv yozuvida izoh ustuni yo'q) | `ui/cashier/CashierFlowSheets.kt` |
-| Skaner (kamera) | ⏳ | `scanner/CameraScannerDialog.kt` |
+| Skaner (kamera) | ✅ ramka + chiroq; kassada "Ketma-ket / Bittadan" (ketma-ketda oyna ochiq qoladi, pastda oxirgi tovar va "Savatga qaytish · N xil"; kod topilmasa skaner yopilib "Topilmadi" chiqadi). Boshqa joylarda avvalgidek bittadan | `scanner/CameraScannerDialog.kt`, `CashierScreen.kt` |
 | Ombor (ombor tanlovi, KPI, chiplar, kam qolgan + buyurtma) | ✅ | `ui/products/OmborLayout.kt` |
 | Tovar formasi | ✅ (rasm, "Saqlagach stiker chop etish", tahrirda Stiker tugmasi) | `ui/products/AddEditProductDialog.kt` |
 | Stiker chop etish + Stiker printeri | ✅ (Bluetooth TSPL, 203 dpi rasm; desktop joylashuvi) | `ui/printing/StickerScreens.kt`, `printing/` |
@@ -49,15 +49,14 @@
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
 | Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
 | Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ Wi‑Fi orqali ikki tomonlama sinxron (`data/sync/ProductImageSync.kt`, kompyuterda `Sync/ProductImageSync.cs`, protokol: `sync/README.md`) | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
-| Chek printeri, Admin PIN | ⏳ (kodda yo'q — yangi funksiya) | |
-| Faollashtirish | ⏳ | `ui/licensing/ActivationScreen.kt` |
+| Admin PIN (25) | 🟡 raqam paneli ekrani tayyor va faollashtirishda ishlatiladi; tannarx/foyda/katta chegirmani PIN bilan yopish hali yo'q (egasi qarori kerak) | `ui/licensing/PinPadScreen.kt` |
+| Faollashtirish (26) | ✅ ilova nomisiz (faqat logo). Yangi: "So'rov yuborish" — `/devices/{id}/request` + bo'sh bo'lsa `customName = "Do'kon · telefon"` (admin ilovasida ko'rinadi); admin yoqsa ilova o'zi ochiladi. "Parol bilan ochish" va logoga 3 marta bosish — avvalgi mantiq | `ui/licensing/ActivationScreen.kt`, `DeviceLicensingManager.sendActivationRequest` |
 
 ## Oxirgi qadam
 7-bosqich: Sozlamalar — maketdagi ro'yxat; Telegram/parol/sinxron/yordam alohida ichki sahifalarga o'tkazildi (mantiq o'zgarmagan).
 
 ## Kamchiliklar / keyingi ishlar
-- Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
-- Admin PIN telefonda yo'q (desktopda bor).
+- Admin PIN: nimalarni yopishi (tannarx, foyda, katta chegirma) va PIN qayerda saqlanishi — egasi bilan kelishish kerak.
 - Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
 - Yangi maket qismlari (2026-11-18, 36 ekran): hammasi kodlandi.
 - Chek: haqiqiy printerda sinov kerak — 58/80 mm kengligi, kesish buyrug'i, logotip ko'rinishi.
