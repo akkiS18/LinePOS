@@ -1,5 +1,15 @@
 package uz.pos.electro.ui.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import android.app.TimePickerDialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -324,746 +334,417 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
     }
-    SettingsPage.PASSWORD -> SettingsSubPage("Do'kon paroli", onBack = { page = SettingsPage.HOME }) {
-        // ==================== 2. DO'KON GLOBAL PAROLI (AKTIVATSIYA KODI) ====================
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
+    SettingsPage.PASSWORD -> SettingsSubPage(
+        "Do'kon paroli", onBack = { page = SettingsPage.HOME },
+        bottomBar = {
+            OutlinedButton(
+                onClick = { isChangePasswordDialogOpen = true },
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.lk.strong),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.lk.ink),
+                modifier = Modifier.weight(1f).height(52.dp)
+            ) { Text("Parolni o'zgartirish", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+        }
+    ) {
+        val lk = MaterialTheme.lk
+        val code = globalCode.ifBlank { "1984" }
+        // Maket "33 · Do'kon paroli": hero karta
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(lk.hero).padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                // Sarlavha va Firebase holati
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Aktivatsiya paroli", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.heroSub, modifier = Modifier.weight(1f))
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFFF59E0B).copy(alpha = 0.12f),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Key,
-                                    contentDescription = null,
-                                    tint = Color(0xFFD97706),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Do'kon Global Paroli",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Boshqa telefonlarni ulash kodi",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    // Firebase status badge
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isFirebaseConnected) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFF59E0B).copy(alpha = 0.15f)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isFirebaseConnected) Color(0xFF10B981) else Color(0xFFF59E0B))
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = if (isFirebaseConnected) "Bulutda Faol ✅" else "Oflayn ⚠️",
-                                color = if (isFirebaseConnected) Color(0xFF10B981) else Color(0xFFD97706),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(if (isFirebaseConnected) Color(0xFF5BD38A) else Color(0xFFF2B35A)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isFirebaseConnected) "Bulutga ulangan" else "Oflayn", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Parolni ko'rsatish va nusxalash / ulashish bloki
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(
-                                text = "Aktivatsiya Paroli:",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = if (isPasswordRevealed) globalCode.ifBlank { "1984" } else "••••",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LinePrimary,
-                                letterSpacing = if (isPasswordRevealed) 1.sp else 4.sp,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Ko'zcha (ko'rish/yashirish)
-                            IconButton(
-                                onClick = { isPasswordRevealed = !isPasswordRevealed },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (isPasswordRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = if (isPasswordRevealed) "Yashirish" else "Ko'rish",
-                                    tint = LinePrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // Nusxalash
-                            IconButton(
-                                onClick = {
-                                    val codeToCopy = globalCode.ifBlank { "1984" }
-                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("Global PIN", codeToCopy))
-                                    Toast.makeText(context, "Parol nusxalandi: $codeToCopy", Toast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ContentCopy,
-                                    contentDescription = "Nusxalash",
-                                    tint = LineSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-
-                            // Ulashish (Telegram, SMS, va hk)
-                            IconButton(
-                                onClick = {
-                                    val codeToShare = globalCode.ifBlank { "1984" }
-                                    try {
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(
-                                                Intent.EXTRA_TEXT,
-                                                "🔑 SMART Kassa aktivatsiya paroli: $codeToShare\n\nUshbu parolni yangi telefonda kassa ilovasini ochish uchun kiriting."
-                                            )
-                                        }
-                                        context.startActivity(Intent.createChooser(shareIntent, "Parolni ulashish"))
-                                    } catch (_: Throwable) {}
-                                },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Share,
-                                    contentDescription = "Ulashish",
-                                    tint = Color(0xFF0088CC),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Boshqa yangi telefon yoki kassirlarda ilovani o'rnatganda ushbu parolni terib kassa tizimini faollashtiradi.",
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Parolni o'zgartirish tugmasi
-                Button(
-                    onClick = { isChangePasswordDialogOpen = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = LinePrimary),
+            }
+            Text(
+                if (isPasswordRevealed) code else "••••",
+                fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                fontFamily = FontFamily.Monospace, letterSpacing = 6.sp
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { isPasswordRevealed = !isPasswordRevealed },
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    modifier = Modifier.weight(1f).height(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.LockReset,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Parolni O'zgartirish",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
+                    Icon(if (isPasswordRevealed) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isPasswordRevealed) "Yashirish" else "Ko'rsatish", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Button(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Global PIN", code))
+                        Toast.makeText(context, "Parol nusxalandi: $code", Toast.LENGTH_SHORT).show()
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = lk.hero),
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Nusxalash", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .clickable(onClickLabel = "Parolni ulashish") {
+                            try {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, "🔑 Kassa aktivatsiya paroli: $code\n\nUshbu parolni yangi telefonda kassa ilovasini ochish uchun kiriting.")
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Parolni ulashish"))
+                            } catch (_: Throwable) {}
+                        },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Default.Share, contentDescription = "Ulashish", tint = Color.White, modifier = Modifier.size(20.dp)) }
+            }
+        }
+        SettingsNote(
+            Icons.Outlined.PhoneAndroid,
+            "Yangi telefon yoki kassirga ilovani o'rnatganda shu parolni teradi — telefon do'konga faollashadi.",
+            lk.accentInk, lk.surface, lk.line
+        )
+        SettingsNote(
+            Icons.Outlined.WarningAmber,
+            "Parolni faqat ishonchli xodimga bering. O'zgartirilgan parol bulutda darhol yangilanadi va keyingi yangi telefonlarni ulashda shu kiritiladi.",
+            lk.warn, lk.warnSoft
+        )
+    }
+    SettingsPage.TELEGRAM -> {
+        // ---- Amallar (avvalgi kod, o'zgarishsiz) ----
+        fun openBot() {
+            try {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(BackupPreferences.getBotDeepLink()))
+                context.startActivity(intent)
+            } catch (_: Throwable) {
+                Toast.makeText(context, "Telegram ilovasi topilmadi", Toast.LENGTH_SHORT).show()
+            }
+        }
+        fun detectChat() {
+            scope.launch {
+                isDetectingChat = true
+                val token = BackupPreferences.getBotToken(context)
+                val result = TelegramBackupService.fetchLatestChat(token)
+                isDetectingChat = false
+
+                result.onSuccess { info ->
+                    telegramChatId = info.chatId
+                    telegramChatName = info.name
+                    BackupPreferences.setChatId(context, info.chatId)
+                    BackupPreferences.setChatName(context, info.name)
+                    BackupPreferences.setAutoBackupEnabled(context, true)
+                    isAutoBackupEnabled = true
+                    DatabaseAutoBackupWorker.schedule(context)
+
+                    // Foydalanuvchiga Telegramda xush kelibsiz xabari yuborish
+                    val welcomeMsg = """
+                        🎉 <b>SMART Kassa — Telegramga Muvaffaqiyatli Ulandi!</b>
+
+                        Assalomu alaykum, <b>${info.name}</b>!
+                        Kassa qurilmangiz (${Build.MODEL}) ushbu chatga muvaffaqiyatli bog'landi.
+
+                        ✅ Har kuni soat ${"%02d:%02d".format(backupHour, backupMinute)} da (Toshkent vaqti) kassa bazasining xavfsiz zaxira nusxasi ushbu chatga avtomatik tarzda kelib turadi.
+                    """.trimIndent()
+                    TelegramBackupService.sendTextMessage(token, info.chatId, welcomeMsg)
+
+                    Toast.makeText(context, "🎉 Muvaffaqiyatli ulandi: ${info.name}! Botga tasdiq xabari bordi.", Toast.LENGTH_LONG).show()
+                }.onFailure { err ->
+                    Toast.makeText(context, err.localizedMessage ?: "Chat topilmadi. Botga START bosing.", Toast.LENGTH_LONG).show()
                 }
             }
         }
-    }
-    SettingsPage.TELEGRAM -> SettingsSubPage("Telegram zaxira", onBack = { page = SettingsPage.HOME }) {
-        // ==================== 3. TELEGRAM ZAXIRA (AVTOMATLASHTIRILGAN 1-VARIANT) ====================
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                // Sarlavha va Holat belgisi
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF0088CC).copy(alpha = 0.12f),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = null,
-                                    tint = Color(0xFF0088CC),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Telegram Baza Zaxirasi",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "@SmartKassaBackupBot",
-                                fontSize = 11.sp,
-                                color = Color(0xFF0088CC),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    // Ulanish holati ko'rsatkichi (Badge)
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isConnected) Color(0xFF10B981).copy(alpha = 0.15f) else Color(0xFFEF4444).copy(alpha = 0.15f)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isConnected) Color(0xFF10B981) else Color(0xFFEF4444))
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = if (isConnected) "Ulangan ✅" else "Ulanmagan ⚠️",
-                                color = if (isConnected) Color(0xFF10B981) else Color(0xFFEF4444),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
+        fun onChatIdChange(it: String) {
+            val clean = it.trim()
+            telegramChatId = clean
+            BackupPreferences.setChatId(context, clean)
+            if (isAutoBackupEnabled && clean.isNotBlank()) {
+                DatabaseAutoBackupWorker.schedule(context)
+            }
+        }
+        fun pasteChatId() {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            val item = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim() ?: ""
+            if (item.isNotBlank()) {
+                telegramChatId = item
+                BackupPreferences.setChatId(context, item)
+                if (isAutoBackupEnabled) {
+                    DatabaseAutoBackupWorker.schedule(context)
                 }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // AVTOMATIK ULANISH BLOKI (2 ta oddiy qadam)
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isConnected)
-                            Color(0xFF10B981).copy(alpha = 0.08f)
-                        else
-                            Color(0xFF0088CC).copy(alpha = 0.08f)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        if (isConnected) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = LineSecondary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "Ulanish muvaffaqiyatli o'rnatilgan!",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = LineSecondary
-                                    )
-                                    val displayName = if (telegramChatName.isNotBlank()) telegramChatName else "Foydalanuvchi"
-                                    Text(
-                                        text = "Chat: $displayName (ID: $telegramChatId)",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        } else {
-                            Text(
-                                text = "🚀 Botga tezkor ulanish (2 ta qadam):",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = Color(0xFF0088CC)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "1-Qadam: Pastdagi ko'k tugmani bosing va botda 'START' ni bosing.\n2-Qadam: Ilovaga qaytib 'Ulanishni Aniqlash' tugmasini bosing — ilova Chat ID ni o'zi avtomatik topib ulaydi!",
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // 1-QADAM TUGMASI: Telegram botga o'tish
-                        Button(
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(BackupPreferences.getBotDeepLink()))
-                                    context.startActivity(intent)
-                                } catch (_: Throwable) {
-                                    Toast.makeText(context, "Telegram ilovasi topilmadi", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0088CC)),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = if (isConnected) "Telegram Botni Ochish (@SmartKassaBackupBot)" else "1. Telegram Botga O'tish (START)",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // 2-QADAM TUGMASI: Avtomatik aniqlash va tekshirish
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    isDetectingChat = true
-                                    val token = BackupPreferences.getBotToken(context)
-                                    val result = TelegramBackupService.fetchLatestChat(token)
-                                    isDetectingChat = false
-
-                                    result.onSuccess { info ->
-                                        telegramChatId = info.chatId
-                                        telegramChatName = info.name
-                                        BackupPreferences.setChatId(context, info.chatId)
-                                        BackupPreferences.setChatName(context, info.name)
-                                        BackupPreferences.setAutoBackupEnabled(context, true)
-                                        isAutoBackupEnabled = true
-                                        DatabaseAutoBackupWorker.schedule(context)
-
-                                        // Foydalanuvchiga Telegramda xush kelibsiz xabari yuborish
-                                        val welcomeMsg = """
-                                            🎉 <b>SMART Kassa — Telegramga Muvaffaqiyatli Ulandi!</b>
-                                            
-                                            Assalomu alaykum, <b>${info.name}</b>!
-                                            Kassa qurilmangiz (${Build.MODEL}) ushbu chatga muvaffaqiyatli bog'landi.
-                                            
-                                            ✅ Har kuni soat ${"%02d:%02d".format(backupHour, backupMinute)} da (Toshkent vaqti) kassa bazasining xavfsiz zaxira nusxasi ushbu chatga avtomatik tarzda kelib turadi.
-                                        """.trimIndent()
-                                        TelegramBackupService.sendTextMessage(token, info.chatId, welcomeMsg)
-
-                                        Toast.makeText(context, "🎉 Muvaffaqiyatli ulandi: ${info.name}! Botga tasdiq xabari bordi.", Toast.LENGTH_LONG).show()
-                                    }.onFailure { err ->
-                                        Toast.makeText(context, err.localizedMessage ?: "Chat topilmadi. Botga START bosing.", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            },
-                            enabled = !isDetectingChat,
-                            colors = ButtonDefaults.buttonColors(containerColor = LineSecondary),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            if (isDetectingChat) {
-                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Telegramdan tekshirilmoqda...", fontSize = 12.sp)
-                            } else {
-                                Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = if (isConnected) "Ulanishni Qayta Tekshirish" else "2. Ulanishni Tekshirish va Aniqlash",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
+                Toast.makeText(context, "Chat ID qo'yildi: $item", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "Xotirada (Clipboard) matn topilmadi", Toast.LENGTH_SHORT).show()
+            }
+        }
+        fun setAuto(checked: Boolean) {
+            if (checked && telegramChatId.isBlank()) {
+                Toast.makeText(context, "Avval yuqoridagi 1-2 qadam orqali botni ulang!", Toast.LENGTH_SHORT).show()
+                return
+            }
+            isAutoBackupEnabled = checked
+            BackupPreferences.setAutoBackupEnabled(context, checked)
+            if (checked) {
+                DatabaseAutoBackupWorker.schedule(context)
+                Toast.makeText(context, "Avtomatik zaxiralash yoqildi (%02d:%02d da) ✅".format(backupHour, backupMinute), Toast.LENGTH_SHORT).show()
+            } else {
+                DatabaseAutoBackupWorker.cancel(context)
+                Toast.makeText(context, "Avtomatik zaxiralash to'xtatildi", Toast.LENGTH_SHORT).show()
+            }
+        }
+        fun pickTime() {
+            TimePickerDialog(
+                context,
+                { _, selectedHour: Int, selectedMinute: Int ->
+                    backupHour = selectedHour
+                    backupMinute = selectedMinute
+                    BackupPreferences.setBackupTime(context, selectedHour, selectedMinute)
+                    if (isAutoBackupEnabled) {
+                        DatabaseAutoBackupWorker.schedule(context)
                     }
+                    Toast.makeText(context, "Vaqt saqlandi: %02d:%02d (Toshkent vaqti)".format(selectedHour, selectedMinute), Toast.LENGTH_SHORT).show()
+                },
+                backupHour,
+                backupMinute,
+                true
+            ).show()
+        }
+        fun backupNow() {
+            if (telegramChatId.isBlank()) {
+                Toast.makeText(context, "Avval botni ulang!", Toast.LENGTH_SHORT).show()
+                return
+            }
+            scope.launch {
+                isBackupLoading = true
+                backupLoadingText = "Baza tayyorlanmoqda va Telegramga yuklanmoqda..."
+                withContext(Dispatchers.IO) {
+                    val fileResult = DatabaseBackupExporter.backupDatabaseFile(context, appDatabase)
+                    val file = fileResult.getOrThrow()
+                    val token = BackupPreferences.getBotToken(context)
+                    val sendResult = TelegramBackupService.sendDatabaseBackup(
+                        botToken = token,
+                        chatId = telegramChatId,
+                        databaseFile = file,
+                        storeName = "SMART Kassa",
+                        extraInfo = "Joriy tovarlar: ${products.size} ta"
+                    )
+                    try { file.delete() } catch (_: Throwable) {}
+                    sendResult
+                }.onSuccess {
+                    isBackupLoading = false
+                    val now = System.currentTimeMillis()
+                    lastBackupTime = now
+                    lastBackupStatus = "Muvaffaqiyatli saqlandi ✅"
+                    val fileName = "SMART_POS_Baza_${SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date(now))}.db"
+                    lastBackupFile = fileName
+                    BackupPreferences.recordBackupSuccess(context, fileName)
+                    Toast.makeText(context, "Baza Telegramga muvaffaqiyatli yuklandi! 🎉", Toast.LENGTH_LONG).show()
+                }.onFailure { err ->
+                    isBackupLoading = false
+                    lastBackupStatus = "Xatolik: ${err.localizedMessage} ⚠️"
+                    BackupPreferences.recordBackupFailure(context, err.localizedMessage ?: "Noma'lum xatolik")
+                    Toast.makeText(context, "Xatolik: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // QO'LDA CHAT ID KIRITISH (Optional fallback)
-                OutlinedTextField(
-                    value = telegramChatId,
-                    onValueChange = {
-                        val clean = it.trim()
-                        telegramChatId = clean
-                        BackupPreferences.setChatId(context, clean)
-                        if (isAutoBackupEnabled && clean.isNotBlank()) {
-                            DatabaseAutoBackupWorker.schedule(context)
-                        }
-                    },
-                    label = { Text("Telegram Chat ID") },
-                    placeholder = { Text("Masalan: 123456789") },
-                    singleLine = true,
-                    trailingIcon = {
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val item = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim() ?: ""
-                                if (item.isNotBlank()) {
-                                    telegramChatId = item
-                                    BackupPreferences.setChatId(context, item)
-                                    if (isAutoBackupEnabled) {
-                                        DatabaseAutoBackupWorker.schedule(context)
-                                    }
-                                    Toast.makeText(context, "Chat ID qo'yildi: $item", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, "Xotirada (Clipboard) matn topilmadi", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentPaste,
-                                contentDescription = "Qo'yish",
-                                tint = Color(0xFF0088CC),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+            }
+        }
+        fun sendTest() {
+            if (telegramChatId.isBlank()) {
+                Toast.makeText(context, "Avval botni ulang!", Toast.LENGTH_SHORT).show()
+                return
+            }
+            scope.launch {
+                isBackupLoading = true
+                backupLoadingText = "Sinov xabari yuborilmoqda..."
+                val token = BackupPreferences.getBotToken(context)
+                val result = TelegramBackupService.sendTestMessage(
+                    botToken = token,
+                    chatId = telegramChatId,
+                    storeName = "SMART Kassa"
                 )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // KUNDALIK AVTO-ZAXIRA VA VAQT SOZLASH (Toshkent vaqti)
-                Card(
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Kundalik Avto-zaxira",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Internet ulanganda orqa fonda avtomatik ketadi",
-                                    fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Switch(
-                                checked = isAutoBackupEnabled,
-                                onCheckedChange = { checked ->
-                                    if (checked && telegramChatId.isBlank()) {
-                                        Toast.makeText(context, "Avval yuqoridagi 1-2 qadam orqali botni ulang!", Toast.LENGTH_SHORT).show()
-                                        return@Switch
-                                    }
-                                    isAutoBackupEnabled = checked
-                                    BackupPreferences.setAutoBackupEnabled(context, checked)
-                                    if (checked) {
-                                        DatabaseAutoBackupWorker.schedule(context)
-                                        Toast.makeText(context, "Avtomatik zaxiralash yoqildi (%02d:%02d da) ✅".format(backupHour, backupMinute), Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        DatabaseAutoBackupWorker.cancel(context)
-                                        Toast.makeText(context, "Avtomatik zaxiralash to'xtatildi", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Vaqtni tanlash qatori (Toshkent vaqti UTC+5)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(imageVector = Icons.Default.AccessTime, contentDescription = null, tint = LinePrimary, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "Zaxira vaqti (Toshkent UTC+5):",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "%02d:%02d".format(backupHour, backupMinute),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = LinePrimary
-                                    )
-                                }
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    TimePickerDialog(
-                                        context,
-                                        { _, selectedHour: Int, selectedMinute: Int ->
-                                            backupHour = selectedHour
-                                            backupMinute = selectedMinute
-                                            BackupPreferences.setBackupTime(context, selectedHour, selectedMinute)
-                                            if (isAutoBackupEnabled) {
-                                                DatabaseAutoBackupWorker.schedule(context)
-                                            }
-                                            Toast.makeText(context, "Vaqt saqlandi: %02d:%02d (Toshkent vaqti)".format(selectedHour, selectedMinute), Toast.LENGTH_SHORT).show()
-                                        },
-                                        backupHour,
-                                        backupMinute,
-                                        true
-                                    ).show()
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.height(34.dp)
-                            ) {
-                                Text("O'zgartirish", fontSize = 11.sp)
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Oxirgi zaxira ma'lumoti
-                        val lastTimeStr = if (lastBackupTime > 0) {
-                            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).apply {
-                                timeZone = TimeZone.getTimeZone("Asia/Tashkent")
-                            }.format(Date(lastBackupTime))
-                        } else {
-                            "Hali olinmagan"
-                        }
-
-                        Text(
-                            text = "🕒 Oxirgi zaxira: $lastTimeStr",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (lastBackupFile.isNotBlank()) {
-                            Text(
-                                text = "📁 Fayl: $lastBackupFile",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "Holat: $lastBackupStatus",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (lastBackupStatus.contains("Muvaffaqiyatli")) LineSecondary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                isBackupLoading = false
+                result.onSuccess { msg ->
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                }.onFailure { err ->
+                    Toast.makeText(context, "Xatolik: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+        fun shareFile() {
+            scope.launch {
+                isBackupLoading = true
+                backupLoadingText = "Baza fayli tayyorlanmoqda..."
+                withContext(Dispatchers.IO) {
+                    DatabaseBackupExporter.backupDatabaseFile(context, appDatabase)
+                }.onSuccess { file ->
+                    isBackupLoading = false
+                    DatabaseBackupExporter.shareBackupFile(
+                        context = context,
+                        file = file,
+                        mimeType = "application/octet-stream",
+                        chooserTitle = "SMART POS Baza (.db) faylini ulashish"
+                    )
+                }.onFailure { err ->
+                    isBackupLoading = false
+                    Toast.makeText(context, "Xato: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
-                Spacer(modifier = Modifier.height(14.dp))
+        // ---- Maket "24 · Telegram zaxira" ----
+        SettingsSubPage(
+            "Telegram zaxira", onBack = { page = SettingsPage.HOME },
+            bottomBar = {
+                OutlinedButton(
+                    onClick = { dbPickerLauncher.launch("*/*") },
+                    enabled = !isBackupLoading,
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.lk.strong),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.lk.ink),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.height(52.dp)
+                ) { Text("Fayldan tiklash", fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = { backupNow() },
+                    enabled = !isBackupLoading,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.lk.accent, contentColor = MaterialTheme.lk.onAccent),
+                    modifier = Modifier.weight(1f).height(52.dp)
+                ) {
+                    if (isBackupLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.lk.onAccent)
+                    else Text("Hozir zaxiralash", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        ) {
+            val lk = MaterialTheme.lk
+            SettingsNote(
+                Icons.AutoMirrored.Filled.Send,
+                "Baza nusxasi sizning Telegramingizga fayl bo'lib keladi. Telefon yo'qolsa ham ma'lumot saqlanib qoladi.",
+                lk.accentInk, lk.accentSoft
+            )
 
-                // Jarayon yuklanayotgan bo'lsa
-                if (isBackupLoading) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(
-                            color = LinePrimary,
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.5.dp
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = backupLoadingText,
-                            fontSize = 13.sp,
-                            color = LinePrimary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                } else {
-                    // ASOSIY TUGMA: Hozir Telegramga Zaxiralash
-                    Button(
-                        onClick = {
-                            if (telegramChatId.isBlank()) {
-                                Toast.makeText(context, "Avval botni ulang!", Toast.LENGTH_SHORT).show()
-                                return@Button
-                            }
-                            scope.launch {
-                                isBackupLoading = true
-                                backupLoadingText = "Baza tayyorlanmoqda va Telegramga yuklanmoqda..."
-                                withContext(Dispatchers.IO) {
-                                    val fileResult = DatabaseBackupExporter.backupDatabaseFile(context, appDatabase)
-                                    val file = fileResult.getOrThrow()
-                                    val token = BackupPreferences.getBotToken(context)
-                                    val sendResult = TelegramBackupService.sendDatabaseBackup(
-                                        botToken = token,
-                                        chatId = telegramChatId,
-                                        databaseFile = file,
-                                        storeName = "SMART Kassa",
-                                        extraInfo = "Joriy tovarlar: ${products.size} ta"
-                                    )
-                                    try { file.delete() } catch (_: Throwable) {}
-                                    sendResult
-                                }.onSuccess {
-                                    isBackupLoading = false
-                                    val now = System.currentTimeMillis()
-                                    lastBackupTime = now
-                                    lastBackupStatus = "Muvaffaqiyatli saqlandi ✅"
-                                    val fileName = "SMART_POS_Baza_${SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date(now))}.db"
-                                    lastBackupFile = fileName
-                                    BackupPreferences.recordBackupSuccess(context, fileName)
-                                    Toast.makeText(context, "Baza Telegramga muvaffaqiyatli yuklandi! 🎉", Toast.LENGTH_LONG).show()
-                                }.onFailure { err ->
-                                    isBackupLoading = false
-                                    lastBackupStatus = "Xatolik: ${err.localizedMessage} ⚠️"
-                                    BackupPreferences.recordBackupFailure(context, err.localizedMessage ?: "Noma'lum xatolik")
-                                    Toast.makeText(context, "Xatolik: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
-                                }
+            // Chat ID + Sinov xabari
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Telegram Chat ID", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = telegramChatId,
+                        onValueChange = { onChatIdChange(it) },
+                        placeholder = { Text("Masalan: 123456789", color = lk.ink3) },
+                        singleLine = true,
+                        trailingIcon = {
+                            IconButton(onClick = { pasteChatId() }) {
+                                Icon(Icons.Default.ContentPaste, contentDescription = "Qo'yish", tint = lk.accentInk, modifier = Modifier.size(20.dp))
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = LinePrimary),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Hozir Telegramga Zaxiralash", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = lk.accent, unfocusedBorderColor = lk.strong,
+                            focusedContainerColor = lk.surface, unfocusedContainerColor = lk.surface,
+                            cursorColor = lk.accent, focusedTextColor = lk.ink, unfocusedTextColor = lk.ink
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = { sendTest() },
+                        enabled = !isBackupLoading,
+                        shape = RoundedCornerShape(12.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, lk.strong),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = lk.accentInk),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.height(56.dp)
+                    ) { Text("Sinov xabari", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                }
+                Text(
+                    if (isConnected) "Ulangan · " + telegramChatName.ifBlank { "Foydalanuvchi" } else "Ulanmagan · pastdagi 2 qadam orqali ulang",
+                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = if (isConnected) lk.ok else lk.warn
+                )
+                if (isBackupLoading) Text(backupLoadingText, fontSize = 12.sp, color = lk.ink2)
+            }
+
+            SettingsGroup("Botga ulanish") {
+                SettingsRow(
+                    Icons.AutoMirrored.Filled.OpenInNew, "Telegram botni ochish",
+                    if (isConnected) "Zaxira fayllari shu botdan keladi" else "1-qadam: botda START ni bosing"
+                ) { openBot() }
+                HorizontalDivider(thickness = 1.dp, color = lk.soft)
+                SettingsRow(
+                    Icons.Default.Refresh,
+                    if (isConnected) "Ulanishni qayta tekshirish" else "Ulanishni aniqlash",
+                    if (isDetectingChat) "Telegramdan tekshirilmoqda…" else "2-qadam: ilova Chat ID ni o'zi topadi",
+                    subColor = if (isDetectingChat) lk.accentInk else lk.ink3
+                ) { if (!isDetectingChat) detectChat() }
+            }
+
+            // Har kuni avtomatik + vaqt
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp))) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Har kuni avtomatik", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
+                        Text("Internet bo'lganda yuboriladi", fontSize = 12.sp, color = lk.ink3)
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // QO'SHIMCHA TUGMALAR: Sinov | Ulashish | Tiklash
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                if (telegramChatId.isBlank()) {
-                                    Toast.makeText(context, "Avval botni ulang!", Toast.LENGTH_SHORT).show()
-                                    return@OutlinedButton
-                                }
-                                scope.launch {
-                                    isBackupLoading = true
-                                    backupLoadingText = "Sinov xabari yuborilmoqda..."
-                                    val token = BackupPreferences.getBotToken(context)
-                                    val result = TelegramBackupService.sendTestMessage(
-                                        botToken = token,
-                                        chatId = telegramChatId,
-                                        storeName = "SMART Kassa"
-                                    )
-                                    isBackupLoading = false
-                                    result.onSuccess { msg ->
-                                        Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
-                                    }.onFailure { err ->
-                                        Toast.makeText(context, "Xatolik: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Sinov Xabari", fontSize = 11.sp)
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    isBackupLoading = true
-                                    backupLoadingText = "Baza fayli tayyorlanmoqda..."
-                                    withContext(Dispatchers.IO) {
-                                        DatabaseBackupExporter.backupDatabaseFile(context, appDatabase)
-                                    }.onSuccess { file ->
-                                        isBackupLoading = false
-                                        DatabaseBackupExporter.shareBackupFile(
-                                            context = context,
-                                            file = file,
-                                            mimeType = "application/octet-stream",
-                                            chooserTitle = "SMART POS Baza (.db) faylini ulashish"
-                                        )
-                                    }.onFailure { err ->
-                                        isBackupLoading = false
-                                        Toast.makeText(context, "Xato: ${err.localizedMessage}", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Fayl Ulashish", fontSize = 11.sp)
-                        }
-
-                        OutlinedButton(
-                            onClick = { dbPickerLauncher.launch("*/*") },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Tiklash (.db)", fontSize = 11.sp)
-                        }
+                    Switch(
+                        checked = isAutoBackupEnabled, onCheckedChange = { setAuto(it) },
+                        colors = SwitchDefaults.colors(checkedTrackColor = lk.accent, checkedThumbColor = lk.onAccent)
+                    )
+                }
+                HorizontalDivider(thickness = 1.dp, color = lk.soft)
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Vaqt", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
+                        Text("Toshkent vaqti", fontSize = 12.sp, color = lk.ink3)
                     }
+                    OutlinedButton(
+                        onClick = { pickTime() },
+                        shape = RoundedCornerShape(10.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, lk.strong),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = lk.ink),
+                        modifier = Modifier.height(40.dp)
+                    ) { Text("%02d:%02d".format(backupHour, backupMinute), fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+
+            // Oxirgi zaxira
+            val lastTimeStr = if (lastBackupTime > 0) {
+                SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).apply {
+                    timeZone = TimeZone.getTimeZone("Asia/Tashkent")
+                }.format(Date(lastBackupTime))
+            } else {
+                "Hali olinmagan"
+            }
+            val okBackup = lastBackupStatus.contains("Muvaffaqiyatli")
+            val badBackup = lastBackupStatus.contains("Xato")
+            SettingsGroup("Oxirgi zaxira") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        when { okBackup -> Icons.Default.CheckCircle; badBackup -> Icons.Outlined.WarningAmber; else -> Icons.Default.AccessTime },
+                        contentDescription = null,
+                        tint = when { okBackup -> lk.ok; badBackup -> lk.bad; else -> lk.ink3 },
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(lastTimeStr, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink)
+                        if (lastBackupFile.isNotBlank()) Text(lastBackupFile, fontSize = 12.sp, color = lk.ink3)
+                        if (lastBackupStatus.isNotBlank()) Text(
+                            lastBackupStatus.replace(" ✅", "").replace(" ⚠️", ""), fontSize = 12.sp,
+                            color = when { okBackup -> lk.ok; badBackup -> lk.bad; else -> lk.ink3 }
+                        )
+                    }
+                }
+            }
+
+            SettingsGroup("Boshqa") {
+                SettingsRow(Icons.Default.Share, "Baza faylini ulashish", ".db faylni boshqa ilova orqali yuborish") {
+                    if (!isBackupLoading) shareFile()
                 }
             }
         }
@@ -1105,149 +786,47 @@ fun SettingsScreen(
         )
     }
     SettingsPage.HELP -> SettingsSubPage("Yordam", onBack = { page = SettingsPage.HOME }) {
-        // ==================== 5. BOG'LANISH VA TEXNIK YORDAM ====================
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = LinePrimary.copy(alpha = 0.12f),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.SupportAgent,
-                                contentDescription = null,
-                                tint = LinePrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Bog'lanish va Texnik Yordam",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Savol, taklif va litsenziya masalalarida",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        val lk = MaterialTheme.lk
+        SettingsNote(
+            Icons.Default.SupportAgent,
+            "Savol, taklif yoki litsenziya bo'yicha bog'laning. Qatorni bossangiz qo'ng'iroq yoki Telegram ochiladi.",
+            lk.accentInk, lk.accentSoft
+        )
+        SettingsGroup("Bog'lanish") {
+            SettingsContactRow(
+                Icons.Default.Phone, "Telefon", "+998 95 720 88 33",
+                onOpen = {
+                    try {
+                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+998957208833"))
+                        context.startActivity(intent)
+                    } catch (_: Throwable) {}
+                },
+                onCopy = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val clip = ClipData.newPlainText("Telefon", "+998957208833")
+                    clipboard.setPrimaryClip(clip)
+                    Toast.makeText(context, "Telefon nusxalandi!", Toast.LENGTH_SHORT).show()
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Telefon qatori
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = LinePrimary, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(text = "Telefon", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(text = "+998 95 720 88 33", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Row {
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("Telefon", "+998957208833")
-                                clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "Telefon nusxalandi!", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Nusxalash", tint = LinePrimary, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+998957208833"))
-                                    context.startActivity(intent)
-                                } catch (_: Throwable) {}
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Qo'ng'iroq", tint = LineSecondary, modifier = Modifier.size(16.dp))
-                        }
-                    }
+            )
+            HorizontalDivider(thickness = 1.dp, color = lk.soft)
+            SettingsContactRow(
+                Icons.AutoMirrored.Filled.Send, "Telegram", "@S18_2003",
+                onOpen = {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/S18_2003"))
+                        context.startActivity(intent)
+                    } catch (_: Throwable) {}
+                },
+                onCopy = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    val clip = ClipData.newPlainText("Telegram", "@S18_2003")
+                    clipboard.setPrimaryClip(clip)
+                    Toast.makeText(context, "Telegram nusxalandi!", Toast.LENGTH_SHORT).show()
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Telegram qatori
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = Color(0xFF0088CC), modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(text = "Telegram", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(text = "@S18_2003", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0088CC))
-                        }
-                    }
-
-                    Row {
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val clip = ClipData.newPlainText("Telegram", "@S18_2003")
-                                clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "Telegram nusxalandi!", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Nusxalash", tint = LinePrimary, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(
-                            onClick = {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/S18_2003"))
-                                    context.startActivity(intent)
-                                } catch (_: Throwable) {}
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(imageVector = Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Ochish", tint = Color(0xFF0088CC), modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                OutlinedButton(
-                    onClick = { isContactDialogOpen = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Batafsil Ma'lumot", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-            }
+            )
+        }
+        SettingsGroup("Ma'lumot") {
+            SettingsRow(Icons.Outlined.Info, "Batafsil ma'lumot", "Litsenziya va qurilma") { isContactDialogOpen = true }
         }
     }
     }
@@ -1301,7 +880,7 @@ fun SettingsScreen(
             },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD97706))
+                    Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.lk.warn)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Bazani tiklashni tasdiqlang")
                 }
@@ -1314,7 +893,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = LinePrimary),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.lk.bad, contentColor = Color.White),
                     onClick = {
                         showRestoreConfirmDialog = false
                         scope.launch {

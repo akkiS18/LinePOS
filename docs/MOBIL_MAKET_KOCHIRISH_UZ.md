@@ -43,7 +43,9 @@
 | Wi‑Fi sinxron sahifasi (23): holat kartasi, Hozir sinxronlash, Jurnal | ✅ (jurnal ilova ochiq paytdagi voqealar; "Avtomatik sinxron" tugmasi yo'q — sinxron doim jonli) | `SettingsScreen.kt`, `ui/sync/SyncParts.kt` |
 | Kompyuterga ulash (32) | ✅ faqat ko'rinish (QR, IP + kod; yangi kompyuterni avtomatik qidirish protokolda yo'q) | `ui/sync/WifiSyncDialog.kt` |
 | Qaysi tahrir saqlansin (34) | ✅ faqat ko'rinish | `ui/sync/SyncParts.kt` → `SyncConflictCard` |
-| Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
+| Telegram zaxira (24) | ✅ ("Oxirgi zaxiralar" o'rniga oxirgi bitta zaxira — tarix saqlanmaydi; bot ulash 2 qadami va .db ulashish saqlangan) | `SettingsScreen.kt` |
+| Do'kon paroli (33) | ✅ (ulashish tugmasi qo'shimcha) | `SettingsScreen.kt` |
+| Yordam | ✅ maketsiz, shu uslubda: telefon/Telegram qatorlari + nusxalash | `SettingsScreen.kt`, `SettingsParts.kt` |
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
 | Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
 | Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ Wi‑Fi orqali ikki tomonlama sinxron (`data/sync/ProductImageSync.kt`, kompyuterda `Sync/ProductImageSync.cs`, protokol: `sync/README.md`) | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |

@@ -1,5 +1,6 @@
 package uz.pos.electro.ui.settings
 
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +74,12 @@ internal fun SettingsRow(icon: ImageVector, label: String, sub: String, subColor
 }
 
 @Composable
-internal fun SettingsSubPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsSubPage(
+    title: String,
+    onBack: () -> Unit,
+    bottomBar: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val lk = MaterialTheme.lk
     Column(Modifier.fillMaxSize().background(lk.bg)) {
         Row(
@@ -87,11 +93,60 @@ internal fun SettingsSubPage(title: String, onBack: () -> Unit, content: @Compos
         }
         HorizontalDivider(thickness = 1.dp, color = lk.line)
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)
+                .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             content()
             Spacer(Modifier.height(16.dp))
         }
+        if (bottomBar != null) {
+            HorizontalDivider(thickness = 1.dp, color = lk.line)
+            Row(
+                Modifier.fillMaxWidth().background(lk.surface).padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                content = bottomBar
+            )
+        }
+    }
+}
+
+/** Rangli fonli izoh qatori (maketdagi ma'lumot va ogohlantirish bloklari). */
+@Composable
+internal fun SettingsNote(icon: ImageVector, text: String, tint: Color, bg: Color, border: Color? = null) {
+    val lk = MaterialTheme.lk
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(bg)
+            .then(if (border != null) Modifier.border(1.dp, border, RoundedCornerShape(14.dp)) else Modifier)
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Text(text, fontSize = 14.sp, lineHeight = 21.sp, color = lk.ink2, modifier = Modifier.weight(1f))
+    }
+}
+
+/** Bog'lanish qatori: bosilsa ochadi (qo'ng'iroq / Telegram), o'ngda nusxalash tugmasi. */
+@Composable
+internal fun SettingsContactRow(icon: ImageVector, label: String, value: String, onOpen: () -> Unit, onCopy: () -> Unit) {
+    val lk = MaterialTheme.lk
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = "$label: ochish", onClick = onOpen)
+            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(lk.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = lk.accentInk, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 13.sp, color = lk.ink3)
+            Text(value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+        }
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "$label: nusxalash", onClick = onCopy),
+            contentAlignment = Alignment.Center
+        ) { Icon(androidx.compose.material.icons.Icons.Outlined.ContentCopy, contentDescription = "Nusxalash", tint = lk.ink2, modifier = Modifier.size(20.dp)) }
     }
 }
