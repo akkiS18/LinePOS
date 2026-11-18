@@ -25,7 +25,7 @@
 | Kassa (Main) | ✅ | `ui/cashier/CashierLayout.kt` |
 | Narx / miqdor / chegirma (Narx) | ✅ | `ui/cashier/EditCartItemDialog.kt` |
 | Savatga chegirma, mijoz tanlash | ✅ | `ui/cashier/CashierSheets.kt` |
-| To'lov (Tolov) | ✅ (printer belgisi printer bosqichida) | `ui/cashier/CheckoutPaymentDialog.kt` |
+| To'lov (Tolov) | ✅ ("Chek chop etish" belgisi = avtomatik chop etish sozlamasi) | `ui/cashier/CheckoutPaymentDialog.kt` |
 | Kutish, Topilmadi, Brak | ✅ (brak sababi maydoni yo'q — sotuv yozuvida izoh ustuni yo'q) | `ui/cashier/CashierFlowSheets.kt` |
 | Skaner (kamera) | ⏳ | `scanner/CameraScannerDialog.kt` |
 | Ombor (ombor tanlovi, KPI, chiplar, kam qolgan + buyurtma) | ✅ | `ui/products/OmborLayout.kt` |
@@ -34,13 +34,16 @@
 | Chek printeri (22) | ✅ (Bluetooth ESC/POS, chek rasm sifatida; savdodan keyin avtomatik, nasiyada 2 nusxa, qarz to'lovi cheki) | `ui/printing/ReceiptPrinterScreen.kt`, `printing/Receipt.kt` |
 | Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
 | Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
-| Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi, to'lov cheki yo'q — bazada maydon/printer yo'q) | `ui/debt/DebtsScreen.kt` |
+| Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi yo'q — bazada maydon yo'q; to'lov cheki bor) | `ui/debt/DebtsScreen.kt` |
 | Hisobot (davr segmenti, savdo/foyda, 6 ko'rsatkich, cheklar) | ✅ | `ui/reports/ReportsScreen.kt` |
-| Chek sahifasi | ✅ (chop etish printer bosqichida) | `ReportsScreen.kt` → `ReceiptPage` |
+| Chek sahifasi | ✅ (Ulashish + chekni qayta chop etish) | `ReportsScreen.kt` → `ReceiptPage` |
 | Qaytarish so'rovi | ✅ (faqat ko'rinish; hisob va sinxron mantig'i o'zgarmagan) | `ui/reports/ReturnDialog.kt` |
 | Sana oralig'i / Eksport | ✅ (Telegramga yuborish yo'q) | `ReportsScreen.kt` → `RangeExportSheet` |
 | Sozlamalar ro'yxati (guruhlar, holat matnlari, Ko'rinish) | ✅ | `ui/settings/SettingsScreen.kt`, `SettingsParts.kt` |
-| Sinxron, Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
+| Wi‑Fi sinxron sahifasi (23): holat kartasi, Hozir sinxronlash, Jurnal | ✅ (jurnal ilova ochiq paytdagi voqealar; "Avtomatik sinxron" tugmasi yo'q — sinxron doim jonli) | `SettingsScreen.kt`, `ui/sync/SyncParts.kt` |
+| Kompyuterga ulash (32) | ✅ faqat ko'rinish (QR, IP + kod; yangi kompyuterni avtomatik qidirish protokolda yo'q) | `ui/sync/WifiSyncDialog.kt` |
+| Qaysi tahrir saqlansin (34) | ✅ faqat ko'rinish | `ui/sync/SyncParts.kt` → `SyncConflictCard` |
+| Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
 | Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
 | Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ Wi‑Fi orqali ikki tomonlama sinxron (`data/sync/ProductImageSync.kt`, kompyuterda `Sync/ProductImageSync.cs`, protokol: `sync/README.md`) | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
@@ -54,6 +57,6 @@
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
 - Admin PIN telefonda yo'q (desktopda bor).
 - Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
-- Yangi maket qismlari (2026-11-18, 36 ekran): ulash ekrani, ziddiyat oynasi restili — hali kodlanmagan.
+- Yangi maket qismlari (2026-11-18, 36 ekran): hammasi kodlandi.
 - Chek: haqiqiy printerda sinov kerak — 58/80 mm kengligi, kesish buyrug'i, logotip ko'rinishi.
 - Stiker: haqiqiy printerda sinov kerak — BITMAP qutbi (0 = qora), surish va 180° aylantirish.

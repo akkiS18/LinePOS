@@ -1,5 +1,9 @@
 package uz.pos.electro.data.sync
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -77,6 +81,32 @@ class LocalSyncManager @Inject constructor(
     val pendingCount = _pendingCount.asStateFlow()
     private val _hasConflict = MutableStateFlow(false)
     val hasConflict = _hasConflict.asStateFlow()
+
+    // ---- Sinxron sahifasi uchun kuzatuv (faqat xotirada; sinxron mantiqiga ta'sir qilmaydi) ----
+    private val _lastSyncAt = MutableStateFlow(0L)
+    /** Oxirgi muvaffaqiyatli sinxron vaqti (ms), 0 — hali yo'q. */
+    val lastSyncAt = _lastSyncAt.asStateFlow()
+    private val _journal = MutableStateFlow<List<SyncLogEntry>>(emptyList())
+    /** Oxirgi 30 ta voqea, eng yangisi birinchi. */
+    val journal = _journal.asStateFlow()
+    private fun log(text: String, kind: SyncLogKind) {
+        _journal.value = (listOf(SyncLogEntry(System.currentTimeMillis(), text, kind)) + _journal.value).take(30)
+    }
+    init {
+        syncScope.launch {
+            _liveSyncStatus.drop(1).distinctUntilChanged().collect { s ->
+                when (s) {
+                    LiveSyncStatus.CONNECTED -> log("Kompyuter bilan ulandi", SyncLogKind.OK)
+                    LiveSyncStatus.OFFLINE -> log("Aloqa uzildi, amallar navbatda", SyncLogKind.WARN)
+                    LiveSyncStatus.CONFLICT -> log("Tahrirni tanlash kerak", SyncLogKind.WARN)
+                    LiveSyncStatus.CONNECTING -> Unit
+                }
+            }
+        }
+        syncScope.launch {
+            imageSync.summary.drop(1).filterNotNull().collect { log("Rasmlar · " + it.substringBefore(" · "), SyncLogKind.OK) }
+        }
+    }
     private fun db(): SupportSQLiteDatabase = database.openHelper.writableDatabase
     private var cachedDebtInbox: DebtEnvelopeInbox? = null
     private var cachedDebtStore: String? = null
@@ -674,6 +704,7 @@ class LocalSyncManager @Inject constructor(
             throw PendingSyncConflict("Narx yoki tovar tahriri farq qiladi. Telefon yoki kompyuter tahririni tanlang; navbat saqlanadi.")
         }
         // Bounded batches, but drain all prior operations before pulling authoritative stock.
+        var sentSales = 0
         while(true) {
             currentCoroutineContext().ensureActive()
             val ops = freeze()
@@ -698,7 +729,7 @@ class LocalSyncManager @Inject constructor(
                         // An edit made locally during the request descends from our accepted edit.
                         db().execSQL("UPDATE sync_journal SET base_revision=? WHERE acked=0 AND payload IS NULL AND kind=? AND entity_guid=? AND (base_revision=? OR base_revision=-1)",arrayOf(revision,kind,guid,op.getLong("baseRevision")))
                     }
-                    if(kind == "sale" || kind == "legacy_sale") saleDao.markSalesSyncedByGuids(listOf(guid))
+                    if(kind == "sale" || kind == "legacy_sale") { saleDao.markSalesSyncedByGuids(listOf(guid)); sentSales++ }
                 }
             }
         }
@@ -718,6 +749,8 @@ class LocalSyncManager @Inject constructor(
         }
         require(reply.getString("serverId") == metadata("server_id")) { "Kompyuter bazasi almashgan; sinxron to'xtatildi." }
         applySnapshot(reply)
+        _lastSyncAt.value = System.currentTimeMillis()
+        if (sentSales > 0) log("$sentSales ta chek yuborildi", SyncLogKind.OK)
         _pendingCount.value = totalPendingCount()
         _hasConflict.value = db().query("SELECT 1 FROM sync_conflicts LIMIT 1").use { it.moveToFirst() }
         _syncMessage.value = debtCommandMessage ?: customerEditMessage ?: if(_pendingCount.value == 0) "Barcha amallar sinxronlandi." else "${_pendingCount.value} ta amal navbatda."
@@ -1127,3 +1160,6 @@ class LocalSyncManager @Inject constructor(
         )
     }
 }
+
+enum class SyncLogKind { OK, INFO, WARN }
+data class SyncLogEntry(val time: Long, val text: String, val kind: SyncLogKind)

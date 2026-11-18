@@ -1070,98 +1070,39 @@ fun SettingsScreen(
     }
     SettingsPage.SYNC -> SettingsSubPage("Wi‑Fi sinxron", onBack = { page = SettingsPage.HOME }) {
         val imageSummary by syncManager.imageSyncSummary.collectAsState()
+        val journal by syncManager.journal.collectAsState()
         val photoCount = remember(products, imageSummary) { products.count { uz.pos.electro.data.image.ProductImages.exists(it.guid) } }
-        SettingsGroup("Tovar rasmlari") {
+        val syncScope = rememberCoroutineScope()
+        var syncingNow by remember { mutableStateOf(false) }
+
+        uz.pos.electro.ui.sync.SyncConflictCard(syncManager)
+        uz.pos.electro.ui.sync.SyncStatusCard(
+            syncManager = syncManager,
+            productCount = products.size,
+            photoCount = photoCount,
+            syncing = syncingNow,
+            onSyncNow = {
+                syncingNow = true
+                syncScope.launch {
+                    val r = syncManager.syncWithDesktop()
+                    syncingNow = false
+                    Toast.makeText(context, if (r.isSuccess) "Sinxronlandi" else (r.exceptionOrNull()?.message ?: "Sinxron xatosi"), Toast.LENGTH_SHORT).show()
+                }
+            },
+            onConnect = { isWifiSyncOpen = true }
+        )
+        SettingsGroup("Ulanish") {
             SettingsRow(
-                Icons.Outlined.Image, "Rasmli tovarlar: $photoCount / ${products.size}",
-                imageSummary?.let { "Oxirgi almashinuv: $it" } ?: "Rasmlar har sinxronda kompyuter bilan almashinadi"
-            ) { }
+                Icons.Outlined.Wifi, "Kompyuterga ulash",
+                if (syncManager.getServerUrl().isNullOrBlank()) "QR kod yoki IP va kod orqali" else "QR, IP manzil, aloqani uzish"
+            ) { isWifiSyncOpen = true }
         }
-        // ==================== 4. LOKAL WI-FI SINXRONIZATSIYA ====================
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF6366F1).copy(alpha = 0.12f),
-                            modifier = Modifier.size(38.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Wifi,
-                                    contentDescription = null,
-                                    tint = Color(0xFF6366F1),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = "Lokal Wi-Fi Sinxron",
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Kassa kompyuteri bilan jonli bog'lanish",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    // Holat badge
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = when (liveSyncStatus) {
-                            LiveSyncStatus.CONNECTED -> Color(0xFF16A34A).copy(alpha = 0.15f)
-                            LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> Color(0xFFF59E0B).copy(alpha = 0.15f)
-                            LiveSyncStatus.OFFLINE -> MaterialTheme.colorScheme.surfaceVariant
-                        }
-                    ) {
-                        Text(
-                            text = when (liveSyncStatus) {
-                                LiveSyncStatus.CONNECTED -> "Jonli ✅"
-                                LiveSyncStatus.CONFLICT -> "Tahrirni tanlang ⚠️"
-                                LiveSyncStatus.CONNECTING -> "Ulanmoqda..."
-                                LiveSyncStatus.OFFLINE -> "Oflayn"
-                            },
-                            color = when (liveSyncStatus) {
-                                LiveSyncStatus.CONNECTED -> Color(0xFF16A34A)
-                                LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> Color(0xFFF59E0B)
-                                LiveSyncStatus.OFFLINE -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = { isWifiSyncOpen = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(imageVector = Icons.Default.Wifi, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Wi-Fi Sinxronni Sozlash", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                }
-            }
-        }
+        uz.pos.electro.ui.components.LkSectionTitle("Jurnal")
+        uz.pos.electro.ui.sync.SyncJournalCard(journal)
+        Text(
+            "Telefon va kompyuter bitta Wi‑Fi tarmog'ida bo'lishi kerak. Internet shart emas. Ulangan paytda sinxron har 2 soniyada o'zi ishlaydi.",
+            fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.lk.ink3
+        )
     }
     SettingsPage.HELP -> SettingsSubPage("Yordam", onBack = { page = SettingsPage.HOME }) {
         // ==================== 5. BOG'LANISH VA TEXNIK YORDAM ====================

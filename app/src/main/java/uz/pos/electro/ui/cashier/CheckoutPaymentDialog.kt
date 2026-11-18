@@ -1,5 +1,8 @@
 package uz.pos.electro.ui.cashier
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -282,6 +285,27 @@ fun CheckoutPaymentDialog(
                 }
 
                 else -> Unit
+            }
+
+            run {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val printSettings = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(ctx) }
+                val printChanges by printSettings.changes.collectAsState()
+                val auto = remember(printChanges) { printSettings.autoPrint }
+                val printerName = remember(printChanges) { printSettings.deviceName }
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                        .clickable { printSettings.setAutoPrint(!auto) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = auto, onCheckedChange = { printSettings.setAutoPrint(it) },
+                        colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = lk.accent, checkmarkColor = lk.onAccent, uncheckedColor = lk.strong)
+                    )
+                    Text("Chek chop etish", fontSize = 14.sp, color = lk.ink, modifier = Modifier.weight(1f))
+                    Text(printerName ?: "printer tanlanmagan", fontSize = 12.sp, color = if (printerName != null) lk.ink3 else lk.warn,
+                        maxLines = 1, modifier = Modifier.padding(end = 4.dp))
+                }
             }
 
             Button(

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
@@ -399,6 +400,29 @@ private fun ReceiptPage(
     val dt = remember { SimpleDateFormat("dd.MM.yyyy · HH:mm", Locale.US) }
     val subtotal = s.items.sumOf { it.priceAtSale * it.quantity }
 
+    var printerSetupOpen by remember { mutableStateOf(false) }
+    val printer = uz.pos.electro.ui.printing.rememberReceiptPrint { printerSetupOpen = true }
+    fun receiptData(): uz.pos.electro.printing.ReceiptData {
+        val rows = s.items.map {
+            uz.pos.electro.printing.ReceiptItem(it.productName.ifBlank { "Tovar #${it.productId}" }, qty(it.quantity), it.priceAtSale, it.priceAtSale * it.quantity)
+        }
+        val pays = when (sale.paymentType) {
+            PaymentType.SPLIT -> listOf("Naqd" to sale.cashAmount, "Karta" to sale.cardAmount)
+            PaymentType.RETURN, PaymentType.RETURN_REVERSAL, PaymentType.BRAK -> emptyList()
+            else -> listOf(payLabel(sale.paymentType) to sale.totalAmount)
+        } + if (sale.taxAmount >= 0.5) listOf("Karta xizmat haqi" to sale.taxAmount) else emptyList()
+        val discount = if (isReturn) 0.0 else (subtotal - sale.totalAmount).coerceAtLeast(0.0)
+        return uz.pos.electro.printing.ReceiptData(
+            number = sale.receiptNumber.take(14), time = sale.createdAt, items = rows,
+            discount = if (discount >= 1.0) discount else 0.0, total = sale.totalAmount, payments = pays,
+            title = when (sale.paymentType) {
+                PaymentType.RETURN -> "QAYTARISH"; PaymentType.RETURN_REVERSAL -> "QAYTARISH BEKOR"
+                PaymentType.BRAK -> "BRAK"; PaymentType.DEBT -> "NASIYA"; else -> "NUSXA"
+            }
+        )
+    }
+    if (printerSetupOpen) uz.pos.electro.ui.printing.ReceiptPrinterDialog(onDismiss = { printerSetupOpen = false })
+
     fun shareText(): String = buildString {
         appendLine(s.title())
         appendLine(dt.format(Date(sale.createdAt)))
@@ -493,6 +517,18 @@ private fun ReceiptPage(
                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Ulashish", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            OutlinedButton(
+                onClick = { printer.print(receiptData()) },
+                enabled = !printer.busy,
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, lk.strong),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = lk.ink),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                modifier = Modifier.size(52.dp)
+            ) {
+                if (printer.busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = lk.ink)
+                else Icon(Icons.Outlined.Print, contentDescription = "Chekni chop etish", modifier = Modifier.size(20.dp))
             }
         }
     }
