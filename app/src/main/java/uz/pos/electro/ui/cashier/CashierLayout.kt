@@ -428,6 +428,8 @@ private fun SearchResultsPanel(results: List<CashierViewModel.CashierSearchResul
                         )
                         Spacer(Modifier.width(10.dp))
                     }
+                    uz.pos.electro.ui.components.ProductThumb(r.product.guid, 44.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.product.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = lk.ink, maxLines = 2)
                         Text(

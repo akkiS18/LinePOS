@@ -29,7 +29,7 @@
 | Kutish, Topilmadi, Brak | ✅ (brak sababi maydoni yo'q — sotuv yozuvida izoh ustuni yo'q) | `ui/cashier/CashierFlowSheets.kt` |
 | Skaner (kamera) | ⏳ | `scanner/CameraScannerDialog.kt` |
 | Ombor (ombor tanlovi, KPI, chiplar, kam qolgan + buyurtma) | ✅ | `ui/products/OmborLayout.kt` |
-| Tovar formasi | ✅ (rasm va stiker yo'q — bazada maydon/printer yo'q) | `ui/products/AddEditProductDialog.kt` |
+| Tovar formasi | ✅ (rasm bor; stiker belgisi stiker bosqichida) | `ui/products/AddEditProductDialog.kt` |
 | Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
 | Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi, to'lov cheki yo'q — bazada maydon/printer yo'q) | `ui/debt/DebtsScreen.kt` |
@@ -41,6 +41,7 @@
 | Sinxron, Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
 | Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
+| Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ rasm Wi‑Fi sinxronda hali yuborilmaydi | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
 | Chek printeri, Admin PIN | ⏳ (kodda yo'q — yangi funksiya) | |
 | Faollashtirish | ⏳ | `ui/licensing/ActivationScreen.kt` |
 

@@ -150,7 +150,17 @@ fun AddEditProductDialog(
                 )
             }
 
-            Field("Nomi", name, { viewModel.onNameChanged(it); localValidationMsg = null }, capitalize = true)
+            val formGuid by viewModel.formGuid.collectAsState()
+            val pendingPhoto by viewModel.pendingPhoto.collectAsState()
+            val photoRemoved by viewModel.photoRemoved.collectAsState()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                ProductPhotoTile(
+                    guid = formGuid, pending = pendingPhoto, removed = photoRemoved,
+                    onPicked = { viewModel.pendingPhoto.value = it; viewModel.photoRemoved.value = false },
+                    onRemove = { viewModel.pendingPhoto.value = null; viewModel.photoRemoved.value = true }
+                )
+                Field("Nomi", name, { viewModel.onNameChanged(it); localValidationMsg = null }, capitalize = true, modifier = Modifier.weight(1f))
+            }
 
             // ---- Kategoriya ----
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -309,10 +319,11 @@ private fun Field(
     visual: VisualTransformation = VisualTransformation.None,
     placeholder: String? = null,
     capitalize: Boolean = false,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    modifier: Modifier = Modifier
 ) {
     val lk = MaterialTheme.lk
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (label != null) Label(label)
         OutlinedTextField(
             value = value,

@@ -269,6 +269,8 @@ internal fun OmborLayout(
                                 ) { if (on) Icon(Icons.Outlined.Check, contentDescription = null, tint = lk.onAccent, modifier = Modifier.size(16.dp)) }
                                 Spacer(Modifier.width(12.dp))
                             }
+                            uz.pos.electro.ui.components.ProductThumb(p.guid, 52.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = lk.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(

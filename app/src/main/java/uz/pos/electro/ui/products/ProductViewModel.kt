@@ -216,6 +216,12 @@ class ProductViewModel @Inject constructor(
     private val _isAddEditOpen = MutableStateFlow(false)
     val isAddEditOpen: StateFlow<Boolean> = _isAddEditOpen.asStateFlow()
 
+    // Tovar rasmi (forma ochiq turganda): saqlashgacha xotirada turadi
+    val formGuid = MutableStateFlow(java.util.UUID.randomUUID().toString())
+    val pendingPhoto = MutableStateFlow<android.graphics.Bitmap?>(null)
+    val photoRemoved = MutableStateFlow(false)
+    private fun resetPhotoState(guid: String) { formGuid.value = guid; pendingPhoto.value = null; photoRemoved.value = false }
+
     private val _editingProductId = MutableStateFlow<Long?>(null)
     val editingProductId: StateFlow<Long?> = _editingProductId.asStateFlow()
 
@@ -346,6 +352,7 @@ class ProductViewModel @Inject constructor(
             }
         }
         _editingProductId.value = null
+        resetPhotoState(java.util.UUID.randomUUID().toString())
         barcodeInput.value = scannedBarcode ?: ""
         nameInput.value = ""
         val currentCat = _currentViewCategory.value
@@ -364,6 +371,7 @@ class ProductViewModel @Inject constructor(
 
     fun openEditProductDialog(product: ProductEntity) {
         _editingProductId.value = product.id
+        resetPhotoState(product.guid)
         barcodeInput.value = product.barcode ?: ""
         nameInput.value = product.name
         categoryInput.value = if (product.category.isBlank()) "Barchasi" else product.category
@@ -380,6 +388,8 @@ class ProductViewModel @Inject constructor(
     }
 
     fun closeDialog() {
+        pendingPhoto.value = null
+        photoRemoved.value = false
         _isAddEditOpen.value = false
         _editingProductId.value = null
         _errorMessage.value = null
@@ -518,9 +528,12 @@ class ProductViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val existing = _editingProductId.value?.let { id -> allProductsState.value.firstOrNull { it.id == id } }
+                val photoGuid = existing?.guid ?: formGuid.value
+                pendingPhoto.value?.let { uz.pos.electro.data.image.ProductImages.save(photoGuid, it) }
+                if (photoRemoved.value && pendingPhoto.value == null) uz.pos.electro.data.image.ProductImages.delete(photoGuid)
                 val product = ProductEntity(
                     id = _editingProductId.value ?: 0L,
-                    guid = existing?.guid ?: java.util.UUID.randomUUID().toString(),
+                    guid = photoGuid,
                     barcode = barcode,
                     name = name,
                     category = category,
