@@ -58,6 +58,10 @@ class LocalSyncManager @Inject constructor(
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
     private val discovery = LanDesktopDiscovery(context)
+    private val imageSync = ProductImageSync(context)
+    private var imagesSupported = false
+    /** Oxirgi rasm sinxroni natijasi (Sinxron sahifasi uchun). */
+    val imageSyncSummary = imageSync.summary
     private var lastDiscoveryAt = -10_000L
     private var customerEditMessage: String? = null
     private var debtCommandMessage: String? = null
@@ -513,6 +517,7 @@ class LocalSyncManager @Inject constructor(
         val ping = request(base, "/api/ping")
         require(ping.getString("serverId") == metadata("server_id")) { "Kompyuter bazasi almashgan." }
         val capabilities = ping.optJSONArray("capabilities")
+        imagesSupported = capabilities != null && (0 until capabilities.length()).any { capabilities.getString(it) == ProductImageSync.CAPABILITY }
         val hasDebt = capabilities != null && (0 until capabilities.length()).any { capabilities.getString(it) == DebtWire.CAPABILITY }
         if (!hasDebt) return
 
@@ -716,6 +721,16 @@ class LocalSyncManager @Inject constructor(
         _pendingCount.value = totalPendingCount()
         _hasConflict.value = db().query("SELECT 1 FROM sync_conflicts LIMIT 1").use { it.moveToFirst() }
         _syncMessage.value = debtCommandMessage ?: customerEditMessage ?: if(_pendingCount.value == 0) "Barcha amallar sinxronlandi." else "${_pendingCount.value} ta amal navbatda."
+        // Rasmlar: alohida, xatosi asosiy sinxron holatini buzmaydi.
+        if (imagesSupported) {
+            try {
+                val active = db().query("SELECT guid FROM products WHERE is_deleted=0").use { c ->
+                    HashSet<String>().apply { while (c.moveToNext()) add(c.getString(0)) }
+                }
+                imageSync.run(metadata("server_id") ?: "", active) { path, body -> request(base, path, body) }
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { Log.w("WifiSyncV2", "Rasm sinxroni: ${e.message}") }
+        }
     } }
     private suspend fun applySnapshot(root: JSONObject) = database.withTransaction {
         val sql = db()

@@ -43,14 +43,18 @@ object ProductImages {
     /** Rasm fayli oxirgi o'zgargan vaqti (ms) — sinxronda "kimniki yangi" uchun. */
     fun modifiedAt(guid: String): Long = file(guid).takeIf { it.isFile }?.lastModified() ?: 0L
 
+    private val hashCache = java.util.concurrent.ConcurrentHashMap<String, Triple<Long, Long, String>>()
+
     fun sha256(guid: String): String? {
         val f = file(guid).takeIf { it.isFile } ?: return null
+        val (len, mod) = f.length() to f.lastModified()
+        hashCache[guid]?.let { (l, m, h) -> if (l == len && m == mod) return h }
         val md = MessageDigest.getInstance("SHA-256")
         f.inputStream().use { s ->
             val buf = ByteArray(8192)
             while (true) { val n = s.read(buf); if (n < 0) break; md.update(buf, 0, n) }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return md.digest().joinToString("") { "%02x".format(it) }.also { hashCache[guid] = Triple(len, mod, it) }
     }
 
     fun guids(): List<String> = dir.listFiles { f -> f.extension == "jpg" }?.map { it.nameWithoutExtension } ?: emptyList()
@@ -81,6 +85,7 @@ object ProductImages {
     }
 
     private fun changed(guid: String) {
+        hashCache.remove(guid)
         cache.snapshot().keys.filter { it.startsWith("$guid|") }.forEach { cache.remove(it) }
         _version.value = _version.value + 1
     }

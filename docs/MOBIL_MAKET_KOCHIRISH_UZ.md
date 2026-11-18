@@ -41,7 +41,7 @@
 | Sinxron, Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
 | Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
-| Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ rasm Wi‑Fi sinxronda hali yuborilmaydi | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
+| Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ Wi‑Fi orqali ikki tomonlama sinxron (`data/sync/ProductImageSync.kt`, kompyuterda `Sync/ProductImageSync.cs`, protokol: `sync/README.md`) | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
 | Chek printeri, Admin PIN | ⏳ (kodda yo'q — yangi funksiya) | |
 | Faollashtirish | ⏳ | `ui/licensing/ActivationScreen.kt` |
 
@@ -52,4 +52,4 @@
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
 - Admin PIN telefonda yo'q (desktopda bor).
 - Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
-- Yangi maket qismlari (2026-11-18, 36 ekran): tovar rasmi + Wi‑Fi sinxron, stiker chop etish + stiker printeri, ulash ekrani, ziddiyat oynasi restili — hali kodlanmagan.
+- Yangi maket qismlari (2026-11-18, 36 ekran): stiker chop etish + stiker printeri, ulash ekrani, ziddiyat oynasi restili — hali kodlanmagan.

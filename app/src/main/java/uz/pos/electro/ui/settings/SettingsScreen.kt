@@ -101,6 +101,7 @@ import uz.pos.electro.ui.theme.LinePrimary
 import uz.pos.electro.ui.theme.lk
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.AttachMoney
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -1047,6 +1048,14 @@ fun SettingsScreen(
         }
     }
     SettingsPage.SYNC -> SettingsSubPage("Wi‑Fi sinxron", onBack = { page = SettingsPage.HOME }) {
+        val imageSummary by syncManager.imageSyncSummary.collectAsState()
+        val photoCount = remember(products, imageSummary) { products.count { uz.pos.electro.data.image.ProductImages.exists(it.guid) } }
+        SettingsGroup("Tovar rasmlari") {
+            SettingsRow(
+                Icons.Outlined.Image, "Rasmli tovarlar: $photoCount / ${products.size}",
+                imageSummary?.let { "Oxirgi almashinuv: $it" } ?: "Rasmlar har sinxronda kompyuter bilan almashinadi"
+            ) { }
+        }
         // ==================== 4. LOKAL WI-FI SINXRONIZATSIYA ====================
         Card(
             shape = RoundedCornerShape(20.dp),
