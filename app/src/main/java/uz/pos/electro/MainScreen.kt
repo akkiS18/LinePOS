@@ -255,7 +255,6 @@ private fun LkTopBar(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink)
-                Text("Line kassa", fontSize = 12.sp, color = lk.ink3)
             }
             val (tint, label) = when (syncStatus) {
                 LiveSyncStatus.CONNECTED -> lk.ok to "Wi-Fi sinxron: ulangan"

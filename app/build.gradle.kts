@@ -42,7 +42,7 @@ android {
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
-        manifestPlaceholders["appLabel"] = "SMART kassa"
+        manifestPlaceholders["appLabel"] = " "
     }
 
     lint {
@@ -54,11 +54,11 @@ android {
         debug {
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
-            manifestPlaceholders["appLabel"] = "SMART kassa (Test)"
+            manifestPlaceholders["appLabel"] = " "
         }
         release {
             applicationIdSuffix = ".test"
-            manifestPlaceholders["appLabel"] = "SMART kassa"
+            manifestPlaceholders["appLabel"] = " "
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
