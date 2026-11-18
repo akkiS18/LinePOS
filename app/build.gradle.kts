@@ -147,6 +147,8 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.google.mlkit.barcode.scanning)
+    // Chekdagi QR (Telegram havola): chop etish va ko'rinish uchun
+    implementation("com.google.zxing:core:3.5.3")
     implementation(libs.accompanist.permissions)
 
     // Firebase (Remote Licensing & Realtime Fleet Management)

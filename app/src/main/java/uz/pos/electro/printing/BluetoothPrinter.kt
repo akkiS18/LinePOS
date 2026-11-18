@@ -15,8 +15,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 
-/** Klassik Bluetooth (SPP) orqali stiker printeriga baytlarni yuborish. Har chop etishda ulanib, so'ng uziladi. */
-object BluetoothLabelPrinter {
+/** Klassik Bluetooth (SPP) orqali chek va stiker printerlariga baytlarni yuborish. Har chop etishda ulanib, so'ng uziladi. */
+object BluetoothPrinter {
     private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val lock = Mutex()
 

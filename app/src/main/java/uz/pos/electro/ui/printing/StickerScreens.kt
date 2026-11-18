@@ -74,7 +74,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import uz.pos.electro.printing.BluetoothLabelPrinter
+import uz.pos.electro.printing.BluetoothPrinter
 import uz.pos.electro.printing.LabelContent
 import uz.pos.electro.printing.LabelPrinterSettings
 import uz.pos.electro.printing.LabelRenderer
@@ -198,21 +198,9 @@ fun LabelPrinterDialog(onDismiss: () -> Unit) {
     val settings = remember { LabelPrinterSettings.get(context) }
     val changes by settings.changes.collectAsState()
     val size = remember(changes) { LabelSize.of(settings.sizeId) }
-    var refresh by remember { mutableIntStateOf(0) }
-    val permissionGranted = remember(refresh) { BluetoothLabelPrinter.hasPermission(context) }
-    val enabled = remember(refresh) { BluetoothLabelPrinter.isEnabled(context) }
-    val devices = remember(refresh, permissionGranted) { BluetoothLabelPrinter.pairedDevices(context) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val receiptSettings = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(context) }
     val printer = rememberLabelPrint { }
     val scope = rememberCoroutineScope()
-
-    // Telefon sozlamalarida juftlab qaytganda ro'yxat yangilansin.
-    val owner = LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) refresh++ }
-        owner.lifecycle.addObserver(obs)
-        onDispose { owner.lifecycle.removeObserver(obs) }
-    }
 
     FullScreen(onDismiss) {
         Header("Stiker printeri", null, onDismiss) { }
@@ -220,61 +208,11 @@ fun LabelPrinterDialog(onDismiss: () -> Unit) {
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Card {
-                when {
-                    !permissionGranted -> Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Printerni topish uchun \"Yaqin qurilmalar\" (Bluetooth) ruxsati kerak.", fontSize = 14.sp, color = lk.ink2)
-                        Button(
-                            onClick = { BluetoothLabelPrinter.requiredPermission?.let { permission.launch(it) } },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
-                        ) { Text("Ruxsat berish", fontWeight = FontWeight.Bold) }
-                    }
-                    else -> {
-                        if (!enabled) Text("Bluetooth o'chiq. Yoqing va printerni telefon bilan juftlang.",
-                            fontSize = 14.sp, color = lk.warn, modifier = Modifier.padding(14.dp))
-                        if (devices.isEmpty() && enabled) Text("Juftlangan qurilma yo'q. Printerni yoqib, pastdagi tugma orqali juftlang (PIN odatda 0000 yoki 1234).",
-                            fontSize = 14.sp, color = lk.ink2, modifier = Modifier.padding(14.dp))
-                        devices.forEach { d ->
-                            val on = d.address == settings.address
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 14.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) lk.okSoft else lk.soft),
-                                    contentAlignment = Alignment.Center
-                                ) { Icon(Icons.Outlined.Bluetooth, null, tint = if (on) lk.ok else lk.ink2, modifier = Modifier.size(18.dp)) }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(d.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = lk.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(if (on) "Tanlangan · stiker printeri" else d.address, fontSize = 12.sp,
-                                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) lk.ok else lk.ink3)
-                                }
-                                if (on) OutlinedButton(
-                                    onClick = { settings.setDevice(null, null) }, shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(1.dp, lk.strong), colors = ButtonDefaults.outlinedButtonColors(contentColor = lk.ink2),
-                                    contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.height(36.dp)
-                                ) { Text("Uzish", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                                else Button(
-                                    onClick = { settings.setDevice(d.address, d.name) }, shape = RoundedCornerShape(10.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = lk.accent, contentColor = lk.onAccent),
-                                    contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.height(36.dp)
-                                ) { Text("Tanlash", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
-                            }
-                            HorizontalDivider(thickness = 1.dp, color = lk.soft)
-                        }
-                    }
-                }
-                Text(
-                    "Yangi printerni juftlash…", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = lk.accentInk,
-                    modifier = Modifier.fillMaxWidth().clickable {
-                        try { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } catch (_: Exception) { }
-                    }.padding(vertical = 14.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
+            PrinterDevicesCard(
+                selected = settings.address, role = "stiker printeri",
+                busyAddress = receiptSettings.address, busyText = "Chek printeri sifatida band",
+                onSelect = { d -> settings.setDevice(d?.address, d?.name) }
+            )
             Text("Chek printeri alohida sozlanadi. Stiker printeri TSPL tilini tushunishi kerak (Xprinter XP-365B, XP-P323B va shunga o'xshash).",
                 fontSize = 12.sp, lineHeight = 17.sp, color = lk.ink3)
 
@@ -298,7 +236,7 @@ fun LabelPrinterDialog(onDismiss: () -> Unit) {
                             val addr = settings.address
                             if (addr == null) Toast.makeText(context, "Avval printerni tanlang", Toast.LENGTH_SHORT).show()
                             else scope.launch {
-                                val r = BluetoothLabelPrinter.send(context, addr, Tspl.GAP_DETECT)
+                                val r = BluetoothPrinter.send(context, addr, Tspl.GAP_DETECT)
                                 Toast.makeText(context, if (r.isSuccess) "Printer oraliqni o'lchadi" else r.exceptionOrNull()?.message, Toast.LENGTH_SHORT).show()
                             }
                         },
@@ -367,7 +305,7 @@ private fun rememberLabelPrint(onNoPrinter: () -> Unit): LabelPrintState {
         state.busy = true
         scope.launch {
             val bytes = withContext(Dispatchers.Default) { LabelRenderer.tspl(size, content, settings, copies) }
-            val result = BluetoothLabelPrinter.send(context, addr, bytes)
+            val result = BluetoothPrinter.send(context, addr, bytes)
             state.busy = false
             Toast.makeText(
                 context,
@@ -386,9 +324,9 @@ private fun rememberLabelPrint(onNoPrinter: () -> Unit): LabelPrintState {
     state = remember {
         LabelPrintState { size, content, copies ->
             if (settings.address == null) onNoPrinter()
-            else if (!BluetoothLabelPrinter.hasPermission(context)) {
+            else if (!BluetoothPrinter.hasPermission(context)) {
                 pending = Triple(size, content, copies)
-                BluetoothLabelPrinter.requiredPermission?.let { permission.launch(it) }
+                BluetoothPrinter.requiredPermission?.let { permission.launch(it) }
             } else run(size, content, copies)
         }
     }
@@ -416,7 +354,7 @@ private fun LabelPreview(size: LabelSize, content: LabelContent, settings: Label
 }
 
 @Composable
-private fun FullScreen(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun FullScreen(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val lk = MaterialTheme.lk
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(lk.bg).statusBarsPadding().navigationBarsPadding(), content = content)
@@ -424,7 +362,7 @@ private fun FullScreen(onDismiss: () -> Unit, content: @Composable ColumnScope.(
 }
 
 @Composable
-private fun Header(title: String, sub: String?, onBack: () -> Unit, trailing: @Composable () -> Unit) {
+internal fun Header(title: String, sub: String?, onBack: () -> Unit, trailing: @Composable () -> Unit) {
     val lk = MaterialTheme.lk
     Row(
         Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
@@ -460,7 +398,7 @@ private fun PrinterPill(settings: LabelPrinterSettings, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomBar(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun BottomBar(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     val lk = MaterialTheme.lk
     HorizontalDivider(thickness = 1.dp, color = lk.line)
     Row(
@@ -470,7 +408,7 @@ private fun BottomBar(content: @Composable androidx.compose.foundation.layout.Ro
 }
 
 @Composable
-private fun Card(content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(content: @Composable ColumnScope.() -> Unit) {
     val lk = MaterialTheme.lk
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(lk.surface).border(1.dp, lk.line, RoundedCornerShape(16.dp)),
@@ -479,7 +417,7 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Caption(text: String) = Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.lk.ink2)
+internal fun Caption(text: String) = Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.lk.ink2)
 
 @Composable
 private fun Chip(label: String, on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {

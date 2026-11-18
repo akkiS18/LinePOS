@@ -119,6 +119,13 @@ fun DebtsScreen(
     LaunchedEffect(Unit) {
         viewModel.toastEvent.collectLatest { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
+    val receiptSettings = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(context) }
+    val receiptPrinter = uz.pos.electro.ui.printing.rememberReceiptPrint {
+        Toast.makeText(context, "Chek printeri tanlanmagan: Sozlamalar › Printerlar", Toast.LENGTH_LONG).show()
+    }
+    LaunchedEffect(Unit) {
+        viewModel.paymentReceipt.collect { r -> if (receiptSettings.printDebtPayment) receiptPrinter.print(r) }
+    }
     BackHandler(enabled = isCustomerFormOpen) { viewModel.closeCustomerDialog() }
     BackHandler(enabled = !isCustomerFormOpen && selectedCustomer != null) { viewModel.selectCustomer(null) }
 
@@ -740,6 +747,22 @@ private fun PaymentSheet(
             }
             if (!over && preview != null && preview.lines.size > 1) {
                 Text("${preview.lines.size} ta chekka taqsimlanadi (eskisidan boshlab)", fontSize = 13.sp, color = lk.ink3)
+            }
+
+            val context = LocalContext.current
+            val receiptSettings = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(context) }
+            val receiptChanges by receiptSettings.changes.collectAsState()
+            val printPayment = remember(receiptChanges) { receiptSettings.printDebtPayment }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                    .clickable { receiptSettings.setPrintDebtPayment(!printPayment) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.Checkbox(
+                    checked = printPayment, onCheckedChange = { receiptSettings.setPrintDebtPayment(it) },
+                    colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = lk.accent, checkmarkColor = lk.onAccent, uncheckedColor = lk.strong)
+                )
+                Text("To'lov chekini chop etish", fontSize = 14.sp, color = lk.ink)
             }
 
             Button(

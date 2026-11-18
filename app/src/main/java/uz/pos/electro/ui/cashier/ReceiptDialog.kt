@@ -13,6 +13,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import uz.pos.electro.ui.printing.toReceipt
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +55,17 @@ fun ReceiptDialog(
 ) {
     val numberFormat = remember { NumberFormat.getNumberInstance(Locale.US) }
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val printSettings = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(context) }
+    var printerSetupOpen by remember { mutableStateOf(false) }
+    val printer = uz.pos.electro.ui.printing.rememberReceiptPrint { printerSetupOpen = true }
+    val copies = if (state.paymentType == uz.pos.electro.data.model.PaymentType.DEBT && printSettings.twoCopiesDebt) 2 else 1
+    val shopTitle = remember { printSettings.header.lines().firstOrNull { it.isNotBlank() }?.trim() }
+
+    // "Har savdodan keyin avtomatik chop etish" — printer tanlangan bo'lsa, bir marta.
+    LaunchedEffect(state.receiptNumber) {
+        if (printSettings.autoPrint && printSettings.address != null) printer.print(state.toReceipt(), copies)
+    }
 
     Dialog(onDismissRequest = onDismissRequest) {
         Card(
@@ -69,8 +90,8 @@ fun ReceiptDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
-                    text = "ELEKTRO POS",
+                if (shopTitle != null) Text(
+                    text = shopTitle,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace
@@ -185,14 +206,33 @@ fun ReceiptDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                Button(
-                    onClick = onDismissRequest,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Yangi Savdo")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { printer.print(state.toReceipt(), copies) },
+                        enabled = !printer.busy,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (printer.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else {
+                            Icon(Icons.Outlined.Print, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Chek")
+                        }
+                    }
+                    Button(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.weight(1.4f).height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Yangi Savdo")
+                    }
                 }
             }
         }
+    }
+
+    if (printerSetupOpen) {
+        uz.pos.electro.ui.printing.ReceiptPrinterDialog(onDismiss = { printerSetupOpen = false })
     }
 }

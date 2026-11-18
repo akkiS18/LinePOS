@@ -561,7 +561,10 @@ data class CashierSearchResult(
                     items = items,
                     totalAmount = total,
                     paymentType = paymentType,
-                    timestamp = System.currentTimeMillis()
+                    timestamp = System.currentTimeMillis(),
+                    cashAmount = cashAmount,
+                    cardAmount = cardAmount,
+                    taxAmount = taxAmount
                 )
 
                 _isCheckoutDialogVisible.value = false
@@ -623,7 +626,10 @@ data class CashierSearchResult(
                     items = items,
                     totalAmount = totalAmount,
                     paymentType = PaymentType.DEBT,
-                    timestamp = snapshot.occurredAt
+                    timestamp = snapshot.occurredAt,
+                    cashAmount = cashAdvance,
+                    cardAmount = cardAdvance,
+                    customerName = _selectedDebtCustomer.value?.name
                 )
 
                 _isCheckoutDialogVisible.value = false
@@ -682,5 +688,10 @@ data class CompletedSaleState(
     val items: List<CartItemModel>,
     val totalAmount: Double,
     val paymentType: PaymentType = PaymentType.CASH,
-    val timestamp: Long
+    val timestamp: Long,
+    /** Chek uchun: naqd/karta qismi, karta xizmat haqi, nasiya mijozi. */
+    val cashAmount: Double = 0.0,
+    val cardAmount: Double = 0.0,
+    val taxAmount: Double = 0.0,
+    val customerName: String? = null
 )

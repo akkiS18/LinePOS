@@ -128,6 +128,9 @@ fun SettingsScreen(
     var isTaxDialogOpen by remember { mutableStateOf(false) }
     var isUsdSheetOpen by remember { mutableStateOf(false) }
     var isLabelPrinterOpen by remember { mutableStateOf(false) }
+    var isReceiptPrinterOpen by remember { mutableStateOf(false) }
+    val receiptPrinter = remember { uz.pos.electro.printing.ReceiptPrinterSettings.get(context) }
+    val receiptPrinterChanges by receiptPrinter.changes.collectAsState()
     val labelPrinter = remember { uz.pos.electro.printing.LabelPrinterSettings.get(context) }
     val labelPrinterChanges by labelPrinter.changes.collectAsState()
     val usdRateShown = remember(isUsdSheetOpen) { uz.pos.electro.data.repository.CurrencyRepository(context.applicationContext).getCachedUsdRate() }
@@ -266,6 +269,12 @@ fun SettingsScreen(
             ) { isTaxDialogOpen = true }
         }
         SettingsGroup("Printerlar") {
+            val receiptName = remember(receiptPrinterChanges) { receiptPrinter.deviceName }
+            SettingsRow(
+                Icons.Outlined.Print, "Chek printeri",
+                (receiptName ?: "Tanlanmagan") + " · " + receiptPrinter.paperMm + " mm",
+                subColor = if (receiptName != null) MaterialTheme.lk.ok else MaterialTheme.lk.warn
+            ) { isReceiptPrinterOpen = true }
             val labelName = remember(labelPrinterChanges) { labelPrinter.deviceName }
             SettingsRow(
                 Icons.Outlined.Print, "Stiker printeri",
@@ -1317,6 +1326,9 @@ fun SettingsScreen(
         DollarKursiSheet(onDismiss = { isUsdSheetOpen = false })
     }
 
+    if (isReceiptPrinterOpen) {
+        uz.pos.electro.ui.printing.ReceiptPrinterDialog(onDismiss = { isReceiptPrinterOpen = false })
+    }
     if (isLabelPrinterOpen) {
         uz.pos.electro.ui.printing.LabelPrinterDialog(onDismiss = { isLabelPrinterOpen = false })
     }

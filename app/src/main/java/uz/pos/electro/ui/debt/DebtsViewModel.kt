@@ -291,6 +291,9 @@ class DebtsViewModel @Inject constructor(
         }
     }
 
+    /** Saqlangan to'lov cheki — ekran chek printeriga yuboradi (belgi yoqilgan bo'lsa). */
+    val paymentReceipt = kotlinx.coroutines.flow.MutableSharedFlow<uz.pos.electro.printing.ReceiptData>(extraBufferCapacity = 1)
+
     fun submitPayment() {
         if(!_isPaymentDialogOpen.value || _isSubmittingPayment.value) return
         val cust = _selectedCustomer.value ?: return
@@ -331,6 +334,25 @@ class DebtsViewModel @Inject constructor(
                     cashMinor = cashMinor,
                     cardMinor = cardMinor,
                     targetAccountGuid = targetAccountGuid
+                )
+                val targetReceipt = _paymentTargetAccount.value?.receiptNumber
+                val remainingMinor = (cust.balanceMinor - totalPaymentMinor).coerceAtLeast(0L) // mijozning umumiy qolgan qarzi
+                paymentReceipt.tryEmit(
+                    uz.pos.electro.printing.ReceiptData(
+                        number = null, time = System.currentTimeMillis(), items = emptyList(), discount = 0.0,
+                        total = totalPaymentMinor / 100.0,
+                        payments = buildList {
+                            if (cashMinor > 0) add("Naqd" to cashMinor / 100.0)
+                            if (cardMinor > 0) add("Karta" to cardMinor / 100.0)
+                            add("Qolgan qarz" to remainingMinor / 100.0)
+                        },
+                        title = "QARZ TO'LOVI",
+                        notes = buildList {
+                            add("Mijoz" to cust.name)
+                            if (!targetReceipt.isNullOrBlank()) add("Nasiya cheki" to targetReceipt.take(14))
+                        },
+                        totalLabel = "TO'LANDI"
+                    )
                 )
                 closePaymentDialog()
                 debtService.recoverPaymentAttempt(cust.guid)

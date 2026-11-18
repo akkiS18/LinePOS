@@ -31,6 +31,7 @@
 | Ombor (ombor tanlovi, KPI, chiplar, kam qolgan + buyurtma) | ✅ | `ui/products/OmborLayout.kt` |
 | Tovar formasi | ✅ (rasm, "Saqlagach stiker chop etish", tahrirda Stiker tugmasi) | `ui/products/AddEditProductDialog.kt` |
 | Stiker chop etish + Stiker printeri | ✅ (Bluetooth TSPL, 203 dpi rasm; desktop joylashuvi) | `ui/printing/StickerScreens.kt`, `printing/` |
+| Chek printeri (22) | ✅ (Bluetooth ESC/POS, chek rasm sifatida; savdodan keyin avtomatik, nasiyada 2 nusxa, qarz to'lovi cheki) | `ui/printing/ReceiptPrinterScreen.kt`, `printing/Receipt.kt` |
 | Kirim | ✅ (tannarx/narxni kirimda yangilash yo'q) | `OmborLayout.kt` → `KirimSheet` |
 | Ko'chirish (bir nechta tovar) | ✅ | `ui/products/TransferSheet.kt` |
 | Qarzlar, Mijoz, Mijoz formasi, To'lov qabul | ✅ (qarz chegarasi, odatiy muddat, to'lov izohi, to'lov cheki yo'q — bazada maydon/printer yo'q) | `ui/debt/DebtsScreen.kt` |
@@ -53,5 +54,6 @@
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
 - Admin PIN telefonda yo'q (desktopda bor).
 - Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
-- Yangi maket qismlari (2026-11-18, 36 ekran): ulash ekrani, ziddiyat oynasi restili, chek printeri (ESC/POS) — hali kodlanmagan.
+- Yangi maket qismlari (2026-11-18, 36 ekran): ulash ekrani, ziddiyat oynasi restili — hali kodlanmagan.
+- Chek: haqiqiy printerda sinov kerak — 58/80 mm kengligi, kesish buyrug'i, logotip ko'rinishi.
 - Stiker: haqiqiy printerda sinov kerak — BITMAP qutbi (0 = qora), surish va 180° aylantirish.
