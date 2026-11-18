@@ -100,6 +100,7 @@ import uz.pos.electro.ui.sync.WifiSyncDialog
 import uz.pos.electro.ui.theme.LinePrimary
 import uz.pos.electro.ui.theme.lk
 import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.SupportAgent
@@ -123,6 +124,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     var isTaxDialogOpen by remember { mutableStateOf(false) }
+    var isUsdSheetOpen by remember { mutableStateOf(false) }
+    val usdRateShown = remember(isUsdSheetOpen) { uz.pos.electro.data.repository.CurrencyRepository(context.applicationContext).getCachedUsdRate() }
     var isContactDialogOpen by remember { mutableStateOf(false) }
     var isWifiSyncOpen by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf(SettingsPage.HOME) }
@@ -248,6 +251,10 @@ fun SettingsScreen(
             else -> "Ulangan · avtomatik o'chiq"
         }
         SettingsGroup("Do'kon") {
+            SettingsRow(
+                Icons.Outlined.AttachMoney, "Dollar kursi",
+                "1$ = " + String.format(java.util.Locale.US, "%,.0f", usdRateShown).replace(',', ' ')
+            ) { isUsdSheetOpen = true }
             SettingsRow(
                 Icons.Outlined.CreditCard, "Karta xizmat haqi",
                 (if (currentTaxRate % 1.0 == 0.0) currentTaxRate.toLong().toString() else currentTaxRate.toString()) + "%"
@@ -1276,13 +1283,17 @@ fun SettingsScreen(
 
     // Karta solig'i foizini tahrirlash dialogi
     if (isTaxDialogOpen) {
-        CardTaxDialog(
+        CardFeeSheet(
             taxSettingsRepository = taxSettingsRepository,
-            onDismissRequest = {
+            onDismiss = {
                 isTaxDialogOpen = false
                 currentTaxRate = taxSettingsRepository.getCardTaxRate()
             }
         )
+    }
+
+    if (isUsdSheetOpen) {
+        DollarKursiSheet(onDismiss = { isUsdSheetOpen = false })
     }
 
     // Bog'lanish dialogi

@@ -39,6 +39,8 @@
 | Sana oralig'i / Eksport | ✅ (Telegramga yuborish yo'q) | `ReportsScreen.kt` → `RangeExportSheet` |
 | Sozlamalar ro'yxati (guruhlar, holat matnlari, Ko'rinish) | ✅ | `ui/settings/SettingsScreen.kt`, `SettingsParts.kt` |
 | Sinxron, Telegram, Do'kon paroli, Yordam — ichki sahifalar | 🟡 sahifaga ajratildi, ichidagi kartalar hali eski uslubda | `SettingsScreen.kt` |
+| Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
+| Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
 | Chek printeri, Admin PIN | ⏳ (kodda yo'q — yangi funksiya) | |
 | Faollashtirish | ⏳ | `ui/licensing/ActivationScreen.kt` |
 
@@ -49,4 +51,4 @@
 - Chek printeri (Bluetooth ESC/POS) hali kodda yo'q — maketdagi Printer ekrani bilan birga qilinadi.
 - Admin PIN telefonda yo'q (desktopda bor).
 - Tovarni o'chirish: ro'yxatda uzoq bosish yoki tovar formasidagi savat belgisi.
-- Ilova nomi (launcher yorlig'i) o'zgartirilmadi: egasi "Line kassa" yoki "Elektromarket"ni tanlashi kerak.
+- Yangi maket qismlari (2026-11-18, 36 ekran): tovar rasmi + Wi‑Fi sinxron, stiker chop etish + stiker printeri, ulash ekrani, ziddiyat oynasi restili — hali kodlanmagan.
