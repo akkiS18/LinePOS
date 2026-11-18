@@ -209,6 +209,12 @@ fun MainScreen(
             }
         }
 
+        // Tovar saqlangach stiker chop etish ("Saqlagach stiker chop etish" belgisi)
+        val stickerRequest by productViewModel.stickerRequest.collectAsState()
+        stickerRequest?.let { req ->
+            uz.pos.electro.ui.printing.StickerPrintDialog(req, onDismiss = { productViewModel.stickerRequest.value = null })
+        }
+
         // Wi-Fi Lokal Sinxronizatsiya Dialogi (Navbar pill orqali ochilganda)
         if (isWifiSyncOpen) {
             uz.pos.electro.ui.sync.WifiSyncDialog(

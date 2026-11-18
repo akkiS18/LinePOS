@@ -104,6 +104,7 @@ import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.SupportAgent
 import androidx.compose.material.icons.automirrored.outlined.Send
 import uz.pos.electro.ui.theme.LineSecondary
@@ -126,6 +127,9 @@ fun SettingsScreen(
 
     var isTaxDialogOpen by remember { mutableStateOf(false) }
     var isUsdSheetOpen by remember { mutableStateOf(false) }
+    var isLabelPrinterOpen by remember { mutableStateOf(false) }
+    val labelPrinter = remember { uz.pos.electro.printing.LabelPrinterSettings.get(context) }
+    val labelPrinterChanges by labelPrinter.changes.collectAsState()
     val usdRateShown = remember(isUsdSheetOpen) { uz.pos.electro.data.repository.CurrencyRepository(context.applicationContext).getCachedUsdRate() }
     var isContactDialogOpen by remember { mutableStateOf(false) }
     var isWifiSyncOpen by remember { mutableStateOf(false) }
@@ -260,6 +264,14 @@ fun SettingsScreen(
                 Icons.Outlined.CreditCard, "Karta xizmat haqi",
                 (if (currentTaxRate % 1.0 == 0.0) currentTaxRate.toLong().toString() else currentTaxRate.toString()) + "%"
             ) { isTaxDialogOpen = true }
+        }
+        SettingsGroup("Printerlar") {
+            val labelName = remember(labelPrinterChanges) { labelPrinter.deviceName }
+            SettingsRow(
+                Icons.Outlined.Print, "Stiker printeri",
+                (labelName ?: "Tanlanmagan") + " · " + uz.pos.electro.printing.LabelSize.of(labelPrinter.sizeId).title,
+                subColor = if (labelName != null) MaterialTheme.lk.ok else MaterialTheme.lk.warn
+            ) { isLabelPrinterOpen = true }
         }
         SettingsGroup("Ma'lumotlar") {
             SettingsRow(
@@ -1303,6 +1315,10 @@ fun SettingsScreen(
 
     if (isUsdSheetOpen) {
         DollarKursiSheet(onDismiss = { isUsdSheetOpen = false })
+    }
+
+    if (isLabelPrinterOpen) {
+        uz.pos.electro.ui.printing.LabelPrinterDialog(onDismiss = { isLabelPrinterOpen = false })
     }
 
     // Bog'lanish dialogi

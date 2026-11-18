@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -92,9 +93,21 @@ fun AddEditProductDialog(
     var localValidationMsg by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val money = remember { ThousandsSeparatorVisualTransformation(' ') }
 
     val categoryOptions = remember(allCategories) { allCategories.filter { it.isNotBlank() && it != "Barchasi" } }
+
+    val labelSettings = remember { uz.pos.electro.printing.LabelPrinterSettings.get(context) }
+    val labelChanges by labelSettings.changes.collectAsState()
+    var stickerOpen by remember { mutableStateOf(false) }
+    var labelPrinterOpen by remember { mutableStateOf(false) }
+
+    fun currentSticker() = uz.pos.electro.ui.printing.StickerRequest(
+        name = name.trim(), barcode = barcode.trim(),
+        price = sellingPrice.trim().toDoubleOrNull() ?: 0.0,
+        stock = stockQuantity.trim().toDoubleOrNull() ?: 0.0
+    )
 
     fun submit() {
         val trimmed = name.trim()
@@ -105,7 +118,10 @@ fun AddEditProductDialog(
         if (p1 == null || p1 <= 0) { localValidationMsg = "1-narxni kiriting"; return }
         localValidationMsg = null
         keyboard?.hide()
-        viewModel.saveProduct()
+        val sticker = currentSticker()
+        viewModel.saveProduct {
+            if (labelSettings.printAfterSave) viewModel.stickerRequest.value = sticker
+        }
     }
 
     Column(Modifier.fillMaxSize().background(lk.bg).imePadding()) {
@@ -123,6 +139,10 @@ fun AddEditProductDialog(
                 fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink, modifier = Modifier.weight(1f)
             )
             if (isEditing) {
+                Box(
+                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "Stiker chop etish") { stickerOpen = true },
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Outlined.Print, contentDescription = "Stiker chop etish", tint = lk.ink2, modifier = Modifier.size(20.dp)) }
                 Box(
                     Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).clickable(onClickLabel = "O'chirish") { confirmDelete = true },
                     contentAlignment = Alignment.Center
@@ -204,6 +224,26 @@ fun AddEditProductDialog(
                         contentAlignment = Alignment.Center
                     ) { Text("Yaratish", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = lk.ink2) }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                            .clickable { labelSettings.setPrintAfterSave(!labelSettings.printAfterSave) }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = remember(labelChanges) { labelSettings.printAfterSave },
+                            onCheckedChange = { labelSettings.setPrintAfterSave(it) },
+                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = lk.accent, checkmarkColor = lk.onAccent, uncheckedColor = lk.strong)
+                        )
+                        Text("Saqlagach stiker chop etish", fontSize = 14.sp, color = lk.ink)
+                    }
+                    Text(
+                        remember(labelChanges) { uz.pos.electro.printing.LabelSize.of(labelSettings.sizeId).title } + " · sozlash ›",
+                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = lk.accentInk,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { labelPrinterOpen = true }.padding(horizontal = 6.dp, vertical = 10.dp)
+                    )
+                }
             }
 
             // ---- O'lchov birligi ----
@@ -267,6 +307,13 @@ fun AddEditProductDialog(
             Field("Izoh", note, { viewModel.onNoteChanged(it) }, placeholder = "Masalan: rang, model, yetkazib beruvchi", singleLine = false)
             Spacer(Modifier.height(24.dp).navigationBarsPadding())
         }
+    }
+
+    if (stickerOpen) {
+        uz.pos.electro.ui.printing.StickerPrintDialog(currentSticker(), onDismiss = { stickerOpen = false })
+    }
+    if (labelPrinterOpen) {
+        uz.pos.electro.ui.printing.LabelPrinterDialog(onDismiss = { labelPrinterOpen = false })
     }
 
     if (isCameraScannerOpen) {

@@ -483,6 +483,9 @@ class ProductViewModel @Inject constructor(
         noteInput.value = value
     }
 
+    /** Saqlangandan keyin ochiladigan stiker oynasi (MainScreen ko'rsatadi). */
+    val stickerRequest = MutableStateFlow<uz.pos.electro.ui.printing.StickerRequest?>(null)
+
     fun saveProduct(onSuccess: () -> Unit = {}) {
         val rawName = capitalizeFirstLetter(nameInput.value)
         val name = rawName.trim().replace(Regex("\\s+"), " ")
