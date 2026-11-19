@@ -53,6 +53,10 @@
 | Faollashtirish (26) | ✅ ilova nomisiz (faqat logo). Yangi: "So'rov yuborish" — `/devices/{id}/request` + bo'sh bo'lsa `customName = "Do'kon · telefon"` (admin ilovasida ko'rinadi); admin yoqsa ilova o'zi ochiladi. "Parol bilan ochish" va logoga 3 marta bosish — avvalgi mantiq | `ui/licensing/ActivationScreen.kt`, `DeviceLicensingManager.sendActivationRequest` |
 
 ## Oxirgi qadam
+2026-11-19 — release 1.1.0 (versionCode 7): egasi telefonda eski skanerni ko'rdi (yangi skaner faqat `Line_kassa_maket_test_9.apk`da bor edi).
+Ishchi `SMART_kassa_1.0.4.apk` ham `uz.pos.electro.test` paketi va debug kalit bilan imzolangan — release shu paket/kalit bilan
+yig'ildi, versionCode 6 → 7, ishchi ilova ustidan yangilanadi (Room bazasi versiyasi 14, o'zgarmagan). Fayl: `POS/PROD/Line_kassa_1.1.0.apk`.
+
 7-bosqich: Sozlamalar — maketdagi ro'yxat; Telegram/parol/sinxron/yordam alohida ichki sahifalarga o'tkazildi (mantiq o'zgarmagan).
 
 ## Kamchiliklar / keyingi ishlar
