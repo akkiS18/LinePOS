@@ -27,8 +27,8 @@ android {
         applicationId = "uz.pos.electro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.1.0"
+        versionCode = 8
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -42,7 +42,7 @@ android {
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
-        manifestPlaceholders["appLabel"] = " "
+        manifestPlaceholders["appLabel"] = "SMART kassa"
     }
 
     lint {
@@ -54,11 +54,11 @@ android {
         debug {
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
-            manifestPlaceholders["appLabel"] = " "
+            manifestPlaceholders["appLabel"] = "SMART kassa (Test)"
         }
         release {
             applicationIdSuffix = ".test"
-            manifestPlaceholders["appLabel"] = " "
+            manifestPlaceholders["appLabel"] = "SMART kassa"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

@@ -47,12 +47,14 @@
 | Do'kon paroli (33) | ✅ (ulashish tugmasi qo'shimcha) | `SettingsScreen.kt` |
 | Yordam | ✅ maketsiz, shu uslubda: telefon/Telegram qatorlari + nusxalash | `SettingsScreen.kt`, `SettingsParts.kt` |
 | Dollar kursi (faqat ko'rsatish + Markaziy bankdan yangilash), Karta xizmat haqi oynasi | ✅ | `ui/settings/SettingsSheets.kt` |
-| Ilova nomi | ✅ matn yo'q: faqat logo, launcher yorlig'i bo'sh | `build.gradle.kts`, `MainScreen.kt` |
+| Ilova nomi | ✅ ilova ichida matn yo'q (faqat logo). Launcher yorlig'i: "SMART kassa" (debug: "SMART kassa (Test)") — 2026-11-19 egasi: bo'sh yorliqda telefon menyusida ilova nomsiz qolardi | `build.gradle.kts`, `MainScreen.kt` |
 | Tovar rasmi: kamera/galereya, 1:1 kesish, Ombor + forma + kassa qidiruvida ko'rsatish (telefon ichida) | ✅ Wi‑Fi orqali ikki tomonlama sinxron (`data/sync/ProductImageSync.kt`, kompyuterda `Sync/ProductImageSync.cs`, protokol: `sync/README.md`) | `data/image/ProductImages.kt`, `ui/products/ProductPhoto.kt`, `ui/components/ProductThumb.kt` |
 | Admin PIN (25) | 🟡 raqam paneli ekrani tayyor va faollashtirishda ishlatiladi; tannarx/foyda/katta chegirmani PIN bilan yopish hali yo'q (egasi qarori kerak) | `ui/licensing/PinPadScreen.kt` |
 | Faollashtirish (26) | ✅ ilova nomisiz (faqat logo). Yangi: "So'rov yuborish" — `/devices/{id}/request` + bo'sh bo'lsa `customName = "Do'kon · telefon"` (admin ilovasida ko'rinadi); admin yoqsa ilova o'zi ochiladi. "Parol bilan ochish" va logoga 3 marta bosish — avvalgi mantiq | `ui/licensing/ActivationScreen.kt`, `DeviceLicensingManager.sendActivationRequest` |
 
 ## Oxirgi qadam
+2026-11-19 — release 1.1.1 (versionCode 8): launcher yorlig'i "SMART kassa" (1.1.0 da bo'sh edi). Fayl: `POS/PROD/SMART_kassa_1.1.1.apk`.
+
 2026-11-19 — release 1.1.0 (versionCode 7): egasi telefonda eski skanerni ko'rdi (yangi skaner faqat `Line_kassa_maket_test_9.apk`da bor edi).
 Ishchi `SMART_kassa_1.0.4.apk` ham `uz.pos.electro.test` paketi va debug kalit bilan imzolangan — release shu paket/kalit bilan
 yig'ildi, versionCode 6 → 7, ishchi ilova ustidan yangilanadi (Room bazasi versiyasi 14, o'zgarmagan). Fayl: `POS/PROD/Line_kassa_1.1.0.apk`.
