@@ -57,6 +57,7 @@ namespace PosElectro.Desktop.Services
         public static string SaveFromBitmap(BitmapSource src, string destPathWithoutExt)
         {
             if (src.PixelWidth <= 0 || src.PixelHeight <= 0) throw new InvalidOperationException("Rasm bo'sh.");
+            src = DropEmptyAlpha(src);
             double scale = Math.Min(1.0, (double)MaxSide / Math.Max(src.PixelWidth, src.PixelHeight));
             BitmapSource scaled = scale < 1.0 ? new TransformedBitmap(src, new ScaleTransform(scale, scale)) : src;
             var bgra = new FormatConvertedBitmap(scaled, PixelFormats.Bgra32, null, 0);
@@ -70,6 +71,24 @@ namespace PosElectro.Desktop.Services
             var destPath = destPathWithoutExt + ".jpg";
             using (var fs = File.Create(destPath)) encoder.Save(fs);
             return destPath;
+        }
+
+        /// <summary>
+        /// Buferdagi 32-bitli DIB (Telegram, brauzer, "Qirqish") alfa baytini 0 qoldiradi. Bunday rasm kichraytirilsa,
+        /// WPF shaffof piksellar rangini nolga tushiradi va rasm butunlay qora bo'lib qoladi (1280 px dan katta rasmlar).
+        /// Shuning uchun alfa hamma joyda 0 bo'lsa, kichraytirishdan oldin rasm shaffofliksiz (Bgr32) qilib olinadi.
+        /// </summary>
+        public static BitmapSource DropEmptyAlpha(BitmapSource src)
+        {
+            if (src.Format != PixelFormats.Bgra32 && src.Format != PixelFormats.Pbgra32) return src;
+            int w = src.PixelWidth, h = src.PixelHeight, stride = w * 4;
+            var px = new byte[stride * h];
+            src.CopyPixels(px, stride, 0); // o'z formatida — rang baytlari o'zgarmaydi
+            for (int i = 3; i < px.Length; i += 4) if (px[i] != 0) return src;
+            double dx = src.DpiX > 0 ? src.DpiX : 96, dy = src.DpiY > 0 ? src.DpiY : 96;
+            var opaque = BitmapSource.Create(w, h, dx, dy, PixelFormats.Bgr32, null, px, stride);
+            opaque.Freeze();
+            return opaque;
         }
 
         /// <summary>
@@ -94,7 +113,7 @@ namespace PosElectro.Desktop.Services
         }
 
         /// <summary>Telefon rasmidagi EXIF burilishi (3=180°, 6=90°, 8=270°); qayta saqlanganda EXIF yo'qoladi, shuning uchun piksellarni o'zimiz buramiz.</summary>
-        private static double ReadRotation(BitmapFrame frame)
+        internal static double ReadRotation(BitmapFrame frame)
         {
             try
             {

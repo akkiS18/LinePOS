@@ -130,16 +130,7 @@ namespace PosElectro.Desktop.Views
             // 5. Tovar qo'shish / tahrirlash formasi
             if (vm.IsAddEditFormVisible)
             {
-                // Ctrl+V: buferda rasm bo'lsa — tovar rasmiga qo'yiladi. Matn maydonida matn qo'yish avvalgidek ishlaydi.
-                if (e.Key == System.Windows.Input.Key.V
-                    && (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) != 0)
-                {
-                    bool inTextBox = System.Windows.Input.Keyboard.FocusedElement is TextBox;
-                    if (inTextBox && Clipboard.ContainsText()) return;
-                    if (vm.TryPasteFormImage()) e.Handled = true;
-                    return;
-                }
-
+                // Ctrl+V (rasm qo'yish) — MainWindow.Window_PreviewKeyDown → HandleImagePasteKey: fokus forma ichida bo'lmasa ham ishlaydi.
                 if (e.Key == System.Windows.Input.Key.Escape)
                 {
                     if (vm.CancelAddEditCommand.CanExecute(null))
@@ -165,24 +156,65 @@ namespace PosElectro.Desktop.Views
             }
         }
 
-        private void FormImage_DragOver(object sender, DragEventArgs e)
+        /// <summary>
+        /// Tovar formasi ochiq bo'lganda Ctrl+V: buferda rasm bo'lsa — tovar rasmiga qo'yiladi.
+        /// Oyna darajasida chaqiriladi: forma ochilganda klaviatura fokusi ko'pincha forma ichida bo'lmaydi
+        /// (bosilgan tugma yashirinadi), shuning uchun avval Ctrl+V faqat "Fayldan tanlash" oynasidan qaytgach ishlardi.
+        /// Matn maydonida matn qo'yish avvalgidek ishlaydi.
+        /// </summary>
+        public static bool HandleImagePasteKey(InventoryViewModel vm, System.Windows.Input.KeyEventArgs e)
         {
-            e.Effects = DroppedImage(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
+            if (!vm.IsAddEditFormVisible || vm.IsAddCategoryModalOpen || vm.IsEditCategoryModalOpen) return false;
+            if (e.Key != System.Windows.Input.Key.V
+                || (System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == 0) return false;
+
+            if (System.Windows.Input.Keyboard.FocusedElement is TextBox)
+            {
+                // Matn maydonida: buferda rasm bo'lmagan oddiy matn bo'lsa — matn qo'yiladi.
+                var data = Clipboard.GetDataObject();
+                if (data != null && data.GetDataPresent(DataFormats.UnicodeText)
+                    && Services.PastedImageReader.TextAsImage(data.GetData(DataFormats.UnicodeText) as string) == null
+                    && !data.GetDataPresent(DataFormats.Bitmap) && !data.GetDataPresent(DataFormats.FileDrop))
+                    return false;
+            }
+            if (!vm.TryPasteFormImage())
+                vm.FormErrorMessage = "Xotirada (bufer) rasm yo'q. Rasmni nusxalab (Copy image), keyin Ctrl+V bosing.";
+            e.Handled = true;
+            return true;
+        }
+
+        /// <summary>Forma ochilganda fokus forma ichiga olinadi (bosilgan tugma yashirinib, fokus hech qayerda qolmasin) — Ctrl+S, Ctrl+V darhol ishlaydi.</summary>
+        private void ProductForm_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.NewValue is not true) { ImageDropHint.Visibility = Visibility.Collapsed; return; }
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (ProductForm.IsVisible && !ProductForm.IsKeyboardFocusWithin) ProductForm.Focus();
+            }), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        // Rasmni formaning istalgan joyiga sudrab tashlash mumkin (matn maydonlari ustiga ham — Preview hodisalari).
+        private void Form_PreviewDragOver(object sender, DragEventArgs e)
+        {
+            if (!Services.PastedImageReader.MayContainImage(e.Data)) return; // matn sudralsa — maydon o'zi hal qiladi
+            e.Effects = DragDropEffects.Copy;
+            ImageDropHint.Visibility = Visibility.Visible;
             e.Handled = true;
         }
 
-        private void FormImage_Drop(object sender, DragEventArgs e)
+        private void Form_PreviewDragLeave(object sender, DragEventArgs e)
         {
-            if (DataContext is not InventoryViewModel vm) return;
-            var file = DroppedImage(e);
-            if (file != null) vm.SetFormImageFromFile(file);
-            e.Handled = true;
+            ImageDropHint.Visibility = Visibility.Collapsed;
         }
 
-        private static string? DroppedImage(DragEventArgs e) =>
-            e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] files
-                ? Array.Find(files, InventoryViewModel.IsImageFile)
-                : null;
+        private void Form_PreviewDrop(object sender, DragEventArgs e)
+        {
+            ImageDropHint.Visibility = Visibility.Collapsed;
+            if (DataContext is not InventoryViewModel vm || !Services.PastedImageReader.MayContainImage(e.Data)) return;
+            if (!vm.SetFormImageFromData(e.Data))
+                vm.FormErrorMessage = "Tashlangan narsada rasm topilmadi. Rasmni kompyuterga saqlab, faylni tashlang.";
+            e.Handled = true;
+        }
 
         private void PriceTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {

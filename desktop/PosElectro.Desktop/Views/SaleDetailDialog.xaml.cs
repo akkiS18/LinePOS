@@ -73,6 +73,12 @@ namespace PosElectro.Desktop.Views
             }
         }
 
+        private void BtnExcel_Click(object sender, RoutedEventArgs e)
+        {
+            var saved = ReceiptExcelExporter.SaveWithDialog(_sale, _database, this);
+            if (saved != null) ShowStatus($"Excel fayl saqlandi: {saved}", "Ok");
+        }
+
         private void BtnPreview_Click(object sender, RoutedEventArgs e)
         {
             var dlg = new ReceiptPreviewDialog(_sale, startWithA4: false, _printerService)

@@ -1011,8 +1011,11 @@
         <!-- ========================================================= -->
         <!-- 2. TOVAR QO'SHISH / TAHRIRLASH (maket 2.3, yorug' tema)   -->
         <!-- ========================================================= -->
-        <Grid Visibility="{Binding IsAddEditFormVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
-              Background="{DynamicResource Bg}" TextElement.Foreground="{DynamicResource Ink}">
+        <Grid x:Name="ProductForm" Visibility="{Binding IsAddEditFormVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+              Background="{DynamicResource Bg}" TextElement.Foreground="{DynamicResource Ink}"
+              Focusable="True" FocusVisualStyle="{x:Null}" IsVisibleChanged="ProductForm_IsVisibleChanged"
+              AllowDrop="True" PreviewDragOver="Form_PreviewDragOver" PreviewDragEnter="Form_PreviewDragOver"
+              PreviewDragLeave="Form_PreviewDragLeave" PreviewDrop="Form_PreviewDrop">
             <Grid.Resources>
                 <ResourceDictionary>
                     <ResourceDictionary.MergedDictionaries>
@@ -1245,9 +1248,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Rasm" Style="{StaticResource FieldLabel}"/>
-                                    <Grid Width="120" Height="120" AllowDrop="True" Background="Transparent"
-                                          DragOver="FormImage_DragOver" Drop="FormImage_Drop"
-                                          ToolTip="Fayldan tanlang, rasmni shu yerga sudrab tashlang yoki nusxalangan rasmni Ctrl+V bilan qo'ying">
+                                    <Grid Width="120" Height="120" Background="Transparent"
+                                          ToolTip="Fayldan tanlang, rasmni formaga sudrab tashlang yoki nusxalangan rasmni Ctrl+V bilan qo'ying">
                                         <Grid.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem Header="Rasmni qo'yish" InputGestureText="Ctrl+V" Command="{Binding PasteFormImageCommand}"/>
@@ -1271,7 +1273,7 @@
                                                             </Viewbox>
                                                             <TextBlock Text="Rasm qo'shish" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink2}"
                                                                        Margin="6,6,6,0" TextAlignment="Center" TextWrapping="Wrap"/>
-                                                            <TextBlock Text="yoki Ctrl+V" FontSize="11" Foreground="{DynamicResource Ink3}"
+                                                            <TextBlock Text="Ctrl+V yoki sudrang" FontSize="11" Foreground="{DynamicResource Ink3}"
                                                                        Margin="6,2,6,0" TextAlignment="Center"/>
                                                         </StackPanel>
                                                     </Grid>
@@ -1472,6 +1474,25 @@
                                    Visibility="{Binding HasFormError, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                     </StackPanel>
                 </DockPanel>
+            </Border>
+
+            <!-- Rasm sudrab olib kelinganda: butun forma qabul qiladi -->
+            <Border x:Name="ImageDropHint" Grid.RowSpan="3" Visibility="Collapsed" IsHitTestVisible="False"
+                    Margin="12" CornerRadius="16">
+                <Grid>
+                    <Border CornerRadius="16" Background="{DynamicResource Bg}" Opacity="0.88"/>
+                    <Rectangle RadiusX="16" RadiusY="16" Stroke="{DynamicResource Accent}" StrokeThickness="2.5" StrokeDashArray="5 4"/>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Viewbox Width="48" Height="48" HorizontalAlignment="Center">
+                            <Path Style="{StaticResource Ic}" Stroke="{DynamicResource Accent}"
+                                  Data="M4 5h16v14H4z M4 16l5-5l5 5 M14 14l2-2l4 4 M15 8.5h.01"/>
+                        </Viewbox>
+                        <TextBlock Text="Rasmni qo'yib yuboring" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"
+                                   Margin="0,12,0,0" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Tovar rasmi shu bilan almashadi" FontSize="13" Foreground="{DynamicResource Ink3}"
+                                   Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
 

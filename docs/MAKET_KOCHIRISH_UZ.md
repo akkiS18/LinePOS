@@ -112,6 +112,21 @@ Ranglar ustuni: A+B bosqichidan keyin hammasi tokenda, lekin yorug' temada ekran
 
 ## Oxirgi qadam
 
+**2026-11-22 (Claude Code) — egasi so'rovlari: yashirin tannarx, hisobotda tovar nomi, dark mode, Excel chek:**
+- Kassada yashirin tannarx: ekranda tugma yo'q, **F12** bosilganda plitka, ro'yxat va savat qatorida narx ostida kichik "T: …" (USD bo'lsa "T: $12.50 · 161 250"). Yana F12, 30 soniya, to'lov oynasi ochilishi yoki boshqa bo'limga o'tish yashiradi. Admin PIN yoqilgan va qulf yopiq bo'lsa PIN so'raladi. `Services/CostReveal.cs`, `MainWindow.Window_PreviewKeyDown`. Topilgan xato: statik `AutoHide` maydoni `Current` dan keyin e'lon qilingani uchun taymer 0 soniya bo'lib, tannarx darhol yopilardi — xossaga aylantirildi.
+- Hisobotlar → Cheklar: birinchi ustun endi tovar nomlari (sig'ganicha, "…" bilan), ostida kichik chek raqami; to'liq ro'yxat tooltip'da. Ustun kengroq (2.4*), "TOVARLAR" ustuni "SONI" deb nomlandi.
+- Dark mode: `App.xaml` ga ContextMenu, MenuItem, menyu Separator va ToolTip uchun tema tokenli global uslublar (avval tizimning oq foni + ilovaning oq matni → rasm ustida o'ng tugma menyusi o'qilmasdi; Buyurtma ro'yxatidagi menyu ham). Rasmni sudrash belgisi `#CCFFFFFF` → `Bg` (dark'da oq ustida oq edi). Savdo tafsiloti oynasi 640 → 760 (Excel tugmasi qo'shilgach "ko'z" tugmasi siqilib yo'qolardi). Tekshiruv: bazaning nusxasi bilan barcha ekranlar, modallar va dialoglar dark/light'da off-screen chizdirildi.
+- Excel chek: `Services/ReceiptExcelExporter.cs` — tashqi kutubxonasiz haqiqiy `.xlsx`; tovar rasmi 160 px JPEG qilib fayl ICHIGA joylanadi (Telegram'da yuborilsa ham ko'rinadi). Tugmalar: Savdo tafsiloti → "Excel"; kassada to'lovdan keyingi xabarda "Excel chek". Saqlangach Explorer fayl belgilangan holda ochiladi. Excel 16 da ochib tekshirildi. Testlar: `ReceiptExcelExporterTests` (93 test o'tdi).
+- O'rnatish fayli 1.1.4: `desktop/Output/Line_kassa_Desktop_Setup_1.1.4.exe`.
+
+**2026-11-20 (Claude Code) — egasi sinovi: Ctrl+V bilan qo'yilgan ba'zi rasmlar butunlay qora bo'lib qolardi:**
+- Sabab: buferdagi alfa=0 DIB 1280 px dan katta bo'lsa `SaveFromBitmap` uni `TransformedBitmap` bilan kichraytiradi; WPF kichraytirishda alfa=0 piksellar rangini nolga tushiradi → keyingi `FlattenBgraOnWhite` "shaffof emas" deb oladi, lekin ranglar allaqachon 0 → qora varaq. Kichik rasmlar kichraytirilmagani uchun ishlardi; fayldan tanlashda alfa to'g'ri bo'ladi.
+- Tuzatish: `ProductImageFiles.DropEmptyAlpha` — kichraytirishdan oldin alfa hamma joyda 0 bo'lsa rasm Bgr32 (shaffofliksiz) qilinadi. Test: `PastedImageAlphaTests` ga 2400 px li alfa=0 rasm (tuzatishsiz qora chiqishi tekshirildi) va katta shaffof rasm oq bo'lishi qo'shildi (82 test o'tdi).
+- Ctrl+V faqat "Fayldan tanlash" oynasidan qaytgach ishlardi: forma ochilganda bosilgan tugma yashirinib, klaviatura fokusi forma tashqarisida qolardi (Ctrl+S ham). Endi Ctrl+V `MainWindow.Window_PreviewKeyDown` → `InventoryView.HandleImagePasteKey` da ushlanadi, forma ochilganda fokus `ProductForm` ga olinadi.
+- Rasm manbalari bitta joyda: `Services/PastedImageReader` — fayl (kengaytmasiz bo'lsa ham, rasm bo'lsa), PNG/`image/png`/JPEG/WebP oqimi, brauzer "virtual fayli", DIB, HTML `<img>` (data: yoki http — internetdan yuklanadi), fayl yo'li/rasm manzili yozilgan matn. Ctrl+V ham, sudrab tashlash ham shundan foydalanadi.
+- Sudrab tashlash endi butun formaga (matn maydonlari ustiga ham) ishlaydi, sudralayotganda "Rasmni qo'yib yuboring" ko'rinadi. Test: `PastedImageReaderTests` (90 test o'tdi). Haqiqiy dasturda qo'lda sinalmagan.
+- O'rnatish fayli 1.1.3: `desktop/Output/Line_kassa_Desktop_Setup_1.1.3.exe`.
+
 **2026-11-19 (Claude Code) — egasi sinovi: Ctrl+V bilan qo'yilgan rasm oq varaq bo'lib qolardi:**
 - Sabab: Telegram, brauzer, "Qirqish" buferga 32-bitli DIB qo'yadi va alfa baytini 0 qoldiradi; WPF `Clipboard.GetImage()` uni Bgra32 deb o'qiydi, kod esa shaffof piksellarni oq fonga aralashtirardi → rasm o'lchamidagi oq varaq. Fayldan tanlash bunga tegmasdi.
 - Tuzatish: `InventoryViewModel.FlattenBgraOnWhite` — alfa hamma pikselda 0 bo'lsa, rasm shaffof emas deb olinadi; haqiqiy shaffof PNG avvalgidek oq fonga aralashadi. Test: `PastedImageAlphaTests` (74 test o'tdi). Takrorlash: alfa=0 DIB buferga qo'yilib WPF `GetImage` dan alfa 0 qaytishi ko'rildi.

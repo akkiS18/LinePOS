@@ -38,6 +38,8 @@ namespace PosElectro.Desktop.ViewModels
         public ICommand LockAdminCommand { get; }
         public ICommand ExportWarehouseCostReportCommand { get; }
         public ICommand CloseImagePreviewCommand { get; }
+        public ICommand CopyPreviewImageCommand { get; }
+        public ICommand SavePreviewImageCommand { get; }
 
         // Jonli Wi-Fi sinxron holati
         private int _liveClientsCount;
@@ -229,6 +231,22 @@ namespace PosElectro.Desktop.ViewModels
                 new Views.AdminPinSettingsDialog { Owner = Application.Current?.MainWindow }.ShowDialog());
             LockAdminCommand = new RelayCommand(() => Services.AdminGate.Current.Lock());
             CloseImagePreviewCommand = new RelayCommand(CloseImage);
+            CopyPreviewImageCommand = new RelayCommand(() =>
+            {
+                var res = ProductImageClipboard.CopyImageToClipboard(PreviewImagePath);
+                if (res.Success)
+                    ShowPreviewNotice("Rasm nusxalandi — Ctrl+V bilan joylashtiring", isError: false, markCopied: true);
+                else
+                    ShowPreviewNotice(res.Error ?? "Rasmni nusxalab bo'lmadi", isError: true);
+            });
+            SavePreviewImageCommand = new RelayCommand(() =>
+            {
+                var res = ProductImageClipboard.SaveImageWithDialog(PreviewImagePath, PreviewImageTitle, Application.Current?.MainWindow);
+                if (res.Saved)
+                    ShowPreviewNotice($"Saqlandi: {Path.GetFileName(res.SavedPath)}", isError: false, markCopied: false, seconds: 2.8);
+                else if (!res.Cancelled)
+                    ShowPreviewNotice(res.Error ?? "Rasmni saqlab bo'lmadi", isError: true);
+            });
 
             OpenPinModalCommand = new RelayCommand(() =>
             {
@@ -526,6 +544,7 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (SetProperty(ref _currentView, value))
                 {
+                    Services.CostReveal.Current.Hide(); // kassadan chiqilganda yashirin tannarx yopiladi
                     OnPropertyChanged(nameof(IsCashierSelected));
                     OnPropertyChanged(nameof(IsInventorySelected));
                     OnPropertyChanged(nameof(IsDebtsSelected));
@@ -625,6 +644,7 @@ namespace PosElectro.Desktop.ViewModels
         {
             if (string.IsNullOrWhiteSpace(imagePath) || !System.IO.File.Exists(imagePath)) return;
             if (Instance == null) return;
+            Instance.ClearPreviewNotice();
             Instance.PreviewImagePath = imagePath;
             Instance.PreviewImageTitle = string.IsNullOrWhiteSpace(title) ? "Mahsulot rasmi" : title;
             Instance.PreviewImageMeta = string.Empty;
@@ -657,9 +677,54 @@ namespace PosElectro.Desktop.ViewModels
         private string _previewImagePrice = string.Empty;
         public string PreviewImagePrice { get => _previewImagePrice; set => SetProperty(ref _previewImagePrice, value); }
 
+        private string _previewNoticeText = string.Empty;
+        public string PreviewNoticeText { get => _previewNoticeText; set => SetProperty(ref _previewNoticeText, value); }
+
+        private bool _isPreviewNoticeVisible;
+        public bool IsPreviewNoticeVisible { get => _isPreviewNoticeVisible; set => SetProperty(ref _isPreviewNoticeVisible, value); }
+
+        private bool _isPreviewNoticeError;
+        public bool IsPreviewNoticeError { get => _isPreviewNoticeError; set => SetProperty(ref _isPreviewNoticeError, value); }
+
+        private bool _isPreviewImageCopied;
+        public bool IsPreviewImageCopied { get => _isPreviewImageCopied; set => SetProperty(ref _isPreviewImageCopied, value); }
+
+        private System.Windows.Threading.DispatcherTimer? _previewNoticeTimer;
+
+        private void ShowPreviewNotice(string text, bool isError = false, bool markCopied = false, double seconds = 2.4)
+        {
+            PreviewNoticeText = text;
+            IsPreviewNoticeError = isError;
+            IsPreviewImageCopied = markCopied;
+            IsPreviewNoticeVisible = true;
+
+            _previewNoticeTimer?.Stop();
+            _previewNoticeTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(seconds)
+            };
+            _previewNoticeTimer.Tick += (_, _) =>
+            {
+                _previewNoticeTimer?.Stop();
+                IsPreviewNoticeVisible = false;
+                IsPreviewImageCopied = false;
+            };
+            _previewNoticeTimer.Start();
+        }
+
+        private void ClearPreviewNotice()
+        {
+            _previewNoticeTimer?.Stop();
+            IsPreviewNoticeVisible = false;
+            IsPreviewNoticeError = false;
+            IsPreviewImageCopied = false;
+            PreviewNoticeText = string.Empty;
+        }
+
         public static void CloseImage()
         {
             if (Instance == null) return;
+            Instance.ClearPreviewNotice();
             Instance.IsImagePreviewOpen = false;
             Instance.PreviewImagePath = null;
         }

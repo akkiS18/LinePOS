@@ -4,6 +4,46 @@ Ushbu hujjat mijozga oxirgi kiritilgan o'zgarishlar va yangi qulayliklarni ko'rs
 
 ---
 
+### 🎨 Desktop Kassa: Savatda Sekin va Silliq Scroll hamda Kattaroq Ro'yxat Maydoni
+- **Nima o'zgardi:**
+  1. **Silliq va sekin scroll (`CanContentScroll=False`):** Savatda sichqoncha g'ildiragi aylantirilganda bir sakrashda 3 ta tovar o'tib ketishi to'xtatildi — endi har bir qadam ~34 piksel silliq siljiydi, qatorlar ko'zdan qochmaydi.
+  2. **Kengroq ko'rinadigan savat ro'yxati:** Savat sarlavhasi, qatorlar hamda pastki **"Jami"** va to'lov tugmalari (`Naqd to'lash`, `Karta`, `Aralash`) ixchamlashtirildi, chegirma qatori esa faqat chegirma bor paytda chiqadi — natijada bir vaqtning o'zida savatda 3 ta o'rniga ~7+ ta tovar bemalol ko'rinadi.
+- **Mijoz uchun foydasi:** Ko'p tovarli chek yig'ilganda savatni ko'zdan kechirish va kerakli mahsulotni topish ancha qulaylashdi.
+
+---
+
+### 🖼️ Desktop Kassa: Tovar Rasmini Telegramdagidek Nusxalash (`Copy`) va Saqlab Olish
+- **Nima o'zgardi:**
+  1. **Kassa kartochkasidan tezkor nusxalash:** Plitka ustiga sichqoncha olib borilganda rasmning o'ng burchagida ixcham nusxalash tugmasi chiqadi (savatga qo'shib yubormasdan nusxalaydi). Plitka va ro'yxatdagi rasmga o'ng tugma bosilganda esa **"Rasmni nusxalash"** va **"Rasmni saqlab olish…"** menyusi ochiladi.
+  2. **Katta rasm oynasida (Lightbox) nusxalash va saqlash:** Rasm kattalashtirib ochilganda pastki panelda **"Nusxalash"** (`Ctrl+C`) va **"Saqlash"** (`Ctrl+S`) tugmalari hamda rasm ustida o'ng tugma menyusi qo'shildi. Nusxalanganda oyna ichida tasdiq xabari chiqadi.
+  3. **Telegram bilan 100% mos format:** Nusxalashda rasm 24-bit Bitmap/DIB va yo'qotishsiz PNG oqimi ko'rinishida (EXIF burilishi to'g'rilangan, shaffof/qora fon muammosisiz) buferga yoziladi — Telegram, WhatsApp, Paint yoki Word'ga `Ctrl+V` bosilganda xatosiz rasm bo'lib tushadi.
+- **Mijoz uchun foydasi:** Mijozga rasmni Telegramdan jo'natish yoki kompyuterga saqlab berish uchun ombor papkasidan izlash shart emas — kassaning o'zidan bir bosishda nusxalab yuborish mumkin.
+
+---
+
+### 🎨 Desktop Kassa: Qidiruvda `✕` Tozalash Tugmasi va Savatga Qo'shganda Qidiruvda Qolish
+- **Nima o'zgardi:**
+  1. **Savatga bosilganda qidiruv natijasida qolish:** Kassada qidiruv orqali topilgan tovarni savatga qo'shganda qidiruv matni endi avtomatik o'chib ketmaydi — bir qidiruvning o'zidan ketma-ket bir nechta tovarni bemalol savatga qo'shish mumkin (shtrix-kod skanerida esa oldingidek darhol tozalanadi).
+  2. **Qidiruvda `✕` tozalash tugmasi (`Esc`):** Qidiruv maydoniga matn yozilganda o'ng tomonda ixcham `✕` tugmasi chiqadi (`Esc` tugmasi ham tozalaydi), bosilganda qidiruvni tozalab darhol kursor fokusini qaytaradi.
+- **Mijoz uchun foydasi:** Kassada bir turdagi yoki bir nechta o'xshash tovarlarni qidirib savatga qo'shganda har safar qayta qidirishga to'g'ri kelmaydi, ish ancha tezlashadi.
+
+---
+
+### 🐞 Mobil Ilova (Yangi Dizayn): Status Bar, Tannarx Valyutasi, Kam Qolish Chegarasi Tuzatishlari va Ikkala Brend Uchun Reliz APK
+- **Nima o'zgardi:**
+  1. **Tovar qo'shish / tahrirlash oynasida yuqori panel (Status Bar) ustiga chiqib ketishi tuzatildi:**
+     - "Yangi tovar" / "Tovarni tahrirlash" sahifasidagi sarlavha va **"Saqlash"** tugmasi endi tizim soati va batareya belgilari ostida toza joylashadi (`statusBarsPadding`), ustiga chiqib ketmaydi.
+  2. **Tannarx valyutasi (`so'm ⇄ $`) eslab qolinadigan bo'ldi:**
+     - Tovar formasida `so'm` yoki `$` tanlanganda ilova oxirgi tanlovni xotirada saqlab qoladi. Keyingi yangi mahsulot qo'shishda (yoki tannarxi kiritilmagan mahsulotni tahrirlashda) ham avtomatik oxirgi tanlangan valyuta chiqadi.
+  3. **"Kam qolish chegarasi" kiritish maydoni soddalashtirildi:**
+     - Maydon ichida oldindan `3.0` yozilib turishi olib tashlandi (o'rniga `"ixtiyoriy"` yozuvi chiqadi). Standart qiymat `3` ekanligi sarlavha matnida ko'rsatildi: **"Kam qolish chegarasi (standart: 3)"**. Agar foydalanuvchi hech narsa yozmasa, avtomatik ravishda `3` deb saqlanadi.
+  4. **Ikkala brend uchun yangi reliz APK fayllari yig'ildi:**
+     - **Asosiy versiya (SMART kassa):** [`PROD/SMART_kassa_1.1.2.apk`](file:///c:/Users/Acer/Documents/POS/PROD/SMART_kassa_1.1.2.apk) (`v1.1.2`, versionCode `9`).
+     - **Elektromarket versiyasi:** [`PROD/Elektromarket_2.1.0.apk`](file:///c:/Users/Acer/Documents/POS/PROD/Elektromarket_2.1.0.apk) (`v2.1.0`, versionCode `9`).
+- **Mijoz uchun foydasi:** Telefondan yangi mahsulot kiritishda "Saqlash" tugmasini bosish qulaylashdi, har safar dollar valyutasini va `3.0` raqamini o'chirishga vaqt ketmaydi — tezkor tovar qo'shish ancha yengillashdi.
+
+---
+
 ### 🖼️ Tovarlar Ro'yxati va Kassada Miniatura Rasmlar hamda Katta O'lchamda Ko'rish (Lightbox)
 - **Nima o'zgardi:**
   1. **Tovarlar ro'yxatida (Ombor jadvalida) "Rasm" ustuni:**

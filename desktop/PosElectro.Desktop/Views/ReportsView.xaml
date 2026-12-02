@@ -642,7 +642,7 @@
                     <Border Grid.Row="1" Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,0">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.6*" MinWidth="120"/>
+                                <ColumnDefinition Width="2.4*" MinWidth="160"/>
                                 <ColumnDefinition Width="140"/>
                                 <ColumnDefinition Width="150"/>
                                 <ColumnDefinition Width="90"/>
@@ -650,10 +650,10 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="60"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="CHEK №" Style="{StaticResource ColHead}"/>
+                            <TextBlock Text="TOVARLAR · CHEK №" Style="{StaticResource ColHead}"/>
                             <TextBlock Grid.Column="1" Text="VAQT" Style="{StaticResource ColHead}"/>
                             <TextBlock Grid.Column="2" Text="TO'LOV TURI" Style="{StaticResource ColHead}"/>
-                            <TextBlock Grid.Column="3" Text="TOVARLAR" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Column="3" Text="SONI" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
                             <TextBlock Grid.Column="4" Text="JAMI SUMMA" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
                             <TextBlock Grid.Column="5" Text="FOYDA" Style="{StaticResource ColHead}" HorizontalAlignment="Right"/>
                         </Grid>
@@ -688,9 +688,9 @@
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Height="44" Margin="16,0">
+                                <Grid Height="48" Margin="16,0">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1.6*" MinWidth="120"/>
+                                        <ColumnDefinition Width="2.4*" MinWidth="160"/>
                                         <ColumnDefinition Width="140"/>
                                         <ColumnDefinition Width="150"/>
                                         <ColumnDefinition Width="90"/>
@@ -698,8 +698,19 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="60"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding ReceiptNumber}" Style="{StaticResource Cell}" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"
-                                               ToolTip="{Binding ReceiptNumber}"/>
+                                    <!-- Tovar nomlari (sig'ganicha), ostida kichik chek raqami -->
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <StackPanel.ToolTip>
+                                            <StackPanel MaxWidth="420">
+                                                <TextBlock Text="{Binding ItemsSummary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding ReceiptNumber}" Margin="0,4,0,0" Opacity="0.7"/>
+                                            </StackPanel>
+                                        </StackPanel.ToolTip>
+                                        <TextBlock Text="{Binding ItemsSummary}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Ink}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding ReceiptNumber}" FontSize="11" Foreground="{DynamicResource Ink3}" FontFamily="Consolas"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                    </StackPanel>
                                     <TextBlock Grid.Column="1" Text="{Binding CreatedDateTime, StringFormat={}{0:dd.MM.yyyy HH:mm}}" Style="{StaticResource Cell}"/>
                                     <!-- To'lov turi belgisi -->
                                     <Border Grid.Column="2" CornerRadius="6" Padding="8,3" Margin="0,0,12,0" HorizontalAlignment="Left" VerticalAlignment="Center"

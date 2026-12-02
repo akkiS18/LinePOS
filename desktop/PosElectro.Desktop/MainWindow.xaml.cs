@@ -318,6 +318,18 @@ namespace PosElectro.Desktop
             // 0. Global rasm ko'rish (Lightbox)
             if (_viewModel.IsImagePreviewOpen)
             {
+                if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+                {
+                    _viewModel.CopyPreviewImageCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
+                if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
+                {
+                    _viewModel.SavePreviewImageCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
                 if (e.Key == Key.Escape || e.Key == Key.Enter)
                 {
                     _viewModel.CloseImagePreviewCommand.Execute(null);
@@ -367,6 +379,19 @@ namespace PosElectro.Desktop
                     e.Handled = true;
                     return;
                 }
+            }
+
+            // Tovar formasi: Ctrl+V bilan rasm qo'yish — fokus qayerda bo'lishidan qat'i nazar
+            if (_viewModel.CurrentView == _viewModel.InventoryVM
+                && Views.InventoryView.HandleImagePasteKey(_viewModel.InventoryVM, e))
+                return;
+
+            // Kassa: F12 — yashirin tannarxni ko'rsatish/yashirish (ekranda tugmasi yo'q)
+            if (_viewModel.CurrentView == _viewModel.CashierVM && e.Key == Key.F12)
+            {
+                if (!e.IsRepeat) Services.CostReveal.Current.Toggle(_viewModel.CashierVM.CurrentUsdRate);
+                e.Handled = true;
+                return;
             }
 
             // Skaner apparat savatga qo'shishi FAQAT KASSA oynasida bo'lgandagina ishlasin!

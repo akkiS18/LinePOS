@@ -1014,6 +1014,7 @@
             <Grid.Resources>
                 <ResourceDictionary>
                     <ResourceDictionary.MergedDictionaries>
+                        <ResourceDictionary Source="/PosElectro.Desktop;component/Themes/SmartControls.xaml"/>
                     </ResourceDictionary.MergedDictionaries>
                 </ResourceDictionary>
             </Grid.Resources>
@@ -1024,7 +1025,7 @@
                 </Border.InputBindings>
             </Border>
 
-            <!-- 1.12 Tovar rasmi: 640px karta, 440px rasm maydoni, pastda nomi/narxi -->
+            <!-- 1.12 Tovar rasmi: 640px karta, 440px rasm maydoni, pastda nomi/narxi va nusxalash/saqlash tugmalari -->
             <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24"
                     Background="{DynamicResource Surface}" CornerRadius="16">
                 <Border.Effect>
@@ -1036,18 +1037,28 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <Border Background="{DynamicResource IllusBg}" CornerRadius="16,16,0,0">
+                    <Border Background="{DynamicResource IllusBg}" CornerRadius="16,16,0,0" ClipToBounds="True">
                         <Grid>
                             <Image Source="{Binding PreviewImagePath}" Stretch="Uniform" Margin="20"
                                    RenderOptions.BitmapScalingMode="HighQuality"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   ToolTip="O'ng tugma — nusxalash / saqlash (Ctrl+C / Ctrl+S)">
+                                <Image.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Rasmni nusxalash" InputGestureText="Ctrl+C"
+                                                  Command="{Binding CopyPreviewImageCommand}"/>
+                                        <MenuItem Header="Rasmni saqlab olish…" InputGestureText="Ctrl+S"
+                                                  Command="{Binding SavePreviewImageCommand}"/>
+                                    </ContextMenu>
+                                </Image.ContextMenu>
+                            </Image>
                             <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Width="40" Height="40" Cursor="Hand"
                                     Command="{Binding CloseImagePreviewCommand}" ToolTip="Yopish (Esc)" AutomationProperties.Name="Yopish">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
-                                        <Border x:Name="bd" Background="#FFFFFF" CornerRadius="10">
+                                        <Border x:Name="bd" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10">
                                             <Viewbox Width="18" Height="18">
-                                                <Path Data="M6 6l12 12M18 6L6 18" Stroke="#0F1B21" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                <Path Data="M6 6l12 12M18 6L6 18" Stroke="{DynamicResource Ink}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                                       Width="24" Height="24" Stretch="None"/>
                                             </Viewbox>
                                         </Border>
@@ -1059,54 +1070,169 @@
                                     </ControlTemplate>
                                 </Button.Template>
                             </Button>
+
+                            <!-- Nusxalash / saqlash natijasi (modal ichidagi bildirishnoma) -->
+                            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,14"
+                                    Padding="12,8" CornerRadius="10" BorderThickness="1" IsHitTestVisible="False"
+                                    Visibility="{Binding IsPreviewNoticeVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource OkSoft}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource OkLine}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPreviewNoticeError}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource WarnSoft}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource WarnLine}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                                        <Path StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                              Width="24" Height="24" Stretch="None">
+                                            <Path.Style>
+                                                <Style TargetType="Path">
+                                                    <Setter Property="Data" Value="M20 6L9 17l-5-5"/>
+                                                    <Setter Property="Stroke" Value="{DynamicResource Ok}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPreviewNoticeError}" Value="True">
+                                                            <Setter Property="Data" Value="M12 7v6M12 17h.01"/>
+                                                            <Setter Property="Stroke" Value="{DynamicResource Warn}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Path.Style>
+                                        </Path>
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding PreviewNoticeText}" FontSize="13" FontWeight="SemiBold">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Ok}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPreviewNoticeError}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Warn}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
                         </Grid>
                     </Border>
 
                     <Grid Grid.Row="1" Margin="20,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PreviewImageTitle}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding PreviewImageMeta}" FontSize="13" Foreground="{DynamicResource Ink3}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding PreviewImageTitle}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Ink}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding PreviewImageMeta}" FontSize="13" Foreground="{DynamicResource Ink3}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PreviewImageMeta}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding PreviewImageMeta}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            <DataTrigger Binding="{Binding PreviewImagePrice}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
+                                <Run Text="{Binding PreviewImagePrice, Mode=OneWay}" FontSize="22" FontWeight="ExtraBold"/>
+                                <Run Text="so'm" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Ink3}"/>
                             </TextBlock>
-                        </StackPanel>
-                        <TextBlock Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding PreviewImagePrice}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                            <Run Text="{Binding PreviewImagePrice, Mode=OneWay}" FontSize="22" FontWeight="ExtraBold"/>
-                            <Run Text="so'm" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource Ink3}"/>
-                        </TextBlock>
-                        <Button Grid.Column="2" Margin="16,0,0,0" Height="48" Padding="18,0" Cursor="Hand"
-                                Command="{Binding PreviewAddToCartCommand}"
-                                Visibility="{Binding HasPreviewAddToCart, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border x:Name="bd" Background="{DynamicResource Accent}" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                                        <TextBlock Text="Savatga +1" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Button Height="42" Padding="14,0" Command="{Binding CopyPreviewImageCommand}"
+                                        ToolTip="Rasmni nusxalash (Ctrl+C)">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource BtnSecondary}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPreviewImageCopied}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource OkSoft}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource OkLine}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource Ok}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                                            <Path>
+                                                <Path.Style>
+                                                    <Style TargetType="Path" BasedOn="{StaticResource Ic}">
+                                                        <Setter Property="Data" Value="M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPreviewImageCopied}" Value="True">
+                                                                <Setter Property="Data" Value="M20 6L9 17l-5-5"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                        </Viewbox>
+                                        <TextBlock VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Nusxalash"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsPreviewImageCopied}" Value="True">
+                                                            <Setter Property="Text" Value="Nusxalandi"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Style="{StaticResource BtnSecondary}" Height="42" Padding="14,0" Margin="8,0,0,0"
+                                        Command="{Binding SavePreviewImageCommand}"
+                                        ToolTip="Rasmni kompyuterga saqlash (Ctrl+S)">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                                            <Path Style="{StaticResource Ic}"
+                                                  Data="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5 5 5-5 M12 15V3"/>
+                                        </Viewbox>
+                                        <TextBlock Text="Saqlash" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <Button HorizontalAlignment="Right" Height="42" Padding="18,0" Cursor="Hand"
+                                    Command="{Binding PreviewAddToCartCommand}"
+                                    Visibility="{Binding HasPreviewAddToCart, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bd" Background="{DynamicResource Accent}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                            <TextBlock Text="Savatga +1" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bd" Property="Opacity" Value="0.92"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
                     </Grid>
                 </Grid>
             </Border>

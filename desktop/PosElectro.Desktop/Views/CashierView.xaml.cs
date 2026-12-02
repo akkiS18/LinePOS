@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using PosElectro.Desktop.ViewModels;
 
 namespace PosElectro.Desktop.Views
@@ -18,6 +19,40 @@ namespace PosElectro.Desktop.Views
             };
         }
 
+        public const double CartWheelStepPixels = 34.0;
+
+        /// <summary>Savat ro'yxatida sichqoncha g'ildiragi bir qadamda qancha piksel siljishini hisoblaydi.</summary>
+        public static double ComputeCartScrollOffset(double currentOffset, double scrollableHeight, int wheelDelta, double pixelsPerNotch = CartWheelStepPixels)
+        {
+            if (scrollableHeight <= 0 || wheelDelta == 0) return Math.Clamp(currentOffset, 0, Math.Max(0, scrollableHeight));
+            double step = -(wheelDelta / 120.0) * pixelsPerNotch;
+            return Math.Clamp(currentOffset + step, 0, scrollableHeight);
+        }
+
+        private static T? FindVisualChild<T>(DependencyObject? parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T match) return match;
+                var nested = FindVisualChild<T>(child);
+                if (nested != null) return nested;
+            }
+            return null;
+        }
+
+        private void CartListBox_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            var sv = FindVisualChild<ScrollViewer>(CartListBox);
+            if (sv != null && sv.ScrollableHeight > 0)
+            {
+                sv.ScrollToVerticalOffset(ComputeCartScrollOffset(sv.VerticalOffset, sv.ScrollableHeight, e.Delta));
+                e.Handled = true;
+            }
+        }
+
         /// <summary>Yangi qo'shilgan tovar tepaga tushadi — savat ro'yxatini tepaga aylantiramiz.</summary>
         private void CartItems_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
@@ -27,7 +62,10 @@ namespace PosElectro.Desktop.Views
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (CartListBox.Items.Count > 0) CartListBox.ScrollIntoView(CartListBox.Items[0]);
+                    if (CartListBox.Items.Count == 0) return;
+                    var sv = FindVisualChild<ScrollViewer>(CartListBox);
+                    if (sv != null) sv.ScrollToTop();
+                    else CartListBox.ScrollIntoView(CartListBox.Items[0]);
                 }), System.Windows.Threading.DispatcherPriority.Background);
             }
         }
@@ -131,7 +169,20 @@ namespace PosElectro.Desktop.Views
                     vm.HandleSearchQueryEnter();
                     e.Handled = true;
                 }
+                else if (e.Key == Key.Escape
+                         && !vm.IsPaymentModalOpen && !vm.IsEditModalOpen && !vm.IsUnrecognizedBarcodeModalOpen
+                         && !vm.IsHoldModalOpen && !vm.IsBrakModalOpen && !vm.IsQuickCustomerModalOpen
+                         && vm.HasSearchQuery)
+                {
+                    vm.ClearSearchCommand.Execute(null);
+                    e.Handled = true;
+                }
             }
+        }
+
+        private void ClearSearchBtn_Click(object sender, RoutedEventArgs e)
+        {
+            SearchBox?.Focus();
         }
 
         private void UnrecognizedBarcodeModal_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -429,7 +480,19 @@ namespace PosElectro.Desktop.Views
                     }
                 }
 
-                // 4. Asosiy kassa ekranida tezkor to'lov tugmalari (Space / F8: Naqd, F9: Karta, F10: Aralash):
+                // 4. Asosiy kassa ekranida Esc qidiruvni tozalaydi (fokus qayerda bo'lishidan qat'i nazar)
+                if (e.Key == Key.Escape
+                    && !vm.IsPaymentModalOpen && !vm.IsEditModalOpen && !vm.IsUnrecognizedBarcodeModalOpen
+                    && !vm.IsHoldModalOpen && !vm.IsBrakModalOpen && !vm.IsQuickCustomerModalOpen
+                    && vm.HasSearchQuery)
+                {
+                    vm.ClearSearchCommand.Execute(null);
+                    SearchBox?.Focus();
+                    e.Handled = true;
+                    return;
+                }
+
+                // 5. Asosiy kassa ekranida tezkor to'lov tugmalari (Space / F8: Naqd, F9: Karta, F10: Aralash):
                 if (!vm.IsPaymentModalOpen && !vm.IsEditModalOpen && !vm.IsUnrecognizedBarcodeModalOpen && !vm.IsHoldModalOpen && !vm.IsBrakModalOpen && vm.HasCartItems)
                 {
                     var actualKey = e.Key == Key.System ? e.SystemKey : e.Key;

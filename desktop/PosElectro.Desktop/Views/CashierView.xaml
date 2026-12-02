@@ -6,6 +6,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:models="clr-namespace:PosElectro.Desktop.Models"
              xmlns:controls="clr-namespace:PosElectro.Desktop.Controls"
+             xmlns:services="clr-namespace:PosElectro.Desktop.Services"
              PreviewKeyDown="UserControl_PreviewKeyDown"
              mc:Ignorable="d"
              d:DesignHeight="712" d:DesignWidth="1366">
@@ -18,6 +19,14 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
             </ResourceDictionary.MergedDictionaries>
+            <!-- Yashirin tannarx (F12): narx ostidagi kichik "T: ..." — Services/CostReveal -->
+            <services:CostHintConverter x:Key="CostHint"/>
+            <Style x:Key="CostHintText" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="Foreground" Value="{DynamicResource Ink3}"/>
+                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                <Setter Property="Visibility" Value="{Binding IsOn, Source={x:Static services:CostReveal.Current}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+            </Style>
 
             <!-- 24×24 chiziqli ikonka (maketdagi SVG'lar bilan bir xil koordinatalar). Viewbox ichida o'lchanadi. -->
             <Style x:Key="Ic" TargetType="Path">
@@ -39,19 +48,19 @@
                 <Setter Property="VerticalAlignment" Value="Center"/>
             </Style>
 
-            <!-- Asosiy to'lov tugmasi: 56px, Accent, radius 12 -->
+            <!-- Asosiy to'lov tugmasi: ixcham 36px, Accent, radius 9 -->
             <Style x:Key="PayPrimary" TargetType="Button">
                 <Setter Property="Background" Value="{DynamicResource Accent}"/>
                 <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
-                <Setter Property="Height" Value="56"/>
-                <Setter Property="Padding" Value="16,0"/>
+                <Setter Property="Height" Value="36"/>
+                <Setter Property="Padding" Value="12,0"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -70,16 +79,16 @@
                 </Setter>
             </Style>
 
-            <!-- Ikkinchi darajali to'lov tugmasi: 48px, Surface, LineStrong chegara, radius 10 -->
+            <!-- Ikkinchi darajali to'lov tugmasi: ixcham 32px, Surface, LineStrong chegara, radius 8 -->
             <Style x:Key="PaySecondary" TargetType="Button" BasedOn="{StaticResource PayPrimary}">
                 <Setter Property="Background" Value="{DynamicResource Surface}"/>
                 <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-                <Setter Property="Height" Value="48"/>
-                <Setter Property="Padding" Value="12,0"/>
+                <Setter Property="Height" Value="32"/>
+                <Setter Property="Padding" Value="10,0"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource LineStrong}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -99,11 +108,11 @@
                 </Setter>
             </Style>
 
-            <!-- Savat sarlavhasidagi 40×40 asbob tugmasi -->
+            <!-- Savat sarlavhasidagi 34×34 asbob tugmasi -->
             <Style x:Key="CartTool" TargetType="Button">
-                <Setter Property="Width" Value="40"/>
-                <Setter Property="Height" Value="40"/>
-                <Setter Property="Margin" Value="6,0,0,0"/>
+                <Setter Property="Width" Value="34"/>
+                <Setter Property="Height" Value="34"/>
+                <Setter Property="Margin" Value="5,0,0,0"/>
                 <Setter Property="Background" Value="{DynamicResource Surface}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
                 <Setter Property="Foreground" Value="{DynamicResource Ink2}"/>
@@ -111,7 +120,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -127,17 +136,17 @@
                 </Setter>
             </Style>
 
-            <!-- Savat qatoridagi −/+ tugmasi (40×40, Surface2) -->
+            <!-- Savat qatoridagi −/+ tugmasi (28×26, ixcham) -->
             <Style x:Key="StepBtn" TargetType="Button">
-                <Setter Property="Width" Value="40"/>
-                <Setter Property="Height" Value="40"/>
+                <Setter Property="Width" Value="28"/>
+                <Setter Property="Height" Value="26"/>
                 <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="9">
+                            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="6">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -599,7 +608,43 @@
                                      Background="Transparent" BorderThickness="0" FontSize="15"
                                      Foreground="{DynamicResource Ink}" CaretBrush="{DynamicResource AccentInk}"
                                      VerticalAlignment="Center" VerticalContentAlignment="Center" Padding="0"/>
-                            <TextBlock Grid.Column="2" Text="Enter — savatga" FontSize="12" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center"/>
+                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="Enter — savatga" FontSize="12" Foreground="{DynamicResource Ink3}" VerticalAlignment="Center"
+                                           Visibility="{Binding HasSearchQuery, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+                                <Button Command="{Binding ClearSearchCommand}" Click="ClearSearchBtn_Click"
+                                        Width="28" Height="28" Focusable="False" Cursor="Hand"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        ToolTip="Qidiruvni tozalash (Esc)"
+                                        Visibility="{Binding HasSearchQuery, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource Ink2}"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2}"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsPressed" Value="True">
+                                                                <Setter TargetName="bd" Property="Opacity" Value="0.8"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Button.Style>
+                                    <Viewbox Width="13" Height="13">
+                                        <Path Style="{StaticResource Ic}" Data="M6 6l12 12 M18 6L6 18"/>
+                                    </Viewbox>
+                                </Button>
+                            </Grid>
                         </Grid>
                     </Border>
 
@@ -739,8 +784,23 @@
 
                                                 <Button Command="{Binding DataContext.OpenImagePreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
+                                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         Visibility="{Binding HasImage, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                        ToolTip="Rasmni kattalashtirib ko'rish" Focusable="False" Cursor="Hand">
+                                                        ToolTip="Rasmni kattalashtirib ko'rish (o'ng tugma — nusxalash / saqlash)" Focusable="False" Cursor="Hand">
+                                                    <Button.ContextMenu>
+                                                        <ContextMenu>
+                                                            <MenuItem Header="Rasmni nusxalash"
+                                                                      Command="{Binding PlacementTarget.Tag.CopyProductImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <MenuItem Header="Rasmni saqlab olish…"
+                                                                      Command="{Binding PlacementTarget.Tag.SaveProductImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                            <Separator/>
+                                                            <MenuItem Header="Katta ko'rish"
+                                                                      Command="{Binding PlacementTarget.Tag.OpenImagePreviewCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                        </ContextMenu>
+                                                    </Button.ContextMenu>
                                                     <Button.Template>
                                                         <ControlTemplate TargetType="Button">
                                                             <Border CornerRadius="8">
@@ -750,6 +810,52 @@
                                                             </Border>
                                                         </ControlTemplate>
                                                     </Button.Template>
+                                                </Button>
+
+                                                <Button Command="{Binding DataContext.CopyProductImageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Width="28" Height="28" Margin="6"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                        Focusable="False" Cursor="Hand" ToolTip="Rasmni nusxalash"
+                                                        Visibility="{Binding HasImage, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button">
+                                                            <Setter Property="Opacity" Value="0"/>
+                                                            <Setter Property="IsHitTestVisible" Value="False"/>
+                                                            <Setter Property="Background" Value="{DynamicResource Surface}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource LineStrong}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                                                            <Setter Property="Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border x:Name="bd" Background="{TemplateBinding Background}"
+                                                                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+                                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource Surface2}"/>
+                                                                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                                            </Trigger>
+                                                                            <Trigger Property="IsPressed" Value="True">
+                                                                                <Setter TargetName="bd" Property="Opacity" Value="0.82"/>
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, ElementName=productCard}" Value="True">
+                                                                    <Setter Property="Opacity" Value="0.96"/>
+                                                                    <Setter Property="IsHitTestVisible" Value="True"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                    <Viewbox Width="14" Height="14">
+                                                        <Path Style="{StaticResource Ic}"
+                                                              Data="M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                                    </Viewbox>
                                                 </Button>
 
                                                 <Border Background="{DynamicResource BadSolid}" CornerRadius="6" Padding="8,2" Margin="6"
@@ -768,6 +874,15 @@
                                             <TextBlock Text="{Binding CategoryWarehouseMeta}" FontSize="12" Margin="0,4,0,0"
                                                        Foreground="{DynamicResource Ink3}" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
+
+                                        <TextBlock Grid.Row="2" Style="{StaticResource CostHintText}" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource CostHint}">
+                                                    <Binding/>
+                                                    <Binding Path="UsdRate" Source="{x:Static services:CostReveal.Current}"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
 
                                         <!-- Narx va qoldiq -->
                                         <Grid Grid.Row="3">
@@ -859,11 +974,35 @@
                                                             <Path Style="{StaticResource Ic}" Stroke="{DynamicResource Ink3}" StrokeThickness="1.8"
                                                                   Data="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>
                                                         </Viewbox>
-                                                        <Border CornerRadius="6" Visibility="{Binding HasImage, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                            <Border.Background>
-                                                                <ImageBrush ImageSource="{Binding ImagePath}" Stretch="UniformToFill"/>
-                                                            </Border.Background>
-                                                        </Border>
+                                                        <Button Command="{Binding DataContext.OpenImagePreviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                Visibility="{Binding HasImage, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                ToolTip="Rasmni kattalashtirib ko'rish (o'ng tugma — nusxalash / saqlash)" Focusable="False" Cursor="Hand">
+                                                            <Button.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Header="Rasmni nusxalash"
+                                                                              Command="{Binding PlacementTarget.Tag.CopyProductImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                                    <MenuItem Header="Rasmni saqlab olish…"
+                                                                              Command="{Binding PlacementTarget.Tag.SaveProductImageCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                                    <Separator/>
+                                                                    <MenuItem Header="Katta ko'rish"
+                                                                              Command="{Binding PlacementTarget.Tag.OpenImagePreviewCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                              CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                                                </ContextMenu>
+                                                            </Button.ContextMenu>
+                                                            <Button.Template>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border CornerRadius="6">
+                                                                        <Border.Background>
+                                                                            <ImageBrush ImageSource="{Binding ImagePath}" Stretch="UniformToFill"/>
+                                                                        </Border.Background>
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Button.Template>
+                                                        </Button>
                                                     </Grid>
                                                 </Border>
                                                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
@@ -875,8 +1014,18 @@
                                                 <Border Grid.Column="4" Style="{StaticResource StockPill}" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding StockPillText}" FontSize="12" FontWeight="SemiBold"/>
                                                 </Border>
-                                                <TextBlock Grid.Column="5" Text="{Binding PriceText}" FontWeight="Bold" FontSize="14"
-                                                           HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
+                                                <StackPanel Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding PriceText}" FontWeight="Bold" FontSize="14"
+                                                               HorizontalAlignment="Right" Foreground="{DynamicResource Ink}"/>
+                                                    <TextBlock Style="{StaticResource CostHintText}" HorizontalAlignment="Right">
+                                                        <TextBlock.Text>
+                                                            <MultiBinding Converter="{StaticResource CostHint}">
+                                                                <Binding/>
+                                                                <Binding Path="UsdRate" Source="{x:Static services:CostReveal.Current}"/>
+                                                            </MultiBinding>
+                                                        </TextBlock.Text>
+                                                    </TextBlock>
+                                                </StackPanel>
                                                 <Button Grid.Column="6" Width="44" Height="36" HorizontalAlignment="Right" Focusable="False" Cursor="Hand"
                                                         ToolTip="Savatga qo'shish" Foreground="{DynamicResource AccentInk}"
                                                         Command="{Binding DataContext.AddToCartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -930,12 +1079,12 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Sarlavha: "Savat" + soni, asboblar -->
-                    <Border Grid.Row="0" Padding="16,12" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+                    <!-- Sarlavha: "Savat" + soni, asboblar (ixcham) -->
+                    <Border Grid.Row="0" Padding="12,6" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Savat" FontWeight="Bold" FontSize="16" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
-                                <Border MinWidth="24" Height="22" Padding="7,0" CornerRadius="11" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Savat" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
+                                <Border MinWidth="22" Height="20" Padding="6,0" CornerRadius="10" Margin="8,0,0,0" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="{DynamicResource Accent}"/>
@@ -946,7 +1095,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <TextBlock Text="{Binding TotalItemsCount}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"
+                                    <TextBlock Text="{Binding TotalItemsCount}" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                             </StackPanel>
@@ -954,7 +1103,7 @@
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button Style="{StaticResource CartTool}" Command="{Binding OpenBrakModalCommand}" IsEnabled="{Binding HasCartItems}"
                                         Margin="0" Foreground="{DynamicResource Warn}" ToolTip="Brak sifatida chiqarish (0 so'm)">
-                                    <Viewbox Width="18" Height="18">
+                                    <Viewbox Width="16" Height="16">
                                         <Path Style="{StaticResource Ic}" Data="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z M12 9v4M12 17h.01"/>
                                     </Viewbox>
                                 </Button>
@@ -971,13 +1120,13 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
-                                    <Viewbox Width="18" Height="18">
+                                    <Viewbox Width="16" Height="16">
                                         <Path Style="{StaticResource Ic}" Data="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>
                                     </Viewbox>
                                 </Button>
                                 <Button Style="{StaticResource CartTool}" Command="{Binding HoldCurrentCartCommand}" IsEnabled="{Binding HasCartItems}"
                                         ToolTip="Kutishga qo'yish">
-                                    <Viewbox Width="16" Height="16">
+                                    <Viewbox Width="14" Height="14">
                                         <Path Style="{StaticResource Ic}" StrokeThickness="0" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                               Data="M7 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M15 4h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
                                     </Viewbox>
@@ -985,7 +1134,7 @@
                                 <Button Style="{StaticResource CartTool}" Command="{Binding ClearCartCommand}" IsEnabled="{Binding HasCartItems}"
                                         Background="{DynamicResource BadSoft}" BorderBrush="{DynamicResource BadLine}" Foreground="{DynamicResource Bad}"
                                         ToolTip="Savatni tozalash">
-                                    <Viewbox Width="18" Height="18">
+                                    <Viewbox Width="16" Height="16">
                                         <Path Style="{StaticResource Ic}" Data="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>
                                     </Viewbox>
                                 </Button>
@@ -1037,17 +1186,19 @@
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <!-- Savat qatorlari -->
-                    <ListBox x:Name="CartListBox" Grid.Row="2" Margin="0,8"
+                    <!-- Savat qatorlari (pikselli silliq aylantirish + ixcham balandlik) -->
+                    <ListBox x:Name="CartListBox" Grid.Row="2" Margin="0,2"
                              ItemsSource="{Binding CartItems}"
                              Visibility="{Binding HasCartItems, Converter={StaticResource BooleanToVisibilityConverter}}"
                              Background="Transparent" BorderThickness="0" Padding="0" Focusable="False"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             VirtualizingStackPanel.IsVirtualizing="True"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.CanContentScroll="False"
+                             PreviewMouseWheel="CartListBox_PreviewMouseWheel"
                              ItemContainerStyle="{StaticResource BareItem}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Padding="0,10" Margin="16,0,12,0" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,0,1" Background="Transparent"
+                                <Border Padding="0,5" Margin="12,0,10,0" BorderBrush="{DynamicResource LineSoft}" BorderThickness="0,0,0,1" Background="Transparent"
                                         ToolTip="Narx yoki miqdorni o'zgartirish uchun 2 marta bosing">
                                     <Border.InputBindings>
                                         <MouseBinding Gesture="LeftDoubleClick"
@@ -1062,14 +1213,14 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" Margin="0,0,8,0" Focusable="False" Cursor="Hand" VerticalAlignment="Center"
+                                            <Button Grid.Column="0" Margin="0,0,6,0" Focusable="False" Cursor="Hand" VerticalAlignment="Center"
                                                     Visibility="{Binding HasSellingPrice2, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                     ToolTip="1-narx / 2-narx (usta narxi)"
                                                     Command="{Binding DataContext.ToggleCartPriceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="bd" Height="22" Padding="6,0" CornerRadius="6" Background="{DynamicResource Surface2}"
+                                                        <Border x:Name="bd" Height="20" Padding="5,0" CornerRadius="5" Background="{DynamicResource Surface2}"
                                                                 BorderBrush="{DynamicResource Line}" BorderThickness="1">
                                                             <TextBlock x:Name="tx" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource Ink3}">
                                                                 <Run Text="⇄"/><Run Text="{Binding PriceNumberDisplay, Mode=OneWay}"/>
@@ -1088,28 +1239,28 @@
                                                     </ControlTemplate>
                                                 </Button.Template>
                                             </Button>
-                                            <TextBlock Grid.Column="1" Text="{Binding Product.Name}" FontWeight="SemiBold" FontSize="14"
+                                            <TextBlock Grid.Column="1" Text="{Binding Product.Name}" FontWeight="SemiBold" FontSize="13"
                                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Ink}"/>
-                                            <Button Grid.Column="2" Width="32" Height="32" Margin="8,0,0,0" Focusable="False"
+                                            <Button Grid.Column="2" Width="24" Height="24" Margin="6,0,0,0" Focusable="False"
                                                     Style="{StaticResource GhostIconBtn}" ToolTip="Qatorni o'chirish"
                                                     Command="{Binding DataContext.RemoveFromCartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}">
-                                                <Viewbox Width="16" Height="16">
+                                                <Viewbox Width="13" Height="13">
                                                     <Path Style="{StaticResource Ic}" Data="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
                                                 </Viewbox>
                                             </Button>
                                         </Grid>
 
                                         <!-- 2-qator: narx / ombor · [− qty +] · qator jami -->
-                                        <Grid Margin="0,6,0,0">
+                                        <Grid Margin="0,3,0,0">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="92"/>
+                                                <ColumnDefinition Width="86"/>
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding PriceLineText}" FontSize="13">
+                                                    <TextBlock Text="{Binding PriceLineText}" FontSize="12">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Foreground" Value="{DynamicResource Ink2}"/>
@@ -1121,33 +1272,41 @@
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <TextBlock Text="{Binding OriginalPrice, StringFormat='{}{0:N0}'}" FontSize="12" Margin="5,0,0,0"
+                                                    <TextBlock Text="{Binding OriginalPrice, StringFormat='{}{0:N0}'}" FontSize="11" Margin="5,0,0,0"
                                                                Foreground="{DynamicResource Ink3}" TextDecorations="Strikethrough" VerticalAlignment="Bottom"
                                                                Visibility="{Binding ShowOriginalPrice, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding WarehouseName}" FontSize="12" Margin="0,2,0,0" Foreground="{DynamicResource Ink3}"
+                                                <TextBlock Text="{Binding WarehouseName}" FontSize="11" Margin="0,1,0,0" Foreground="{DynamicResource Ink3}"
                                                            TextTrimming="CharacterEllipsis"
                                                            Visibility="{Binding HasWarehouse, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                <TextBlock Style="{StaticResource CostHintText}" Margin="0,1,0,0">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource CostHint}">
+                                                            <Binding Path="Product"/>
+                                                            <Binding Path="UsdRate" Source="{x:Static services:CostReveal.Current}"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
                                             </StackPanel>
 
-                                            <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" VerticalAlignment="Center"
+                                            <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="7" VerticalAlignment="Center"
                                                     Background="{DynamicResource Surface2}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Button Style="{StaticResource StepBtn}" Focusable="False" ToolTip="Kamaytirish"
                                                             Command="{Binding DataContext.DecreaseQuantityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}">
-                                                        <Viewbox Width="16" Height="16">
+                                                        <Viewbox Width="12" Height="12">
                                                             <Path Style="{StaticResource Ic}" StrokeThickness="2.4" Data="M5 12h14"/>
                                                         </Viewbox>
                                                     </Button>
-                                                    <Border Background="{DynamicResource Surface}" MinWidth="44" Padding="4,0">
+                                                    <Border Background="{DynamicResource Surface}" MinWidth="32" Padding="3,0">
                                                         <TextBlock Text="{Binding Quantity}" TextAlignment="Center" VerticalAlignment="Center"
-                                                                   FontWeight="Bold" FontSize="14" Foreground="{DynamicResource Ink}"/>
+                                                                   FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource Ink}"/>
                                                     </Border>
                                                     <Button Style="{StaticResource StepBtn}" Focusable="False" ToolTip="Ko'paytirish"
                                                             Command="{Binding DataContext.IncreaseQuantityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}">
-                                                        <Viewbox Width="16" Height="16">
+                                                        <Viewbox Width="12" Height="12">
                                                             <Path Style="{StaticResource Ic}" StrokeThickness="2.4" Data="M12 5v14M5 12h14"/>
                                                         </Viewbox>
                                                     </Button>
@@ -1155,7 +1314,7 @@
                                             </Border>
 
                                             <TextBlock Grid.Column="2" Text="{Binding TotalPrice, StringFormat='{}{0:N0}'}" TextAlignment="Right"
-                                                       FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
+                                                       FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -1178,71 +1337,68 @@
                     </StackPanel>
 
                     <!-- Savat ro'yxati bilan to'lov paneli orasidagi soya: qatorlar panel ostiga kirib ketayotgani bilinadi -->
-                    <Border Grid.Row="2" Height="14" VerticalAlignment="Bottom" IsHitTestVisible="False"
+                    <Border Grid.Row="2" Height="10" VerticalAlignment="Bottom" IsHitTestVisible="False"
                             Visibility="{Binding HasCartItems, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                 <GradientStop Color="#000F1B21" Offset="0"/>
-                                <GradientStop Color="#240F1B21" Offset="1"/>
+                                <GradientStop Color="#1F0F1B21" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
 
-                    <!-- To'lov paneli -->
-                    <Border Grid.Row="3" Padding="16,12,16,16" BorderBrush="{DynamicResource LineStrong}" BorderThickness="0,2,0,0" Background="{DynamicResource Surface2}">
+                    <!-- Ixcham to'lov paneli: ro'yxat balandligini maksimal kattalashtiradi -->
+                    <Border Grid.Row="3" Padding="12,6,12,8" BorderBrush="{DynamicResource LineStrong}" BorderThickness="0,1.5,0,0" Background="{DynamicResource Surface2}">
                         <StackPanel>
-                            <Grid TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Ink2}">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock Text="{Binding CartItemsLine}"/>
-                                <TextBlock Text="{Binding SubtotalAmount, StringFormat='{}{0:N0}'}" HorizontalAlignment="Right"/>
-                                <TextBlock Grid.Row="1" Text="Chegirma" Margin="0,4,0,0"/>
-                                <TextBlock Grid.Row="1" Text="{Binding DiscountText}" Margin="0,4,0,0" HorizontalAlignment="Right"
-                                           FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"/>
+                            <Grid TextElement.FontSize="11.5" TextElement.Foreground="{DynamicResource Ink2}">
+                                <TextBlock Text="{Binding CartItemsLine}" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Visibility="{Binding HasDiscount, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <TextBlock Text="Chegirma "/>
+                                    <TextBlock Text="{Binding DiscountText}" FontWeight="SemiBold" Foreground="{DynamicResource AccentInk}"/>
+                                </StackPanel>
                             </Grid>
 
-                            <Grid Margin="0,10,0,0">
-                                <TextBlock Text="Jami" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Ink2}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
-                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" Foreground="{DynamicResource Ink}">
-                                    <Run Text="{Binding TotalAmount, Mode=OneWay, StringFormat='{}{0:N0}'}" FontSize="30" FontWeight="ExtraBold"/>
-                                    <Run Text="so'm" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Ink2}"/>
+                            <Grid Margin="0,2,0,0">
+                                <TextBlock Text="Jami" FontWeight="SemiBold" FontSize="12.5" Foreground="{DynamicResource Ink2}" VerticalAlignment="Center"/>
+                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Ink}">
+                                    <Run Text="{Binding TotalAmount, Mode=OneWay, StringFormat='{}{0:N0}'}" FontSize="20" FontWeight="ExtraBold"/>
+                                    <Run Text="so'm" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Ink2}"/>
                                 </TextBlock>
                             </Grid>
 
-                            <Button Style="{StaticResource PayPrimary}" Margin="0,10,0,0" Command="{Binding OpenCashSaleCommand}" IsEnabled="{Binding HasCartItems}"
+                            <Button Style="{StaticResource PayPrimary}" Margin="0,6,0,0" Command="{Binding OpenCashSaleCommand}" IsEnabled="{Binding HasCartItems}"
                                     ToolTip="Naqd pul orqali sotish (Space / F8)">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Viewbox Width="22" Height="22">
+                                        <Viewbox Width="17" Height="17">
                                             <Path Style="{StaticResource Ic}" Data="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M6 12h.01M18 12h.01"/>
                                         </Viewbox>
-                                        <TextBlock Text="Naqd to'lash" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Naqd to'lash" FontSize="14.5" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
-                                    <Border Style="{StaticResource KbdChip}" HorizontalAlignment="Right">
-                                        <TextBlock Text="Space · F8" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold"/>
+                                    <Border Style="{StaticResource KbdChip}" Padding="6,2" HorizontalAlignment="Right">
+                                        <TextBlock Text="Space · F8" FontFamily="Consolas" FontSize="11" FontWeight="SemiBold"/>
                                     </Border>
                                 </Grid>
                             </Button>
 
-                            <Grid Margin="0,8,0,0">
+                            <Grid Margin="0,5,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="6"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Button Style="{StaticResource PaySecondary}" Command="{Binding OpenCardSaleCommand}" IsEnabled="{Binding HasCartItems}"
                                         ToolTip="Plastik karta orqali sotish (F9)">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Viewbox Width="18" Height="18">
+                                            <Viewbox Width="15" Height="15">
                                                 <Path Style="{StaticResource Ic}" Data="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M2 10h20"/>
                                             </Viewbox>
-                                            <TextBlock Text="Karta" FontSize="14" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Karta" FontSize="13" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6,2" CornerRadius="5" BorderBrush="{DynamicResource Line}" BorderThickness="1">
-                                            <TextBlock Text="F9" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Ink2}"/>
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5,1" CornerRadius="4" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                                            <TextBlock Text="F9" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource Ink2}"/>
                                         </Border>
                                     </Grid>
                                 </Button>
@@ -1250,13 +1406,13 @@
                                         ToolTip="Aralash to'lov: naqd + karta (F10)">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Viewbox Width="18" Height="18">
+                                            <Viewbox Width="15" Height="15">
                                                 <Path Style="{StaticResource Ic}" Data="M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>
                                             </Viewbox>
-                                            <TextBlock Text="Aralash" FontSize="14" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Aralash" FontSize="13" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6,2" CornerRadius="5" BorderBrush="{DynamicResource Line}" BorderThickness="1">
-                                            <TextBlock Text="F10" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Ink2}"/>
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Padding="5,1" CornerRadius="4" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+                                            <TextBlock Text="F10" FontFamily="Consolas" FontSize="10" Foreground="{DynamicResource Ink2}"/>
                                         </Border>
                                     </Grid>
                                 </Button>

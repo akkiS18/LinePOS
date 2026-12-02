@@ -394,47 +394,65 @@ namespace PosElectro.Desktop.ViewModels
         /// <summary>Buferdagi rasmni (Telegram "Copy image", brauzer, skrinshot yoki nusxalangan fayl) formaga qo'yadi.</summary>
         public bool TryPasteFormImage()
         {
+            IDataObject? data;
+            try { data = Clipboard.GetDataObject(); }
+            catch (Exception ex)
+            {
+                FormErrorMessage = $"Buferni o'qib bo'lmadi: {ex.Message}";
+                return true; // xabar ko'rsatildi
+            }
+            return data != null && SetFormImageFromData(data);
+        }
+
+        /// <summary>
+        /// Bufer yoki sudrab tashlangan ma'lumotdagi rasmni formaga qo'yadi (manbalar: <see cref="Services.PastedImageReader"/>).
+        /// Rasm topilmasa false; topilsa (yoki xato xabari ko'rsatilsa) true.
+        /// </summary>
+        public bool SetFormImageFromData(IDataObject data)
+        {
             try
             {
-                var data = Clipboard.GetDataObject();
-                if (data == null) return false;
-
-                // 1) Nusxalangan rasm fayli (Explorer / Telegram'dan fayl sifatida)
-                if (data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] files)
-                {
-                    var img = files.FirstOrDefault(IsImageFile);
-                    if (img != null) return SetFormImageFromFile(img);
-                }
-
-                // 2) PNG oqimi (Telegram, Chrome — shaffoflik saqlanadi)
-                if (data.GetDataPresent("PNG") && data.GetData("PNG") is System.IO.Stream png)
-                {
-                    var decoded = System.Windows.Media.Imaging.BitmapDecoder.Create(png,
-                        System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
-                        System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
-                    return SetFormImageFromBitmap(decoded);
-                }
-
-                // 3) Oddiy rasm (DIB / Bitmap)
-                if (Clipboard.ContainsImage())
-                {
-                    var bmp = Clipboard.GetImage();
-                    if (bmp != null) return SetFormImageFromBitmap(bmp);
-                }
+                var found = Services.PastedImageReader.Read(data);
+                if (found == null) return false;
+                if (found.FilePath != null) return SetFormImageFromFile(found.FilePath);
+                if (found.Bitmap != null) return SetFormImageFromBitmap(found.Bitmap);
+                if (found.Url != null) { _ = DownloadFormImageAsync(found.Url); return true; }
             }
             catch (Exception ex)
             {
                 FormErrorMessage = $"Rasmni qo'yib bo'lmadi: {ex.Message}";
-                return true; // xabar ko'rsatildi
+                return true;
             }
             return false;
         }
 
-        public static bool IsImageFile(string path)
+        private static readonly System.Net.Http.HttpClient ImageHttp = new() { Timeout = TimeSpan.FromSeconds(20) };
+        private const long MaxDownloadBytes = 25L * 1024 * 1024;
+
+        /// <summary>Brauzerdan faqat manzil kelganda (sudrab tashlash, sahifadan nusxa) rasm internetdan yuklab olinadi.</summary>
+        private async System.Threading.Tasks.Task DownloadFormImageAsync(Uri url)
         {
-            var ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
-            return ext is ".jpg" or ".jpeg" or ".png" or ".webp" or ".bmp" or ".gif";
+            var formOwner = _editingProduct;
+            FormErrorMessage = "Rasm internetdan yuklanmoqda…";
+            try
+            {
+                using var resp = await ImageHttp.GetAsync(url, System.Net.Http.HttpCompletionOption.ResponseHeadersRead);
+                resp.EnsureSuccessStatusCode();
+                if (resp.Content.Headers.ContentLength > MaxDownloadBytes) throw new InvalidOperationException("rasm juda katta");
+                var bytes = await resp.Content.ReadAsByteArrayAsync();
+                if (bytes.Length > MaxDownloadBytes) throw new InvalidOperationException("rasm juda katta");
+                var bmp = Services.PastedImageReader.Decode(bytes) ?? throw new InvalidOperationException("bu rasm emas");
+                if (!IsAddEditFormVisible || !ReferenceEquals(formOwner, _editingProduct)) return; // forma yopilgan
+                SetFormImageFromBitmap(bmp);
+            }
+            catch (Exception ex)
+            {
+                if (IsAddEditFormVisible && ReferenceEquals(formOwner, _editingProduct))
+                    FormErrorMessage = $"Rasmni internetdan yuklab bo'lmadi ({ex.Message}). Rasmni kompyuterga saqlab, faylni tashlang.";
+            }
         }
+
+        public static bool IsImageFile(string path) => Services.PastedImageReader.IsImageFile(path);
 
         /// <summary>Faylni (sudrab tashlash yoki nusxalash) formaga rasm qilib qo'yadi — "Rasm qo'shish" bilan bir xil joyga.</summary>
         public bool SetFormImageFromFile(string sourcePath)

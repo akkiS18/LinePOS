@@ -38,7 +38,7 @@
     </Window.Resources>
 
     <Grid Background="{DynamicResource Scrim}" TextElement.Foreground="{DynamicResource Ink}">
-        <Border Style="{StaticResource ModalCard}" Width="640" Margin="24">
+        <Border Style="{StaticResource ModalCard}" Width="760" Margin="24">
             <StackPanel>
                 <!-- Sarlavha -->
                 <DockPanel Margin="24,18,16,12">
@@ -190,6 +190,15 @@
                                 <Viewbox Width="18" Height="18">
                                     <Path Style="{StaticResource Ic}" Data="M2 12s4-7 10-7s10 7 10 7s-4 7-10 7s-10-7-10-7z M12 9a3 3 0 1 0 0.01 0"/>
                                 </Viewbox>
+                            </Button>
+                            <Button Click="BtnExcel_Click" Style="{StaticResource BtnSecondary}" Padding="14,0" Margin="0,0,10,0"
+                                    ToolTip="Chekni rasmlari bilan Excel faylga saqlash — mijozga Telegram orqali yuborish uchun">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="18" Height="18" Margin="0,0,8,0">
+                                        <Path Style="{StaticResource Ic}" Data="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M9 13l6 6 M15 13l-6 6"/>
+                                    </Viewbox>
+                                    <TextBlock Text="Excel" VerticalAlignment="Center"/>
+                                </StackPanel>
                             </Button>
                             <Button Content="A4 hisob-faktura" Click="BtnPrintA4_Click" Style="{StaticResource BtnSecondary}" Padding="14,0" Margin="0,0,10,0"
                                     ToolTip="A4 printerda hisob-faktura chiqarish"/>

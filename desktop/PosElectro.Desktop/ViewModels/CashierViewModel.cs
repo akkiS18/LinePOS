@@ -438,7 +438,7 @@ namespace PosElectro.Desktop.ViewModels
 
         public bool IsShowingTopSellers => string.IsNullOrWhiteSpace(SearchQuery);
         public bool IsShowingSearch => !string.IsNullOrWhiteSpace(SearchQuery);
-        public bool HasSearchQuery => !string.IsNullOrWhiteSpace(SearchQuery);
+        public bool HasSearchQuery => !string.IsNullOrEmpty(SearchQuery);
         public bool IsEmptySearchResult => DisplayProducts.Count == 0 && !string.IsNullOrWhiteSpace(SearchQuery);
 
         public ICommand AddToCartCommand { get; }
@@ -449,7 +449,10 @@ namespace PosElectro.Desktop.ViewModels
         public ICommand CompleteSaleCommand { get; }
         public ICommand SelectCategoryCommand { get; }
         public ICommand SearchQueryEnterCommand { get; }
+        public ICommand ClearSearchCommand { get; }
         public ICommand OpenImagePreviewCommand { get; }
+        public ICommand CopyProductImageCommand { get; }
+        public ICommand SaveProductImageCommand { get; }
 
         // Hold Cart komandalari va modal holatlari
         private bool _isHoldModalOpen;
@@ -872,7 +875,6 @@ namespace PosElectro.Desktop.ViewModels
                 if (p != null) 
                 { 
                     AddToCart(p); 
-                    SearchQuery = string.Empty; 
                 } 
             });
             OpenImagePreviewCommand = new RelayCommand<Product>(p =>
@@ -884,6 +886,24 @@ namespace PosElectro.Desktop.ViewModels
                     MainViewModel.ShowImage(p.ImagePath, p.Name, meta, $"{p.SellingPrice:N0}",
                                             () => AddToCartCommand.Execute(p));
                 }
+            });
+            CopyProductImageCommand = new RelayCommand<Product>(p =>
+            {
+                if (p == null || !p.HasImage) return;
+                var res = ProductImageClipboard.CopyImageToClipboard(p.ImagePath);
+                if (res.Success)
+                    ShowToast("Rasm nusxalandi", p.Name, "ok", 2.5);
+                else
+                    ShowToast("Nusxalab bo'lmadi", res.Error ?? "Xatolik yuz berdi", "warn", 3.5);
+            });
+            SaveProductImageCommand = new RelayCommand<Product>(p =>
+            {
+                if (p == null || !p.HasImage) return;
+                var res = ProductImageClipboard.SaveImageWithDialog(p.ImagePath, p.Name, Application.Current?.MainWindow);
+                if (res.Saved)
+                    ShowToast("Rasm saqlandi", System.IO.Path.GetFileName(res.SavedPath ?? ""), "ok", 3.0);
+                else if (!res.Cancelled)
+                    ShowToast("Saqlab bo'lmadi", res.Error ?? "Xatolik yuz berdi", "warn", 3.5);
             });
             RemoveFromCartCommand = new RelayCommand<CartItemModel>(c => { if (c != null) RemoveFromCartWithUndo(c); });
             IncreaseQuantityCommand = new RelayCommand<CartItemModel>(c => { if (c != null) ChangeQuantity(c, 1.0); });
@@ -900,6 +920,12 @@ namespace PosElectro.Desktop.ViewModels
             SetTileModeCommand = new RelayCommand(_ => IsListMode = false);
             SetListModeCommand = new RelayCommand(_ => IsListMode = true);
             SearchQueryEnterCommand = new RelayCommand(HandleSearchQueryEnter);
+            ClearSearchCommand = new RelayCommand(_ =>
+            {
+                SearchQuery = string.Empty;
+                _searchDebounceTimer.Stop();
+                ApplyFilter();
+            });
 
             OpenPaymentModalCommand = new RelayCommand(p => {
                 if (p != null && int.TryParse(p.ToString(), out var m))
@@ -992,6 +1018,7 @@ namespace PosElectro.Desktop.ViewModels
             ? "Tovar yo'q"
             : $"{CartItems.Count} xil · {CartItems.Sum(i => i.Quantity):0.##} birlik";
         public string DiscountText => DiscountTotal > 0.5 ? $"−{DiscountTotal:N0}" : "0";
+        public bool HasDiscount => DiscountTotal > 0.5;
         public bool HasCartItems => CartItems.Count > 0;
         public bool HasHeldCarts => HeldCarts.Count > 0;
         public string CompleteSaleButtonText => CartItems.Count > 0 ? $"🛒 SOTISH ({TotalAmount:N0} so'm)" : "🛒 SOTISH";
@@ -1651,9 +1678,13 @@ namespace PosElectro.Desktop.ViewModels
         }
 
         // --- YAGONA SOTISH VA TO'LOV MANTIG'I ---
+        /// <summary>Kassadagi so'nggi ma'lum USD kursi (yashirin tannarxni so'mda ko'rsatish uchun).</summary>
+        public double CurrentUsdRate => _currencyService.GetCachedUsdRate();
+
         public void OpenPaymentModal(int paymentType = 0)
         {
             if (CartItems.Count == 0) return;
+            Services.CostReveal.Current.Hide(); // to'lov paytida xaridor ekranga qaraydi
             CurrentCardTaxRate = _db.GetCardTaxRate();
             _isDebtSale = false;
             OnPropertyChanged(nameof(IsDebtSale));
@@ -1877,7 +1908,9 @@ namespace PosElectro.Desktop.ViewModels
                 DebtNote = string.Empty;
 
                 StatusMessage = $"🎉 Savdo muvaffaqiyatli yakunlandi! Jami: {totalFormatted} so'm ({sale.PaymentTypeDisplay})";
-                ShowToast("To'lov muvaffaqiyatli amalga oshirildi! 🎉", $"Jami summa: {totalFormatted} so'm • {sale.PaymentTypeDisplay}");
+                var soldSale = sale;
+                ShowToast("To'lov muvaffaqiyatli amalga oshirildi! 🎉", $"Jami summa: {totalFormatted} so'm • {sale.PaymentTypeDisplay}", "ok", 8,
+                    "Excel chek", () => Services.ReceiptExcelExporter.SaveWithDialog(soldSale, _db, Application.Current?.MainWindow));
             }
             catch (Exception ex)
             {
@@ -2219,6 +2252,7 @@ namespace PosElectro.Desktop.ViewModels
             OnPropertyChanged(nameof(DiscountTotal));
             OnPropertyChanged(nameof(CartItemsLine));
             OnPropertyChanged(nameof(DiscountText));
+            OnPropertyChanged(nameof(HasDiscount));
             OnPropertyChanged(nameof(HasCartItems));
             OnPropertyChanged(nameof(CompleteSaleButtonText));
             OnPropertyChanged(nameof(IsAllPrice2Active));
