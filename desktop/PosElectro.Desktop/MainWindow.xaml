@@ -317,6 +317,19 @@
                                         <TextBlock Grid.Column="1" Text="Zaxira nusxa olish" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                     </Grid>
                                 </Button>
+                                <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenTelegramBackupCommand}" Click="SettingsMenuItem_Click">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                            <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Ink2}" Data="M22 2L11 13 M22 2l-7 20-4-9-9-4z"/>
+                                        </Viewbox>
+                                        <TextBlock Grid.Column="1" Text="Telegram zaxira (baza + rasmlar)" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </Button>
                                 <Button Style="{StaticResource MenuRowButton}" Command="{Binding OpenContactModalCommand}" Click="SettingsMenuItem_Click">
                                     <Grid>
                                         <Grid.ColumnDefinitions>

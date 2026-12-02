@@ -225,7 +225,7 @@ public sealed class AdminPinSettingsDialog : Window
         var chipsLabel = ModalKit.Label(this, "Yoqilganda PIN so'raladi:"); chipsLabel.Margin = new Thickness(0, 16, 0, 6);
         panel.Children.Add(chipsLabel);
         var chips = new WrapPanel();
-        foreach (var t in new[] { "Foyda (hisobotlar)", "Tan narx (ombor)", "Karta foizi", "Excel hisobotlar", "Bazani tiklash" })
+        foreach (var t in new[] { "Foyda (hisobotlar)", "Tan narx (ombor)", "Karta foizi", "Excel hisobotlar", "Bazani tiklash", "Telegram zaxira" })
         {
             var chip = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 0, 6, 6),
                                     Child = ModalKit.Text(t, 13, "Ink") };

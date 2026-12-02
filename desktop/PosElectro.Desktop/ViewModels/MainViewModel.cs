@@ -14,6 +14,9 @@ namespace PosElectro.Desktop.ViewModels
 
         public DatabaseContext Database { get; }
         private readonly System.Threading.Timer _dailyBackupTimer;
+        private readonly System.Threading.Timer _telegramBackupTimer;
+        public TelegramBackupRunner TelegramBackup { get; }
+        public ICommand OpenTelegramBackupCommand { get; }
         public ProductService ProductService { get; }
         public CurrencyService CurrencyService { get; }
         public BarcodeScannerService ScannerService { get; }
@@ -190,6 +193,19 @@ namespace PosElectro.Desktop.ViewModels
                 try { Database.DailyBackup(); }
                 catch (Exception ex) { try { Debug.WriteLine("Kunlik zaxira xatosi: " + ex.Message); } catch { } }
             }, null, TimeSpan.FromMinutes(2), TimeSpan.FromHours(1));
+
+            // Telegramga kunlik zaxira (baza + rasmlar): har 10 daqiqada vaqti kelganmi tekshiriladi
+            TelegramBackup = new TelegramBackupRunner(Database);
+            _telegramBackupTimer = new System.Threading.Timer(_ =>
+            {
+                try { TelegramBackup.RunIfDueAsync().GetAwaiter().GetResult(); }
+                catch (Exception ex) { try { Debug.WriteLine("Telegram zaxira xatosi: " + ex.Message); } catch { } }
+            }, null, TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(10));
+            OpenTelegramBackupCommand = new RelayCommand(() =>
+            {
+                if (!Services.AdminGate.Current.EnsureUnlocked("Telegram zaxirani sozlash uchun Admin PIN kerak.")) return;
+                new Views.TelegramBackupDialog(TelegramBackup) { Owner = Application.Current?.MainWindow }.ShowDialog();
+            });
 
             // Standart boshlang'ich oyna: Har doim KASSA bo'lib ochiladi!
             CurrentView = CashierVM;
@@ -491,6 +507,25 @@ namespace PosElectro.Desktop.ViewModels
                 };
 
                 if (ofd.ShowDialog() != true) return;
+                bool isZip = string.Equals(Path.GetExtension(ofd.FileName), ".zip", StringComparison.OrdinalIgnoreCase);
+
+                // Telegram zaxirasining 2-, 3-qismlari: bazasiz, faqat rasmlar — bazaga tegmay rasmlarni qaytaramiz
+                if (isZip && !BackupPackage.ContainsDatabase(ofd.FileName))
+                {
+                    var count = BackupPackage.CountImages(ofd.FileName);
+                    if (count == 0) throw new InvalidOperationException("Zip ichida baza ham, tovar rasmlari ham topilmadi.");
+                    if (MessageBox.Show($"Bu faylda faqat tovar rasmlari bor ({count} ta).\nBaza o'zgarmaydi — rasmlar tovarlarga qaytariladi. Davom etilsinmi?",
+                            "Rasmlarni tiklash", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    var extracted = BackupPackage.ExtractImages(ofd.FileName, BackupPackage.DefaultImagesDir);
+                    var (fixedImgs, stillMissing) = BackupPackage.RepairImagePaths(Database.DatabaseFilePath, BackupPackage.DefaultImagesDir);
+                    CashierVM.RefreshProducts();
+                    InventoryVM.Refresh();
+                    MessageBox.Show($"✅ {extracted} ta rasm tiklandi, {fixedImgs} ta tovarga qayta bog'landi." +
+                                    (stillMissing > 0 ? $"\n\n{stillMissing} ta tovar rasmi hali topilmadi — boshqa qismlarni ham tiklang." : ""),
+                        "Rasmlar tiklandi", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
                 var (restorePath, restoreIsTemp) = DatabaseContext.PrepareBackupForRestore(ofd.FileName);
                 try
                 {
@@ -510,6 +545,17 @@ namespace PosElectro.Desktop.ViewModels
                         Services.AdminGate.Current.Reload();
                     } finally { if(wasRunning)SyncServer.Start(); }
 
+                    // Rasmlar: zipda bo'lsa papkaga ochiladi, so'ng yo'llar shu kompyuterdagi papkaga moslanadi
+                    string imagesNote = string.Empty;
+                    try
+                    {
+                        var extracted = isZip ? BackupPackage.ExtractImages(ofd.FileName, BackupPackage.DefaultImagesDir) : 0;
+                        var (_, stillMissing) = BackupPackage.RepairImagePaths(Database.DatabaseFilePath, BackupPackage.DefaultImagesDir);
+                        if (extracted > 0) imagesNote += $"\n{extracted} ta tovar rasmi ham tiklandi.";
+                        if (stillMissing > 0) imagesNote += $"\n\n⚠️ {stillMissing} ta tovar rasmi topilmadi. Telegram zaxirasi bir necha qismdan iborat bo'lsa, qolgan qismlarini ham shu yerdan tiklang.";
+                    }
+                    catch (Exception imgEx) { imagesNote = "\n\n⚠️ Rasmlarni tiklab bo'lmadi: " + imgEx.Message; }
+
                     // Re-initialize view models
                     CashierVM.RefreshProducts();
                     CashierVM.RefreshCategories();
@@ -520,7 +566,7 @@ namespace PosElectro.Desktop.ViewModels
 
                     MessageBox.Show(
                         "✅ Ma'lumotlar bazasi zaxiradan muvaffaqiyatli tiklandi!\n\n" +
-                        "Barcha tovarlar, qarzlar va hisobotlar yangilandi.",
+                        "Barcha tovarlar, qarzlar va hisobotlar yangilandi." + imagesNote,
                         "Muvaffaqiyatli tiklandi",
                         MessageBoxButton.OK,
                         MessageBoxImage.Information);

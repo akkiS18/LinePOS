@@ -112,6 +112,14 @@ Ranglar ustuni: A+B bosqichidan keyin hammasi tokenda, lekin yorug' temada ekran
 
 ## Oxirgi qadam
 
+**2026-12-02 (Claude Code) — Telegram zaxira kompyuterdan (baza + tovar rasmlari):**
+- Tekshiruv: bazada rasm emas, faqat fayl yo'li (`products.image_path`) saqlanadi; Telegram zaxirasi faqat telefondan ketardi va hech bir kompyuter zaxirasiga rasmlar kirmasdi — kompyuter buzilsa rasmlar yo'qolardi.
+- Yangi: ⚙ → "Telegram zaxira (baza + rasmlar)" (`Views/TelegramBackupDialog.cs`, Admin PIN bilan). Bot telefondagi bilan bir xil (@SmartKassaBackupBot). Ulanish `?start=<kompyuter kodi>` havolasi orqali — bot umumiy bo'lgani uchun chat faqat shu kod bo'yicha tanlanadi, `getUpdates` tasdiqlanmaydi (telefonga xalaqit bermasin). Sozlamalar `app_settings` dagi `tg_*` kalitlarda.
+- Har kuni belgilangan soatda (standart 23:00), kompyuter o'chiq bo'lsa keyingi yoqilganda; xatodan keyin 30 daqiqada qayta urinadi (`Services/TelegramBackupRunner.cs`, `MainViewModel` 10 daqiqalik taymer).
+- Paket: `Services/BackupPackage.cs` — `.zip` ichida `pos_desktop.db` + `product_images/…`; 45 MB dan oshsa qismlarga bo'linadi (2-, 3-qismda faqat rasmlar), Telegram bot 50 MB chegarasi uchun.
+- Tiklash: zipdagi rasmlar `product_images` ga ochiladi va yo'llar shu kompyuterga moslanadi (`RepairImagePaths`); faqat rasmlar qismi tanlansa baza o'zgarmaydi. Testlar: `TelegramBackupTests` (116 test o'tdi). Haqiqiy Telegramga yuborish qo'lda sinalmagan.
+- O'rnatish fayli 1.1.6: `desktop/Output/Line_kassa_Desktop_Setup_1.1.6.exe`.
+
 **2026-11-22 (Claude Code) — egasi so'rovlari: yashirin tannarx, hisobotda tovar nomi, dark mode, Excel chek:**
 - Kassada yashirin tannarx: ekranda tugma yo'q, **F12** bosilganda plitka, ro'yxat va savat qatorida narx ostida kichik "T: …" (USD bo'lsa "T: $12.50 · 161 250"). Yana F12, 30 soniya, to'lov oynasi ochilishi yoki boshqa bo'limga o'tish yashiradi. Admin PIN yoqilgan va qulf yopiq bo'lsa PIN so'raladi. `Services/CostReveal.cs`, `MainWindow.Window_PreviewKeyDown`. Topilgan xato: statik `AutoHide` maydoni `Current` dan keyin e'lon qilingani uchun taymer 0 soniya bo'lib, tannarx darhol yopilardi — xossaga aylantirildi.
 - Hisobotlar → Cheklar: birinchi ustun endi tovar nomlari (sig'ganicha, "…" bilan), ostida kichik chek raqami; to'liq ro'yxat tooltip'da. Ustun kengroq (2.4*), "TOVARLAR" ustuni "SONI" deb nomlandi.

@@ -4,6 +4,16 @@ Ushbu hujjat mijozga oxirgi kiritilgan o'zgarishlar va yangi qulayliklarni ko'rs
 
 ---
 
+### 📦 Desktop Kassa: Telegram'ga Kunlik Zaxira — Endi Tovar Rasmlari Bilan
+- **Nima o'zgardi:**
+  1. **Kompyuterning o'zi Telegram'ga zaxira yuboradi:** ⚙ → **"Telegram zaxira (baza + rasmlar)"**. Botni ochib START bosiladi, so'ng "Ulanishni tekshirish" — tamom. Har kuni belgilangan soatda (standart 23:00) avtomatik yuboriladi; kompyuter o'sha paytda o'chiq bo'lsa, keyingi yoqilganda yuboriladi. "Hozir Telegramga yuborish" tugmasi ham bor.
+  2. **Tovar rasmlari ham zaxirada:** Baza va barcha tovar rasmlari bitta `.zip` faylda. Rasmlar ko'p bo'lsa, fayl Telegram chegarasiga sig'ishi uchun qismlarga bo'linadi.
+  3. **Yangi kompyuterda to'liq tiklash:** "Bazani zaxiradan tiklash" da shu `.zip` tanlansa, sotuvlar, qarzlar va tovarlar bilan birga rasmlar ham joyiga qaytadi.
+- **Mijoz uchun foydasi:** Kompyuter buzilsa yoki o'g'irlansa ham hech narsa yo'qolmaydi — hamma ma'lumot va rasmlar egasining Telegram'ida turadi.
+
+---
+
+
 ### 🎨 Desktop Kassa: Savatda Sekin va Silliq Scroll hamda Kattaroq Ro'yxat Maydoni
 - **Nima o'zgardi:**
   1. **Silliq va sekin scroll (`CanContentScroll=False`):** Savatda sichqoncha g'ildiragi aylantirilganda bir sakrashda 3 ta tovar o'tib ketishi to'xtatildi — endi har bir qadam ~34 piksel silliq siljiydi, qatorlar ko'zdan qochmaydi.
