@@ -6,7 +6,11 @@ data class DeviceItem(
     val customName: String = "",
     val isActivated: Boolean = false,
     val lastActive: Long = 0L,
-    val appVersion: String = "1.0.0"
+    val appVersion: String = "1.0.0",
+    /** To'langan muddat oxiri (ms). 0 = cheksiz (to'liq to'langan). */
+    val paidUntil: Long = 0L,
+    /** Kassa yuborgan qulf sababi: None, PaymentExpired, OfflineTooLong, ... */
+    val lockReason: String = ""
 ) {
     val displayName: String
         get() = if (customName.isNotBlank()) customName else model

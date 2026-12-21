@@ -126,6 +126,8 @@ namespace PosElectro.Desktop.ViewModels
                 App.Current?.Dispatcher.Invoke(() =>
                 {
                     IsDeviceLocked = !activated;
+                    OnPropertyChanged(nameof(LockTitle));
+                    OnPropertyChanged(nameof(LockMessage));
                     if (activated)
                     {
                         IsPinModalOpen = false;
@@ -133,6 +135,12 @@ namespace PosElectro.Desktop.ViewModels
                     }
                 });
             };
+            LicensingService.WarningChanged += () =>
+                App.Current?.Dispatcher.Invoke(() =>
+                {
+                    OnPropertyChanged(nameof(LicenseWarning));
+                    OnPropertyChanged(nameof(HasLicenseWarning));
+                });
 
             CashierVM = new CashierViewModel(Database, ProductService, CurrencyService);
 
@@ -289,20 +297,46 @@ namespace PosElectro.Desktop.ViewModels
             {
                 if (string.IsNullOrWhiteSpace(PinInputText))
                 {
-                    PinErrorMessage = "Aktivatsiya parolini kiriting.";
+                    PinErrorMessage = "Aktivatsiya paroli yoki telefon kodini kiriting.";
                     return;
                 }
 
-                if (await LicensingService.ActivateWithAdminPinAsync(PinInputText))
+                // Kodni taxmin qilib topishga qarshi: 5 ta xatodan keyin 5 daqiqa kutish
+                if (DateTime.UtcNow < _pinLockedUntil)
                 {
+                    var wait = (int)Math.Ceiling((_pinLockedUntil - DateTime.UtcNow).TotalMinutes);
+                    PinErrorMessage = $"Ko'p marta xato kiritildi. {wait} daqiqadan keyin urinib ko'ring.";
+                    return;
+                }
+
+                var result = await LicensingService.ActivateAsync(PinInputText);
+                if (result == ActivationResult.Ok)
+                {
+                    _pinFailures = 0;
                     IsPinModalOpen = false;
                     PinInputText = string.Empty;
                     PinErrorMessage = string.Empty;
+                    if (!LicensingService.IsActivated)
+                    {
+                        // Parol to'g'ri, lekin muddat/internet sababli hali yopiq
+                        OnPropertyChanged(nameof(LockTitle));
+                        OnPropertyChanged(nameof(LockMessage));
+                    }
+                    return;
                 }
-                else
+
+                if (result == ActivationResult.WrongCode && ++_pinFailures >= 5)
                 {
-                    PinErrorMessage = "Parol noto'g'ri yoki internet yo'q. Qayta urinib ko'ring.";
+                    _pinFailures = 0;
+                    _pinLockedUntil = DateTime.UtcNow.AddMinutes(5);
                 }
+                PinErrorMessage = result switch
+                {
+                    ActivationResult.NoInternet => "Internet yo'q. Aktivatsiya paroli faqat internet bilan ishlaydi — internetsiz dasturchidan 8 xonali telefon kodini oling.",
+                    ActivationResult.Blocked => "Dastur dasturchi tomonidan bloklangan. Faqat dasturchi bergan 8 xonali telefon kodi ochadi.",
+                    ActivationResult.CodeAlreadyUsed => "Bu kod allaqachon ishlatilgan. Dasturchidan yangi kod oling.",
+                    _ => "Kod noto'g'ri. Qayta tekshirib kiriting."
+                };
             });
 
             CopyDeviceIdCommand = new RelayCommand(() =>
@@ -605,6 +639,34 @@ namespace PosElectro.Desktop.ViewModels
         public bool IsDebtsSelected => CurrentView == DebtsVM;
         public bool IsReportsSelected => CurrentView == ReportsVM;
         public bool IsSyncSelected => CurrentView == SyncVM;
+
+        private int _pinFailures;
+        private DateTime _pinLockedUntil = DateTime.MinValue;
+
+        public string LockTitle => LicensingService.LockReason switch
+        {
+            LockReason.RemoteBlocked => "Dastur bloklangan",
+            LockReason.PaymentExpired => "To'lov muddati tugadi",
+            LockReason.OfflineTooLong => "Internetga ulaning",
+            LockReason.ClockTampered => "Kompyuter sanasi noto'g'ri",
+            _ => "Dastur yopiq"
+        };
+
+        public string LockMessage => LicensingService.LockReason switch
+        {
+            LockReason.RemoteBlocked =>
+                "Dastur dasturchi tomonidan to'xtatildi. Ma'lumotlaringiz saqlangan. To'lov yoki savol bo'yicha dasturchi bilan bog'laning.",
+            LockReason.PaymentExpired =>
+                $"Litsenziya {LicenseRules.FormatDate(LicensingService.PaidUntilMs)} gacha to'langan edi. Ma'lumotlaringiz saqlangan. To'lovdan so'ng dasturchi muddatni uzaytiradi — internet bo'lsa dastur o'zi ochiladi.",
+            LockReason.OfflineTooLong =>
+                $"Dastur {LicensingService.OfflineDays} kundan ortiq internetga ulanmadi. Internetni yoqing — dastur o'zi ochiladi. Internet bo'lmasa, dasturchidan 8 xonali telefon kodini oling.",
+            LockReason.ClockTampered =>
+                "Windows sanasi va vaqtini to'g'rilang hamda internetga ulaning — dastur o'zi ochiladi.",
+            _ => "Ishga tushirish uchun dasturchi bergan aktivatsiya parolini kiriting yoki dasturchi telefondan masofadan ruxsat bersin."
+        };
+
+        public string? LicenseWarning => LicensingService.Warning;
+        public bool HasLicenseWarning => !string.IsNullOrEmpty(LicensingService.Warning);
 
         public bool IsDeviceLocked
         {

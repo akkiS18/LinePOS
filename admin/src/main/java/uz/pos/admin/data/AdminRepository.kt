@@ -64,6 +64,8 @@ class AdminRepository {
                         val isActivated = child.child("isActivated").getValue(Boolean::class.java) ?: false
                         val lastActive = child.child("lastActive").getValue(Long::class.java) ?: 0L
                         val appVersion = child.child("appVersion").getValue(String::class.java) ?: "1.0.0"
+                        val paidUntil = parsePaidUntil(child.child("paidUntil").value)
+                        val lockReason = child.child("lockReason").getValue(String::class.java) ?: ""
 
                         list.add(
                             DeviceItem(
@@ -72,7 +74,9 @@ class AdminRepository {
                                 customName = customName,
                                 isActivated = isActivated,
                                 lastActive = lastActive,
-                                appVersion = appVersion
+                                appVersion = appVersion,
+                                paidUntil = paidUntil,
+                                lockReason = lockReason
                             )
                         )
                     }
@@ -152,6 +156,41 @@ class AdminRepository {
                     onComplete?.invoke(false, err)
                 }
             }
+    }
+
+    private fun parsePaidUntil(raw: Any?): Long = when (raw) {
+        is Number -> raw.toLong()
+        is String -> raw.trim().toLongOrNull() ?: runCatching {
+            // "2027-01-20" ko'rinishi (Firebase Console'dan qo'lda yozilsa) — shu kun oxirigacha
+            val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("GMT+05:00")
+            }
+            uz.pos.admin.util.UnlockCode.endOfTashkentDay(uz.pos.admin.util.UnlockCode.dayIndex(fmt.parse(raw.trim())!!.time))
+        }.getOrDefault(0L)
+        else -> 0L
+    }
+
+    /**
+     * To'lov muddatini belgilash (bo'lib to'lash). untilMs = null → cheksiz (to'liq to'langan).
+     * Kassa internetga ulanganda yangi muddatni oladi; muddat o'tsa internetsiz ham qulflanadi.
+     */
+    fun setPaidUntil(deviceId: String, untilMs: Long?, onComplete: (Boolean, String?) -> Unit) {
+        val database = dbInstance ?: run {
+            onComplete(false, "Firebase ulanishi mavjud emas")
+            return
+        }
+        val ref = database.getReference("devices").child(deviceId).child("paidUntil")
+        val task = if (untilMs == null) ref.removeValue() else ref.setValue(untilMs)
+        task.addOnCompleteListener { t ->
+            if (t.isSuccessful) {
+                AdminLogger.s("Muddat", "$deviceId: ${untilMs?.let { uz.pos.admin.util.UnlockCode.formatDate(it) } ?: "cheksiz"}")
+                onComplete(true, null)
+            } else {
+                val err = t.exception?.localizedMessage ?: "Noma'lum xatolik"
+                AdminLogger.e("Muddat", "$deviceId muddatini saqlashda xatolik: $err")
+                onComplete(false, err)
+            }
+        }
     }
 
     /**

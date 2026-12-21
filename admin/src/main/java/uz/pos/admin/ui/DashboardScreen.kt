@@ -78,6 +78,7 @@ import uz.pos.admin.R
 import uz.pos.admin.data.AdminRepository
 import uz.pos.admin.model.DeviceItem
 import uz.pos.admin.util.AdminLogger
+import uz.pos.admin.util.UnlockCode
 import uz.pos.admin.util.LogEntry
 import uz.pos.admin.util.LogLevel
 import uz.pos.admin.ui.theme.CyberBg
@@ -403,6 +404,18 @@ private fun DevicesTab(
 ) {
     val activeCount = devices.count { it.isActivated }
     val blockedCount = devices.size - activeCount
+    var licenseDevice by remember { mutableStateOf<DeviceItem?>(null) }
+
+    licenseDevice?.let { selected ->
+        // Ro'yxat yangilansa dialog ham eng so'nggi muddatni ko'rsatsin
+        val fresh = devices.firstOrNull { it.id == selected.id } ?: selected
+        LicenseDialog(
+            device = fresh,
+            repository = repository,
+            context = context,
+            onDismiss = { licenseDevice = null }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Statistika qatorlari (Stark Tech moviy shisha uslubida)
@@ -450,7 +463,8 @@ private fun DevicesTab(
                                 }
                             }
                         },
-                        onDelete = { onRequestDelete(device) }
+                        onDelete = { onRequestDelete(device) },
+                        onLicense = { licenseDevice = device }
                     )
                 }
             }
@@ -497,7 +511,8 @@ private fun DevicesTab(
 private fun DeviceCard(
     device: DeviceItem,
     onToggle: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onLicense: () -> Unit
 ) {
     StarkGlassCard(
         modifier = Modifier.fillMaxWidth()
@@ -591,6 +606,37 @@ private fun DeviceCard(
                 }
             }
 
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // To'lov muddati qatori — bosilsa muddat va telefon kodi oynasi ochiladi
+            val now = System.currentTimeMillis()
+            val (paidText, paidColor) = when {
+                device.paidUntil <= 0L -> "Cheksiz (to'liq to'langan)" to Color(0xFF7DD3FC)
+                device.paidUntil < now -> "Muddat tugagan: ${UnlockCode.formatDate(device.paidUntil)}" to Color(0xFFF87171)
+                device.paidUntil - now < 3L * 24 * 60 * 60 * 1000 -> "${UnlockCode.formatDate(device.paidUntil)} gacha (yaqin)" to Color(0xFFFBBF24)
+                else -> "${UnlockCode.formatDate(device.paidUntil)} gacha" to Color(0xFF7DD3FC)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x1438BDF8))
+                    .border(1.dp, Color(0x3338BDF8), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onLicense)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("TO'LOV MUDDATI", fontSize = 10.sp, color = Color(0xFF64748B), fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text(paidText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = paidColor)
+                    lockReasonText(device.lockReason)?.let {
+                        Text(it, fontSize = 11.sp, color = Color(0xFFF87171))
+                    }
+                }
+                Icon(Icons.Default.Key, contentDescription = "Muddat va kod", tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
             // Pastki qator: Chapda ID, o'ngda Arc Reactor Bloklash tugmasi
@@ -615,6 +661,149 @@ private fun DeviceCard(
             }
         }
     }
+}
+
+private fun lockReasonText(reason: String): String? = when (reason) {
+    "PaymentExpired" -> "Kassa yopiq: to'lov muddati tugagan"
+    "OfflineTooLong" -> "Kassa yopiq: uzoq vaqt internetsiz"
+    "ClockTampered" -> "Kassa yopiq: kompyuter sanasi noto'g'ri"
+    "RemoteBlocked" -> "Kassa yopiq: bloklangan"
+    "NotActivated" -> "Kassa yopiq: aktivatsiya qilinmagan"
+    else -> null
+}
+
+// ====================================================================
+// TO'LOV MUDDATI VA TELEFON KODI OYNASI
+// ====================================================================
+@Composable
+private fun LicenseDialog(
+    device: DeviceItem,
+    repository: AdminRepository,
+    context: android.content.Context,
+    onDismiss: () -> Unit
+) {
+    val clipboard = LocalClipboardManager.current
+    var codeDays by remember { mutableIntStateOf(0) }
+    val dayMs = 24L * 60 * 60 * 1000
+
+    fun save(until: Long?) {
+        repository.setPaidUntil(device.id, until) { ok, err ->
+            val msg = if (ok) {
+                if (until == null) "Cheksiz qilindi" else "Muddat: ${UnlockCode.formatDate(until)} gacha"
+            } else "Xato: ${err ?: "Saqlanmadi"}"
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Muddat har doim bugundan yoki joriy muddatdan (qaysi keyin bo'lsa) uzaytiriladi
+    fun extendFromBase(): java.util.Calendar {
+        val base = maxOf(System.currentTimeMillis(), device.paidUntil)
+        return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+05:00")).apply { timeInMillis = base }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF0F172A),
+        title = {
+            Column {
+                Text(device.displayName, color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("ID: ${device.id}", color = Color(0xFF64748B), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = if (device.paidUntil <= 0L) "Hozir: cheksiz (to'liq to'langan)"
+                    else "Hozir: ${UnlockCode.formatDate(device.paidUntil)} gacha to'langan",
+                    color = Color(0xFFBAE6FD), fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    "Muddat o'tsa yoki kassa 7 kundan ortiq internetsiz qolsa, kassa o'zi qulflanadi. Cheksiz bo'lsa — hech qachon.",
+                    color = Color(0xFF94A3B8), fontSize = 12.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { save(UnlockCode.endOfTashkentDay(UnlockCode.dayIndex(extendFromBase().apply { add(java.util.Calendar.DAY_OF_MONTH, 7) }.timeInMillis))) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("+7 kun") }
+                    Button(
+                        onClick = { save(UnlockCode.endOfTashkentDay(UnlockCode.dayIndex(extendFromBase().apply { add(java.util.Calendar.MONTH, 1) }.timeInMillis))) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("+1 oy") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = {
+                            val cal = extendFromBase()
+                            android.app.DatePickerDialog(
+                                context,
+                                { _, y, m, d ->
+                                    val pick = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+05:00")).apply {
+                                        clear(); set(y, m, d, 12, 0)
+                                    }
+                                    save(UnlockCode.endOfTashkentDay(UnlockCode.dayIndex(pick.timeInMillis)))
+                                },
+                                cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)
+                            ).show()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Sana tanlash") }
+                    Button(
+                        onClick = { save(null) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Cheksiz") }
+                }
+
+                CyberDivider()
+
+                Text("Internetsiz ochish kodi", color = Color(0xFFF8FAFC), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(
+                    "Kassada internet bo'lmasa: kodni telefonda ayting, kassa \"Parol yoki telefon kodi\" oynasiga kiritadi. Kod faqat shu kompyuterda, bugun va ertaga, bir marta ishlaydi.",
+                    color = Color(0xFF94A3B8), fontSize = 12.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    UnlockCode.DAY_OPTIONS.forEach { d ->
+                        val selected = codeDays == d
+                        TextButton(
+                            onClick = { codeDays = d },
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(1.dp, if (selected) Color(0xFF38BDF8) else Color(0x3338BDF8), RoundedCornerShape(8.dp))
+                        ) { Text("$d kun", color = if (selected) Color(0xFF38BDF8) else Color(0xFF94A3B8), fontSize = 12.sp) }
+                    }
+                }
+                if (codeDays > 0) {
+                    val code = UnlockCode.forToday(device.id, codeDays)
+                    val pretty = code.chunked(4).joinToString(" ")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color(0x2238BDF8))
+                            .clickable {
+                                clipboard.setText(AnnotatedString(code))
+                                Toast.makeText(context, "Kod nusxalandi", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            SelectionContainer {
+                                Text(pretty, color = Color(0xFFF8FAFC), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, letterSpacing = 2.sp)
+                            }
+                            Text("${UnlockCode.formatDate(UnlockCode.untilForToday(codeDays))} gacha ochadi", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                        }
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Nusxalash", tint = Color(0xFF38BDF8))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Yopish") }
+        }
+    )
 }
 
 // ====================================================================

@@ -231,6 +231,18 @@
 
                 <!-- O'ng tomon: soat va sozlamalar menyusi -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Litsenziya ogohlantirishi: to'lov muddati yoki oflayn limit yaqin -->
+                    <Border VerticalAlignment="Center" Height="36" Padding="12,0" Margin="0,0,8,0"
+                            Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnLine}" BorderThickness="1" CornerRadius="8"
+                            ToolTip="Savol bo'lsa dasturchi bilan bog'laning: Telegram @S18_2003"
+                            Visibility="{Binding HasLicenseWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Viewbox Width="16" Height="16" Margin="0,0,8,0">
+                                <Path Style="{StaticResource NavIc}" Stroke="{DynamicResource Warn}" Data="M12 3a9 9 0 1 0 0.01 0 M12 7v6l3 2"/>
+                            </Viewbox>
+                            <TextBlock Text="{Binding LicenseWarning}" Foreground="{DynamicResource Warn}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
                     <TextBlock Text="{Binding ClockText}" FontSize="13" Foreground="{DynamicResource Ink2}" Margin="8,0,16,0" VerticalAlignment="Center"/>
                 <Grid VerticalAlignment="Center">
                     <ToggleButton x:Name="SettingsToggle" Style="{StaticResource GearButton}" ToolTip="Sozlamalar" AutomationProperties.Name="Sozlamalar">
@@ -433,8 +445,8 @@
                                 <Path Style="{StaticResource Ic}" Stroke="{DynamicResource AccentInk}" Data="M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z M8 11V7a4 4 0 0 1 8 0v4"/>
                             </Viewbox>
                         </Border>
-                        <TextBlock Text="Dastur yopiq" FontSize="22" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
-                        <TextBlock Text="Ishga tushirish uchun dasturchi bergan aktivatsiya parolini kiriting yoki dasturchi telefondan masofadan ruxsat bersin."
+                        <TextBlock Text="{Binding LockTitle}" FontSize="22" FontWeight="ExtraBold" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                        <TextBlock Text="{Binding LockMessage}"
                                    Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" TextAlignment="Center" LineHeight="22" MaxWidth="400" Margin="0,14,0,0"/>
 
                         <!-- Qurilma ma'lumotlari -->
@@ -477,7 +489,7 @@
                                 <Viewbox Width="18" Height="18" Margin="0,0,8,0">
                                     <Path Style="{StaticResource Ic}" Data="M8 11a4 4 0 1 0 0.01 0 M11 12l9-9 M17 6l3 3"/>
                                 </Viewbox>
-                                <TextBlock Text="Aktivatsiya paroli bilan ochish" VerticalAlignment="Center"/>
+                                <TextBlock Text="Parol yoki telefon kodi bilan ochish" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                         <Button Content="Dasturchi bilan bog'lanish (Telegram)" Command="{Binding OpenContactModalCommand}" Style="{StaticResource BtnBase}"
@@ -502,9 +514,9 @@
                                     <Path Style="{StaticResource Ic}" Data="M6 6l12 12 M18 6L6 18"/>
                                 </Viewbox>
                             </Button>
-                            <TextBlock Text="Aktivatsiya paroli" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="Parol yoki telefon kodi" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </DockPanel>
-                        <TextBlock Text="Dasturni shu kompyuterda ochish uchun dasturchi bergan aktivatsiya parolini kiriting."
+                        <TextBlock Text="Dasturchi bergan aktivatsiya parolini (internet kerak) yoki 8 xonali telefon kodini (internetsiz ishlaydi) kiriting."
                                    Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" LineHeight="21" Margin="0,14,0,0"/>
 
                         <!-- Parol maydoni: xato bo'lsa hoshiya qizil -->
@@ -529,12 +541,12 @@
                                 <Grid>
                                     <PasswordBox x:Name="PinPasswordBox" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}"
                                                  CaretBrush="{DynamicResource AccentInk}" FontSize="20" FontWeight="Bold" Padding="6,0"
-                                                 VerticalContentAlignment="Center" MaxLength="6"
+                                                 VerticalContentAlignment="Center" MaxLength="8"
                                                  PasswordChanged="PinPasswordBox_PasswordChanged"
                                                  Visibility="{Binding PasswordBoxVisibility}"/>
                                     <TextBox x:Name="PinTextBox" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}"
                                              CaretBrush="{DynamicResource AccentInk}" FontSize="20" FontWeight="Bold" Padding="6,0"
-                                             VerticalContentAlignment="Center" MaxLength="6"
+                                             VerticalContentAlignment="Center" MaxLength="8"
                                              TextChanged="PinTextBox_TextChanged"
                                              Visibility="{Binding TextBoxVisibility}"/>
                                 </Grid>
