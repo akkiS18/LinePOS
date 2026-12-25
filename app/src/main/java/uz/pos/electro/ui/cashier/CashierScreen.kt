@@ -160,49 +160,81 @@ fun CashierScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
-        CashierMainLayout(
-            modifier = Modifier.padding(paddingValues),
-            searchQuery = searchQuery,
-            onSearchChange = { viewModel.onSearchQueryChanged(it) },
-            searchResults = searchResults,
-            onPickResult = { r ->
-                viewModel.addProductToCart(
-                    product = r.product,
-                    quantity = 1.0,
-                    warehouseGuid = r.warehouseGuid,
-                    warehouseName = r.warehouseName
-                )
-            },
-            onOpenScanner = { isCameraScannerOpen = true },
-            heldCount = heldCarts.size,
-            onOpenHeld = { viewModel.showHoldCartsDialog() },
-            customer = selectedDebtCustomer,
-            onPickCustomer = {
-                viewModel.refreshActiveDebtCustomers()
-                isCustomerPickerOpen = true
-            },
-            onClearCustomer = { viewModel.selectDebtCustomer(null) },
-            onOpenDiscount = {
-                if (cartItems.isEmpty()) {
-                    Toast.makeText(context, "Savat bo'sh!", Toast.LENGTH_SHORT).show()
-                } else {
-                    isCartDiscountOpen = true
-                }
-            },
-            onClearCart = { isClearCartDialogVisible = true },
-            cartItems = cartItems,
-            onEditItem = { viewModel.selectCartItemForEdit(it) },
-            onIncrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity + 1.0, it.priceAtSale) } },
-            onDecrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity - 1.0, it.priceAtSale) } },
-            onRemove = { viewModel.removeCartItem(it) },
-            onTogglePrice = { viewModel.toggleCartItemPrice(it) },
-            subtotal = viewModel.subtotalAmount,
-            discount = viewModel.discountAmount,
-            total = viewModel.totalAmount,
-            onHold = { viewModel.showHoldCartsDialog() },
-            onBrak = { isBrakDialogVisible = true },
-            onPay = { viewModel.openCheckoutDialog() }
-        )
+        if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+            ElektromarketCashierLayout(
+                modifier = Modifier.padding(paddingValues),
+                searchQuery = searchQuery,
+                onSearchChange = { viewModel.onSearchQueryChanged(it) },
+                searchResults = searchResults,
+                onPickResult = { r ->
+                    viewModel.addProductToCart(
+                        product = r.product,
+                        quantity = 1.0,
+                        warehouseGuid = r.warehouseGuid,
+                        warehouseName = r.warehouseName
+                    )
+                },
+                onOpenScanner = { isCameraScannerOpen = true },
+                heldCount = heldCarts.size,
+                onOpenHeld = { viewModel.showHoldCartsDialog() },
+                customer = selectedDebtCustomer,
+                onClearCustomer = { viewModel.selectDebtCustomer(null) },
+                onClearCart = { isClearCartDialogVisible = true },
+                cartItems = cartItems,
+                onEditItem = { viewModel.selectCartItemForEdit(it) },
+                onIncrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity + 1.0, it.priceAtSale) } },
+                onDecrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity - 1.0, it.priceAtSale) } },
+                onTogglePrice = { viewModel.toggleCartItemPrice(it) },
+                total = viewModel.totalAmount,
+                onHoldImmediate = { viewModel.holdCurrentCart() },
+                onBrak = { isBrakDialogVisible = true },
+                onPay = { viewModel.openCheckoutDialog() }
+            )
+        } else {
+            CashierMainLayout(
+                modifier = Modifier.padding(paddingValues),
+                searchQuery = searchQuery,
+                onSearchChange = { viewModel.onSearchQueryChanged(it) },
+                searchResults = searchResults,
+                onPickResult = { r ->
+                    viewModel.addProductToCart(
+                        product = r.product,
+                        quantity = 1.0,
+                        warehouseGuid = r.warehouseGuid,
+                        warehouseName = r.warehouseName
+                    )
+                },
+                onOpenScanner = { isCameraScannerOpen = true },
+                heldCount = heldCarts.size,
+                onOpenHeld = { viewModel.showHoldCartsDialog() },
+                customer = selectedDebtCustomer,
+                onPickCustomer = {
+                    viewModel.refreshActiveDebtCustomers()
+                    isCustomerPickerOpen = true
+                },
+                onClearCustomer = { viewModel.selectDebtCustomer(null) },
+                onOpenDiscount = {
+                    if (cartItems.isEmpty()) {
+                        Toast.makeText(context, "Savat bo'sh!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        isCartDiscountOpen = true
+                    }
+                },
+                onClearCart = { isClearCartDialogVisible = true },
+                cartItems = cartItems,
+                onEditItem = { viewModel.selectCartItemForEdit(it) },
+                onIncrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity + 1.0, it.priceAtSale) } },
+                onDecrease = { i -> cartItems.getOrNull(i)?.let { viewModel.updateCartItem(i, it.quantity - 1.0, it.priceAtSale) } },
+                onRemove = { viewModel.removeCartItem(it) },
+                onTogglePrice = { viewModel.toggleCartItemPrice(it) },
+                subtotal = viewModel.subtotalAmount,
+                discount = viewModel.discountAmount,
+                total = viewModel.totalAmount,
+                onHold = { viewModel.showHoldCartsDialog() },
+                onBrak = { isBrakDialogVisible = true },
+                onPay = { viewModel.openCheckoutDialog() }
+            )
+        }
 
         if (isCartDiscountOpen) {
             CartDiscountSheet(
@@ -314,17 +346,31 @@ fun CashierScreen(
         selectedItemIndex?.let { index ->
             if (index in cartItems.indices) {
                 val item = cartItems[index]
-                EditCartItemDialog(
-                    item = item,
-                    onDismissRequest = { viewModel.closeEditCartItemDialog() },
-                    onSave = { newQty, newPrice, listPrice ->
-                        viewModel.updateCartItem(index, newQty, newPrice, listPrice)
-                    },
-                    onDelete = {
-                        viewModel.removeCartItem(index)
-                        viewModel.closeEditCartItemDialog()
-                    }
-                )
+                if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+                    ElektromarketEditCartItemDialog(
+                        item = item,
+                        onDismissRequest = { viewModel.closeEditCartItemDialog() },
+                        onSave = { newQty, newPrice ->
+                            viewModel.updateCartItem(index, newQty, newPrice)
+                        },
+                        onDelete = {
+                            viewModel.removeCartItem(index)
+                            viewModel.closeEditCartItemDialog()
+                        }
+                    )
+                } else {
+                    EditCartItemDialog(
+                        item = item,
+                        onDismissRequest = { viewModel.closeEditCartItemDialog() },
+                        onSave = { newQty, newPrice, listPrice ->
+                            viewModel.updateCartItem(index, newQty, newPrice, listPrice)
+                        },
+                        onDelete = {
+                            viewModel.removeCartItem(index)
+                            viewModel.closeEditCartItemDialog()
+                        }
+                    )
+                }
             }
         }
 
@@ -341,11 +387,13 @@ fun CashierScreen(
         }
 
         // Yakunlangan Savdo Cheki
-        completedSale?.let { saleState ->
-            ReceiptDialog(
-                state = saleState,
-                onDismissRequest = { viewModel.dismissCompletedSaleDialog() }
-            )
+        if (!uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+            completedSale?.let { saleState ->
+                ReceiptDialog(
+                    state = saleState,
+                    onDismissRequest = { viewModel.dismissCompletedSaleDialog() }
+                )
+            }
         }
 
         // Kamera Skaneri

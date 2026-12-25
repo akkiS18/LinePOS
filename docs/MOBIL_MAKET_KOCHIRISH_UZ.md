@@ -53,6 +53,12 @@
 | Faollashtirish (26) | ✅ ilova nomisiz (faqat logo). Yangi: "So'rov yuborish" — `/devices/{id}/request` + bo'sh bo'lsa `customName = "Do'kon · telefon"` (admin ilovasida ko'rinadi); admin yoqsa ilova o'zi ochiladi. "Parol bilan ochish" va logoga 3 marta bosish — avvalgi mantiq | `ui/licensing/ActivationScreen.kt`, `DeviceLicensingManager.sendActivationRequest` |
 
 ## Oxirgi qadam
+2026-11-27 — release 1.1.2 (`versionCode = 9`, `SMART_kassa_1.1.2.apk`) va Elektromarket 2.1.0 (`Elektromarket_2.1.0.apk`):
+- Tovar formasi (`AddEditProductDialog`): yuqori sarlavha paneliga `statusBarsPadding()` qo'shildi (tugmalar status barga chiqib ketmaydi).
+- Tannarx valyutasi (`so'm ⇄ $`): `CurrencyRepository` orqali oxirgi tanlangan valyuta saqlab qolinadi (`KEY_LAST_COST_CURRENCY`) — keyingi yangi tovar yoki tannarxi 0 bo'lgan tovar tahririda ham shu valyuta ochiladi.
+- Kam qolish chegarasi: input bo'sh ochiladi (placeholder `"ixtiyoriy"`), label `"Kam qolish chegarasi (standart: 3)"`, bo'sh qoldirilsa saqlashda `3.0` qo'yiladi.
+- `smartKassa` (`uz.pos.electro.test`) va `elektromarket` (`uz.pos.electro`) uchun Gradle product flavor'lari va alohida resurslar sozlandi. Fayllar: `POS/PROD/SMART_kassa_1.1.2.apk`, `POS/PROD/Elektromarket_2.1.0.apk`.
+
 2026-11-19 — release 1.1.1 (versionCode 8): launcher yorlig'i "SMART kassa" (1.1.0 da bo'sh edi). Fayl: `POS/PROD/SMART_kassa_1.1.1.apk`.
 
 2026-11-19 — release 1.1.0 (versionCode 7): egasi telefonda eski skanerni ko'rdi (yangi skaner faqat `Line_kassa_maket_test_9.apk`da bor edi).

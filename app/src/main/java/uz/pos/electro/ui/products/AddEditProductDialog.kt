@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -127,7 +128,7 @@ fun AddEditProductDialog(
     Column(Modifier.fillMaxSize().background(lk.bg).imePadding()) {
         // ---- Sarlavha ----
         Row(
-            Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().background(lk.surface).statusBarsPadding().padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -303,7 +304,13 @@ fun AddEditProductDialog(
                 )
             }
 
-            Field("Kam qolish chegarasi", minStockAlert, { v -> viewModel.onMinStockAlertChanged(v.filter { it.isDigit() || it == '.' }) }, keyboard = KeyboardType.Decimal)
+            Field(
+                label = "Kam qolish chegarasi (standart: 3)",
+                value = minStockAlert,
+                onChange = { v -> viewModel.onMinStockAlertChanged(v.filter { it.isDigit() || it == '.' }) },
+                keyboard = KeyboardType.Decimal,
+                placeholder = "ixtiyoriy"
+            )
             Field("Izoh", note, { viewModel.onNoteChanged(it) }, placeholder = "Masalan: rang, model, yetkazib beruvchi", singleLine = false)
             Spacer(Modifier.height(24.dp).navigationBarsPadding())
         }

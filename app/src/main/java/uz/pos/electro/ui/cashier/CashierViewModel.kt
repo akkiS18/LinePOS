@@ -555,17 +555,19 @@ data class CashierSearchResult(
                     saleGuid = saleGuid
                 )
 
-                _lastCompletedSale.value = CompletedSaleState(
-                    saleId = saleId,
-                    receiptNumber = "LP-" + saleGuid.replace("-", "").uppercase(java.util.Locale.ROOT),
-                    items = items,
-                    totalAmount = total,
-                    paymentType = paymentType,
-                    timestamp = System.currentTimeMillis(),
-                    cashAmount = cashAmount,
-                    cardAmount = cardAmount,
-                    taxAmount = taxAmount
-                )
+                if (!uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+                    _lastCompletedSale.value = CompletedSaleState(
+                        saleId = saleId,
+                        receiptNumber = "LP-" + saleGuid.replace("-", "").uppercase(java.util.Locale.ROOT),
+                        items = items,
+                        totalAmount = total,
+                        paymentType = paymentType,
+                        timestamp = System.currentTimeMillis(),
+                        cashAmount = cashAmount,
+                        cardAmount = cardAmount,
+                        taxAmount = taxAmount
+                    )
+                }
 
                 _isCheckoutDialogVisible.value = false
                 _cartItems.value = emptyList()
@@ -620,17 +622,19 @@ data class CashierSearchResult(
                     userId = 1L
                 )
 
-                _lastCompletedSale.value = CompletedSaleState(
-                    saleId = 0L,
-                    receiptNumber = "LP-" + saleGuid.replace("-", "").uppercase(java.util.Locale.ROOT),
-                    items = items,
-                    totalAmount = totalAmount,
-                    paymentType = PaymentType.DEBT,
-                    timestamp = snapshot.occurredAt,
-                    cashAmount = cashAdvance,
-                    cardAmount = cardAdvance,
-                    customerName = _selectedDebtCustomer.value?.name
-                )
+                if (!uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+                    _lastCompletedSale.value = CompletedSaleState(
+                        saleId = 0L,
+                        receiptNumber = "LP-" + saleGuid.replace("-", "").uppercase(java.util.Locale.ROOT),
+                        items = items,
+                        totalAmount = totalAmount,
+                        paymentType = PaymentType.DEBT,
+                        timestamp = snapshot.occurredAt,
+                        cashAmount = cashAdvance,
+                        cardAmount = cardAdvance,
+                        customerName = _selectedDebtCustomer.value?.name
+                    )
+                }
 
                 _isCheckoutDialogVisible.value = false
                 _cartItems.value = emptyList()

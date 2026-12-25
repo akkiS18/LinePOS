@@ -20,6 +20,7 @@ import uz.pos.electro.data.local.entity.ProductEntity
 import uz.pos.electro.data.local.entity.WarehouseEntity
 import uz.pos.electro.data.model.CurrencyType
 import uz.pos.electro.data.model.UnitType
+import uz.pos.electro.data.repository.CurrencyRepository
 import uz.pos.electro.data.repository.ProductRepository
 import uz.pos.electro.data.repository.WarehouseRepository
 import uz.pos.electro.data.repository.WarehouseWithStats
@@ -39,6 +40,7 @@ data class CategoryItem(
 class ProductViewModel @Inject constructor(
     private val productRepository: ProductRepository,
     private val warehouseRepository: WarehouseRepository,
+    private val currencyRepository: CurrencyRepository,
     val appDatabase: AppDatabase,
     val productDao: ProductDao,
     val productStockDao: ProductStockDao
@@ -233,7 +235,7 @@ class ProductViewModel @Inject constructor(
         private set
     var costPriceInput = MutableStateFlow("")
         private set
-    var costCurrencyInput = MutableStateFlow(CurrencyType.UZS)
+    var costCurrencyInput = MutableStateFlow(currencyRepository.getLastCostCurrency())
         private set
     var sellingPriceInput = MutableStateFlow("")
         private set
@@ -243,7 +245,7 @@ class ProductViewModel @Inject constructor(
         private set
     var unitTypeInput = MutableStateFlow(UnitType.DONA)
         private set
-    var minStockAlertInput = MutableStateFlow("3.0")
+    var minStockAlertInput = MutableStateFlow("")
         private set
     var noteInput = MutableStateFlow("")
         private set
@@ -358,12 +360,12 @@ class ProductViewModel @Inject constructor(
         val currentCat = _currentViewCategory.value
         categoryInput.value = if (!currentCat.isNullOrBlank() && currentCat != "Barchasi" && currentCat != CATEGORY_LOW_STOCK) currentCat else "Barchasi"
         costPriceInput.value = ""
-        costCurrencyInput.value = CurrencyType.UZS
+        costCurrencyInput.value = currencyRepository.getLastCostCurrency()
         sellingPriceInput.value = ""
         sellingPrice2Input.value = ""
         stockQuantityInput.value = ""
         unitTypeInput.value = UnitType.DONA
-        minStockAlertInput.value = "3.0"
+        minStockAlertInput.value = ""
         noteInput.value = ""
         _errorMessage.value = null
         _isAddEditOpen.value = true
@@ -376,12 +378,20 @@ class ProductViewModel @Inject constructor(
         nameInput.value = product.name
         categoryInput.value = if (product.category.isBlank()) "Barchasi" else product.category
         costPriceInput.value = if (product.costPrice % 1.0 == 0.0) product.costPrice.toLong().toString() else product.costPrice.toString()
-        costCurrencyInput.value = if (product.costCurrency == "USD") CurrencyType.USD else CurrencyType.UZS
+        costCurrencyInput.value = if (product.costPrice > 0.0) {
+            if (product.costCurrency.equals("USD", ignoreCase = true)) CurrencyType.USD else CurrencyType.UZS
+        } else {
+            currencyRepository.getLastCostCurrency()
+        }
         sellingPriceInput.value = if (product.sellingPrice % 1.0 == 0.0) product.sellingPrice.toLong().toString() else product.sellingPrice.toString()
         sellingPrice2Input.value = product.sellingPrice2?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: ""
         stockQuantityInput.value = if (product.stockQuantity % 1.0 == 0.0) product.stockQuantity.toLong().toString() else product.stockQuantity.toString()
         unitTypeInput.value = product.unitType
-        minStockAlertInput.value = if (product.minStockAlert % 1.0 == 0.0) product.minStockAlert.toLong().toString() else product.minStockAlert.toString()
+        minStockAlertInput.value = when {
+            product.minStockAlert == 3.0 -> ""
+            product.minStockAlert % 1.0 == 0.0 -> product.minStockAlert.toLong().toString()
+            else -> product.minStockAlert.toString()
+        }
         noteInput.value = product.note
         _errorMessage.value = null
         _isAddEditOpen.value = true
@@ -456,7 +466,9 @@ class ProductViewModel @Inject constructor(
     }
 
     fun onCostCurrencyToggle() {
-        costCurrencyInput.value = if (costCurrencyInput.value == CurrencyType.UZS) CurrencyType.USD else CurrencyType.UZS
+        val next = if (costCurrencyInput.value == CurrencyType.UZS) CurrencyType.USD else CurrencyType.UZS
+        costCurrencyInput.value = next
+        currencyRepository.setLastCostCurrency(next)
     }
 
     fun onSellingPriceChanged(value: String) {
@@ -527,6 +539,7 @@ class ProductViewModel @Inject constructor(
         }
         val category = categoryInput.value.trim().ifBlank { "Barchasi" }
         val note = noteInput.value.trim()
+        currencyRepository.setLastCostCurrency(costCurrencyInput.value)
 
         viewModelScope.launch {
             try {

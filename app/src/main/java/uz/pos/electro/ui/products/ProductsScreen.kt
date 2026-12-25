@@ -127,35 +127,74 @@ fun ProductsScreen(
         viewModel.exitCategory()
     }
 
+    // Back handling (Elektromarket): 3rd back click exits warehouse to warehouse cards list
+    if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+        BackHandler(enabled = searchQuery.isBlank() && currentCategory == null && selectedWarehouse != null) {
+            viewModel.exitWarehouse()
+        }
+    }
 
     val scopedProducts by viewModel.scopedProducts.collectAsState()
     var isWarehousePickerOpen by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        OmborLayout(
-            warehouseLabel = selectedWarehouse?.name ?: "Barcha omborlar",
-            onOpenWarehouses = { isWarehousePickerOpen = true },
-            onOpenTransfer = { viewModel.openTransferDialog() },
-            onAddProduct = { viewModel.openAddProductDialog() },
-            scoped = scopedProducts,
-            searchQuery = searchQuery,
-            onSearchChange = { viewModel.onSearchQueryChanged(it) },
-            onOpenScanner = { isCameraScannerOpen = true },
-            categoryChips = categoryItems,
-            currentCategory = currentCategory,
-            onPickCategory = { cat -> if (cat == null) viewModel.exitCategory() else viewModel.enterCategory(cat) },
-            products = products,
-            stockOf = { it.stockQuantity },
-            isLowStockMode = isLowStockCategory,
-            selectedGuids = selectedLowStockGuids,
-            onToggleSelect = { viewModel.toggleSelectLowStock(it.guid) },
-            onSelectAll = { viewModel.selectAllLowStock(products) },
-            onClearSelection = { viewModel.clearSelectedLowStock() },
-            onOpenOrder = { isReorderSheetOpen = true },
-            onEdit = { viewModel.openEditProductDialog(it) },
-            onQuickKirim = { viewModel.openQuickStockDialog(it) },
-            onDelete = { productToDelete = it }
-        )
+        if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+            ElektromarketOmborLayout(
+                selectedWarehouse = selectedWarehouse,
+                warehousesWithStats = warehousesWithStats,
+                stocksInWarehouse = stocksInWarehouse,
+                searchQuery = searchQuery,
+                onSearchChange = { viewModel.onSearchQueryChanged(it) },
+                onOpenScanner = { isCameraScannerOpen = true },
+                onOpenAddWarehouse = { viewModel.openAddWarehouseDialog() },
+                onOpenTransfer = { viewModel.openTransferDialog() },
+                onSelectWarehouse = { viewModel.selectWarehouse(it) },
+                onExitWarehouse = { viewModel.exitWarehouse() },
+                onSetPrimaryWarehouse = { viewModel.setPrimaryWarehouse(it) },
+                onDeleteWarehouse = { viewModel.deleteWarehouse(it) },
+                categoryItems = categoryItems,
+                currentCategory = currentCategory,
+                onEnterCategory = { viewModel.enterCategory(it) },
+                onExitCategory = { viewModel.exitCategory() },
+                products = products,
+                selectedLowStockGuids = selectedLowStockGuids,
+                isOnlySelectedFilterActive = isOnlySelectedFilterActive,
+                onToggleSelectLowStock = { viewModel.toggleSelectLowStock(it) },
+                onSelectAllLowStock = { viewModel.selectAllLowStock(products) },
+                onClearSelectedLowStock = { viewModel.clearSelectedLowStock() },
+                onToggleOnlySelected = { viewModel.setOnlySelectedFilter(!isOnlySelectedFilterActive) },
+                onOpenOrder = { isReorderSheetOpen = true },
+                onAddProduct = { viewModel.openAddProductDialog() },
+                onEditProduct = { viewModel.openEditProductDialog(it) },
+                onQuickKirim = { viewModel.openQuickStockDialog(it) },
+                onDeleteProduct = { productToDelete = it }
+            )
+        } else {
+            OmborLayout(
+                warehouseLabel = selectedWarehouse?.name ?: "Barcha omborlar",
+                onOpenWarehouses = { isWarehousePickerOpen = true },
+                onOpenTransfer = { viewModel.openTransferDialog() },
+                onAddProduct = { viewModel.openAddProductDialog() },
+                scoped = scopedProducts,
+                searchQuery = searchQuery,
+                onSearchChange = { viewModel.onSearchQueryChanged(it) },
+                onOpenScanner = { isCameraScannerOpen = true },
+                categoryChips = categoryItems,
+                currentCategory = currentCategory,
+                onPickCategory = { cat -> if (cat == null) viewModel.exitCategory() else viewModel.enterCategory(cat) },
+                products = products,
+                stockOf = { it.stockQuantity },
+                isLowStockMode = isLowStockCategory,
+                selectedGuids = selectedLowStockGuids,
+                onToggleSelect = { viewModel.toggleSelectLowStock(it.guid) },
+                onSelectAll = { viewModel.selectAllLowStock(products) },
+                onClearSelection = { viewModel.clearSelectedLowStock() },
+                onOpenOrder = { isReorderSheetOpen = true },
+                onEdit = { viewModel.openEditProductDialog(it) },
+                onQuickKirim = { viewModel.openQuickStockDialog(it) },
+                onDelete = { productToDelete = it }
+            )
+        }
 
         if (isWarehousePickerOpen) {
             WarehousePickerSheet(

@@ -182,7 +182,11 @@ fun ProductPhotoTile(
                 ) {
                     Icon(Icons.Outlined.Info, null, tint = lk.accentInk, modifier = Modifier.size(18.dp))
                     Text(
-                        "Rasm kvadrat qilib kesiladi va ~600 px gacha kichraytiriladi (~80 KB). Keyingi Wi‑Fi sinxronda kompyuterga ham o'tadi.",
+                        if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+                            "Rasm kvadrat qilib kesiladi va ~600 px gacha kichraytiriladi (~80 KB)."
+                        } else {
+                            "Rasm kvadrat qilib kesiladi va ~600 px gacha kichraytiriladi (~80 KB). Keyingi Wi‑Fi sinxronda kompyuterga ham o'tadi."
+                        },
                         fontSize = 13.sp, lineHeight = 19.sp, color = lk.ink2
                     )
                 }

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import uz.pos.electro.ui.theme.lk
 
 /** Maket "Sozlamalar": ro'yxat bo'limlari va ichki sahifalar. */
-internal enum class SettingsPage { HOME, PASSWORD, TELEGRAM, SYNC, HELP }
+internal enum class SettingsPage { HOME, PASSWORD, TELEGRAM, SYNC, HELP, DEBTS }
 
 @Composable
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {

@@ -40,6 +40,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
@@ -130,7 +133,9 @@ fun SettingsScreen(
     licensingManager: DeviceLicensingManager,
     syncManager: LocalSyncManager,
     appDatabase: AppDatabase,
-    products: List<ProductEntity> = emptyList()
+    products: List<ProductEntity> = emptyList(),
+    debtsViewModel: uz.pos.electro.ui.debt.DebtsViewModel? = null,
+    onOpenCustomerInCashier: (uz.pos.electro.data.debt.DebtCustomerItemDto) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -189,6 +194,10 @@ fun SettingsScreen(
     val isConnected = telegramChatId.isNotBlank()
 
     BackHandler(enabled = page != SettingsPage.HOME) { page = SettingsPage.HOME }
+
+    if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET && debtsViewModel != null) {
+        LaunchedEffect(Unit) { debtsViewModel.loadData() }
+    }
 
     when (page) {
     SettingsPage.HOME -> Column(
@@ -268,6 +277,25 @@ fun SettingsScreen(
             isAutoBackupEnabled -> "Har kuni " + String.format(java.util.Locale.US, "%02d:%02d", backupHour, backupMinute)
             else -> "Ulangan · avtomatik o'chiq"
         }
+        if (uz.pos.electro.BuildConfig.IS_ELEKTROMARKET && debtsViewModel != null) {
+            val debtSummary by debtsViewModel.summary.collectAsState()
+            val debtSub = if (debtSummary.debtorsCount > 0) {
+                "${debtSummary.debtorsCount} mijoz · ${uz.pos.electro.util.formatSom(debtSummary.totalActiveDebtUz)} so'm"
+            } else {
+                "Mijozlar qarzlari va to'lovlar"
+            }
+            SettingsGroup("Mijozlar") {
+                SettingsRow(
+                    icon = Icons.AutoMirrored.Outlined.MenuBook,
+                    label = "Qarz daftari",
+                    sub = debtSub,
+                    subColor = if (debtSummary.overdueDebtMinor > 0) MaterialTheme.lk.bad else MaterialTheme.lk.ink3
+                ) {
+                    debtsViewModel.loadData()
+                    page = SettingsPage.DEBTS
+                }
+            }
+        }
         SettingsGroup("Do'kon") {
             SettingsRow(
                 Icons.Outlined.AttachMoney, "Dollar kursi",
@@ -293,27 +321,31 @@ fun SettingsScreen(
             ) { isLabelPrinterOpen = true }
         }
         SettingsGroup("Ma'lumotlar") {
-            SettingsRow(
-                Icons.Outlined.Wifi, "Wi‑Fi sinxron",
-                when (liveSyncStatus) {
-                    LiveSyncStatus.CONNECTED -> "Ulangan · jonli"
-                    LiveSyncStatus.CONNECTING -> "Ulanmoqda…"
-                    LiveSyncStatus.CONFLICT -> "Tahrirni tanlang"
-                    LiveSyncStatus.OFFLINE -> "Oflayn"
-                },
-                subColor = when (liveSyncStatus) {
-                    LiveSyncStatus.CONNECTED -> MaterialTheme.lk.ok
-                    LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> MaterialTheme.lk.warn
-                    LiveSyncStatus.OFFLINE -> MaterialTheme.lk.ink3
-                }
-            ) { page = SettingsPage.SYNC }
+            if (!uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+                SettingsRow(
+                    Icons.Outlined.Wifi, "Wi‑Fi sinxron",
+                    when (liveSyncStatus) {
+                        LiveSyncStatus.CONNECTED -> "Ulangan · jonli"
+                        LiveSyncStatus.CONNECTING -> "Ulanmoqda…"
+                        LiveSyncStatus.CONFLICT -> "Tahrirni tanlang"
+                        LiveSyncStatus.OFFLINE -> "Oflayn"
+                    },
+                    subColor = when (liveSyncStatus) {
+                        LiveSyncStatus.CONNECTED -> MaterialTheme.lk.ok
+                        LiveSyncStatus.CONFLICT, LiveSyncStatus.CONNECTING -> MaterialTheme.lk.warn
+                        LiveSyncStatus.OFFLINE -> MaterialTheme.lk.ink3
+                    }
+                ) { page = SettingsPage.SYNC }
+            }
             SettingsRow(
                 Icons.AutoMirrored.Outlined.Send, "Telegram zaxira", tgSub,
                 subColor = if (isConnected) MaterialTheme.lk.ink3 else MaterialTheme.lk.warn
             ) { page = SettingsPage.TELEGRAM }
         }
-        SettingsGroup("Xavfsizlik") {
-            SettingsRow(Icons.Outlined.Key, "Do'kon paroli", "Boshqa telefonlarni ulash kodi") { page = SettingsPage.PASSWORD }
+        if (!uz.pos.electro.BuildConfig.IS_ELEKTROMARKET) {
+            SettingsGroup("Xavfsizlik") {
+                SettingsRow(Icons.Outlined.Key, "Do'kon paroli", "Boshqa telefonlarni ulash kodi") { page = SettingsPage.PASSWORD }
+            }
         }
         SettingsGroup("Yordam") {
             SettingsRow(Icons.Outlined.SupportAgent, "Bog'lanish va texnik yordam", "Savol, taklif, litsenziya") { page = SettingsPage.HELP }
@@ -827,6 +859,43 @@ fun SettingsScreen(
         }
         SettingsGroup("Ma'lumot") {
             SettingsRow(Icons.Outlined.Info, "Batafsil ma'lumot", "Litsenziya va qurilma") { isContactDialogOpen = true }
+        }
+    }
+    SettingsPage.DEBTS -> {
+        val vm = debtsViewModel
+        if (vm == null) {
+            page = SettingsPage.HOME
+        } else {
+            val lk = MaterialTheme.lk
+            val selectedCustomer by vm.selectedCustomer.collectAsState()
+            val isCustomerFormOpen by vm.isCustomerDialogOpen.collectAsState()
+            Column(Modifier.fillMaxSize().background(lk.bg)) {
+                if (selectedCustomer == null && !isCustomerFormOpen) {
+                    Row(
+                        Modifier.fillMaxWidth().background(lk.surface).padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                                .clickable(onClickLabel = "Orqaga") { page = SettingsPage.HOME },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Orqaga", tint = lk.ink)
+                        }
+                        Text("Qarz daftari", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink)
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = lk.line)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    uz.pos.electro.ui.debt.DebtsScreen(
+                        viewModel = vm,
+                        onOpenCustomerInCashier = { customer ->
+                            page = SettingsPage.HOME
+                            onOpenCustomerInCashier(customer)
+                        }
+                    )
+                }
+            }
         }
     }
     }

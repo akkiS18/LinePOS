@@ -6,6 +6,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import uz.pos.electro.data.model.CurrencyType
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.net.HttpURLConnection
@@ -23,7 +24,17 @@ class CurrencyRepository @Inject constructor(
         private val CBU_API_URL = uz.pos.electro.BuildConfig.CBU_API_URL
         private const val KEY_USD_RATE = "last_usd_rate"
         private const val KEY_LAST_UPDATED = "last_usd_rate_updated"
+        private const val KEY_LAST_COST_CURRENCY = "last_cost_currency"
         const val DEFAULT_USD_RATE = 12850.0 // Boshlang'ich kesh qiymati
+    }
+
+    fun getLastCostCurrency(): CurrencyType {
+        val saved = prefs.getString(KEY_LAST_COST_CURRENCY, null)
+        return if (saved == CurrencyType.USD.name) CurrencyType.USD else CurrencyType.UZS
+    }
+
+    fun setLastCostCurrency(currency: CurrencyType) {
+        prefs.edit().putString(KEY_LAST_COST_CURRENCY, currency.name).apply()
     }
 
     /**

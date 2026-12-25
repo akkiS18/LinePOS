@@ -104,7 +104,7 @@ fun MainScreen(
     val context = LocalContext.current
     val isActivated by licensingManager.isActivated.collectAsState()
 
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf(MainTab.CASHIER) }
     val isAddEditOpen by productViewModel.isAddEditOpen.collectAsState()
     val haptic = LocalHapticFeedback.current
 
@@ -121,8 +121,8 @@ fun MainScreen(
     }
 
     // BackHandler: Agar foydalanuvchi boshqa tabda bo'lsa, Back bosganda Kassaga qaytadi
-    BackHandler(enabled = selectedTab != 0 && !isAddEditOpen) {
-        selectedTab = 0
+    BackHandler(enabled = selectedTab != MainTab.CASHIER && !isAddEditOpen) {
+        selectedTab = MainTab.CASHIER
     }
 
     // 2. Agar qurilma faollashtirilgan bo'lsa -> To'liq SMART POS ilovasi ishlaydi
@@ -132,7 +132,7 @@ fun MainScreen(
         topBar = {
             val liveSyncStatus by syncManager.liveSyncStatus.collectAsState()
             LkTopBar(
-                title = TAB_TITLES[selectedTab],
+                title = selectedTab.title,
                 syncStatus = liveSyncStatus,
                 onSyncClick = { isWifiSyncOpen = true }
             )
@@ -140,11 +140,12 @@ fun MainScreen(
         bottomBar = {
             if (!isAddEditOpen) {
                 LkBottomNav(
+                    tabs = VISIBLE_TABS,
                     selected = selectedTab,
-                    onSelect = { index ->
-                        if (selectedTab != index) {
+                    onSelect = { tab ->
+                        if (selectedTab != tab) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedTab = index
+                            selectedTab = tab
                         }
                     }
                 )
@@ -159,34 +160,39 @@ fun MainScreen(
         ) {
             // Tezkor va 0ms kechikishsiz bir lahzali almashuv
             when (selectedTab) {
-                0 -> CashierScreen(
+                MainTab.CASHIER -> CashierScreen(
                     viewModel = cashierViewModel,
                     scannerManager = scannerManager,
                     onAddUnknownProduct = { barcode ->
                         productViewModel.openAddProductDialog(barcode)
                     }
                 )
-                1 -> ProductsScreen(
+                MainTab.PRODUCTS -> ProductsScreen(
                     viewModel = productViewModel
                 )
-                2 -> DebtsScreen(
+                MainTab.DEBTS -> DebtsScreen(
                     viewModel = debtsViewModel,
                     onOpenCustomerInCashier = { customer ->
                         cashierViewModel.selectDebtCustomer(customer)
-                        selectedTab = 0
+                        selectedTab = MainTab.CASHIER
                     }
                 )
-                3 -> ReportsScreen(
+                MainTab.REPORTS -> ReportsScreen(
                     viewModel = reportsViewModel
                 )
-                4 -> {
+                MainTab.SETTINGS -> {
                     val productList by productViewModel.products.collectAsState()
                     SettingsScreen(
                         taxSettingsRepository = taxSettingsRepository,
                         licensingManager = licensingManager,
                         syncManager = syncManager,
                         appDatabase = productViewModel.appDatabase,
-                        products = productList
+                        products = productList,
+                        debtsViewModel = debtsViewModel,
+                        onOpenCustomerInCashier = { customer ->
+                            cashierViewModel.selectDebtCustomer(customer)
+                            selectedTab = MainTab.CASHIER
+                        }
                     )
                 }
             }
@@ -226,17 +232,19 @@ fun MainScreen(
 }
 
 
-private val TAB_TITLES = listOf("Kassa", "Ombor", "Qarz daftari", "Hisobot", "Sozlamalar")
+private enum class MainTab(val title: String, val label: String, val icon: ImageVector) {
+    CASHIER("Kassa", "Kassa", Icons.Outlined.ShoppingCart),
+    PRODUCTS("Ombor", "Ombor", Icons.Outlined.Inventory2),
+    DEBTS("Qarz daftari", "Qarzlar", Icons.AutoMirrored.Outlined.MenuBook),
+    REPORTS("Hisobot", "Hisobot", Icons.Outlined.QueryStats),
+    SETTINGS("Sozlamalar", "Sozlamalar", Icons.Outlined.Tune)
+}
 
-private data class NavTab(val label: String, val icon: ImageVector)
-
-private val NAV_TABS = listOf(
-    NavTab("Kassa", Icons.Outlined.ShoppingCart),
-    NavTab("Ombor", Icons.Outlined.Inventory2),
-    NavTab("Qarzlar", Icons.AutoMirrored.Outlined.MenuBook),
-    NavTab("Hisobot", Icons.Outlined.QueryStats),
-    NavTab("Sozlamalar", Icons.Outlined.Tune)
-)
+private val VISIBLE_TABS = if (BuildConfig.IS_ELEKTROMARKET) {
+    listOf(MainTab.CASHIER, MainTab.PRODUCTS, MainTab.REPORTS, MainTab.SETTINGS)
+} else {
+    listOf(MainTab.CASHIER, MainTab.PRODUCTS, MainTab.DEBTS, MainTab.REPORTS, MainTab.SETTINGS)
+}
 
 /** Maket: logo + sarlavha + Wi-Fi sinxron tugmasi, pastida 1dp chiziq. */
 @Composable
@@ -256,42 +264,44 @@ private fun LkTopBar(
             Image(
                 painter = painterResource(id = R.drawable.ic_line_logo),
                 contentDescription = null,
-                modifier = Modifier.size(32.dp)
+                modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = lk.ink)
             }
-            val (tint, label) = when (syncStatus) {
-                LiveSyncStatus.CONNECTED -> lk.ok to "Wi-Fi sinxron: ulangan"
-                LiveSyncStatus.CONNECTING -> lk.warn to "Wi-Fi sinxron: ulanmoqda"
-                LiveSyncStatus.CONFLICT -> lk.warn to "Wi-Fi sinxron: tahrirni tanlang"
-                LiveSyncStatus.OFFLINE -> lk.ink3 to "Wi-Fi sinxron: oflayn"
-            }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, lk.line, RoundedCornerShape(12.dp))
-                    .clickable(onClick = onSyncClick)
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (syncStatus == LiveSyncStatus.OFFLINE) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(20.dp)
-                )
-                if (syncStatus == LiveSyncStatus.CONFLICT) {
-                    Box(
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(6.dp)
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(lk.bad)
+            if (!BuildConfig.IS_ELEKTROMARKET) {
+                val (tint, label) = when (syncStatus) {
+                    LiveSyncStatus.CONNECTED -> lk.ok to "Wi-Fi sinxron: ulangan"
+                    LiveSyncStatus.CONNECTING -> lk.warn to "Wi-Fi sinxron: ulanmoqda"
+                    LiveSyncStatus.CONFLICT -> lk.warn to "Wi-Fi sinxron: tahrirni tanlang"
+                    LiveSyncStatus.OFFLINE -> lk.ink3 to "Wi-Fi sinxron: oflayn"
+                }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .border(1.dp, lk.line, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onSyncClick)
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (syncStatus == LiveSyncStatus.OFFLINE) Icons.Outlined.WifiOff else Icons.Outlined.Wifi,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp)
                     )
+                    if (syncStatus == LiveSyncStatus.CONFLICT) {
+                        Box(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(lk.bad)
+                        )
+                    }
                 }
             }
         }
@@ -299,9 +309,9 @@ private fun LkTopBar(
     }
 }
 
-/** Maket: 5 ta bo'lim, ikonka ustida "pill" va ostida yozuv. */
+/** Maket: 4/5 ta bo'lim, ikonka ustida "pill" va ostida yozuv. */
 @Composable
-private fun LkBottomNav(selected: Int, onSelect: (Int) -> Unit) {
+private fun LkBottomNav(tabs: List<MainTab>, selected: MainTab, onSelect: (MainTab) -> Unit) {
     val lk = MaterialTheme.lk
     Column(Modifier.background(lk.surface).navigationBarsPadding()) {
         HorizontalDivider(thickness = 1.dp, color = lk.line)
@@ -310,15 +320,15 @@ private fun LkBottomNav(selected: Int, onSelect: (Int) -> Unit) {
                 .fillMaxWidth()
                 .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 8.dp)
         ) {
-            NAV_TABS.forEachIndexed { index, tab ->
-                val on = index == selected
+            tabs.forEach { tab ->
+                val on = tab == selected
                 val color = if (on) lk.accentInk else lk.ink2
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
+                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
